@@ -1,0 +1,121 @@
+# ROADMAP — Découpage des futures missions
+## L'AVENTURIER
+
+Version : 0.1 (Mission 00). Chaque mission se termine par une **validation humaine** avant la suivante (`CLAUDE.md` §8).
+Principe directeur : **tester sur smartphone dès la Mission 01**, et le faire à chaque mission qui touche aux commandes, au rendu ou aux performances.
+
+---
+
+## Vue d'ensemble
+
+| # | Mission | Résultat jouable / vérifiable | Test smartphone |
+|---|---|---|---|
+| 00 | Cadrage et documentation | Ce dossier | — |
+| 01 | Socle technique et chaîne de test mobile | Application vide robuste qui tourne sur PC et Android | ✅ T01, T02, T05 |
+| 02 | Commandes et déplacement | Personnage placeholder qui se déplace sur une carte faite à la main | ✅ T03, T04, T12 |
+| 03 | Génération et validation des temples | Générateur déterministe + visualiseur de debug | — (option) |
+| 04 | Rendu des temples | Temple généré parcouru avec tilemap, caméra, obscurité | ✅ T07 (préliminaire) |
+| 05 | Sauvegarde locale | Persistance du monde et des temples, A/B, secours, suspension | ✅ T05, T06 |
+| 06 | Interactions et secrets | Leviers, portes, clé, coffres, passages secrets, sorties | ✅ |
+| 07 | Dangers et accessoires | Pièges, créatures, santé, poison, sablier/torche/antidote | ✅ |
+| 08 | Boucle complète : artefact et évasion | Exploration → évasion → résultat, rang, médaille | ✅ |
+| 09 | Carte du monde et progression | Brouillard, nœuds, destinations, reliques, records, revisite | ✅ |
+| 10 | Audio | Directeur musical, fondus, effets, volumes | ✅ T08 |
+| 11 | Interface, réglages, accessibilité | Menus finaux, options, aide au premier temple, textes externalisés | ✅ |
+| 12 | Performance et packaging | Builds Windows/Linux/macOS/Android (+ iOS selon matériel) | ✅ T07, T09, T10, T11 |
+| 13 | (Futur, optionnel) Étude des classements en ligne | Document d'étude, aucun impact sur la sauvegarde | — |
+
+La production artistique et musicale avance en parallèle (développeur) ; le code utilise des placeholders jusqu'à leur intégration.
+
+---
+
+## Mission 01 — Socle technique et chaîne de test mobile
+**Objectif** : une base saine et testée sur appareil, avant tout gameplay.
+- `main.lua`, `conf.lua`, `src/core/` (app à pas fixe, scene_manager, events, clock, log, config).
+- `src/platform/display.lua` : échelle entière, vue logique variable, safe area, DPI ; écran de test affichant mesures et zones.
+- `src/platform/lifecycle.lua` : pause sur perte de focus, `dt` borné, bouton retour.
+- Overlay de debug (FPS, mémoire, temps update/draw).
+- `tools/` : script de création du `.love` (+ variante `adb push`).
+- Documentation de la procédure de test Android (LÖVE Loader) : `MOBILE_TEST_PROCEDURE.md`.
+**Critères d'acceptation** : lancement sur PC et sur au moins un Android réel en paysage ; mesures de safe area/DPI relevées et consignées ; retour d'arrière-plan sans bug.
+**Prérequis humains** : smartphone Android disponible ; validation des valeurs proposées (identity, résolution logique, tuile 16 px).
+
+## Mission 02 — Commandes et déplacement
+- `src/input/` complet : actions, clavier (scancodes), routeur tactile multitouch, joystick dynamique, boutons.
+- `src/ui/touch_controls.lua` : dessin placeholder des commandes.
+- `game/player.lua` + `game/collision.lua` : accélération, normalisation, collisions grille, glissement d'angle, 8 directions.
+- Carte de test faite à la main (couloirs de 1 et 2 cases, angles, pièces).
+**Acceptation** : checklist `MOBILE_CONTROLS.md` §10 validée sur appareil.
+
+## Mission 03 — Génération et validation des temples
+- `core/rng.lua` (PRNG + hash32) avec tests.
+- `src/gen/` : squelette, rôles, verrous, peuplement (marqueurs), rasterisation, plan d'effondrement, validateur V1–V9.
+- Visualiseur de debug (scène qui affiche la grille, les rôles, les chemins) et saisie de seed.
+- Tests : déterminisme (empreintes), 10 000 seeds → taux de validation, temps de génération.
+**Acceptation** : 100 % des temples livrés valides ; génération < 200 ms sur mobile pour la taille max **[cible à confirmer]**.
+**Décisions requises avant** : D04 (taille), règles de sorties (§5 de GAME_RULES).
+
+## Mission 04 — Rendu des temples
+- `render/` : caméra, tilemap en SpriteBatch par chunk, autotiling, sprites et animations 8 directions (placeholders), tri en Y, calque d'obscurité.
+- Premier tileset placeholder dans la palette d'un biome.
+**Acceptation** : 60 FPS sur appareil cible avec le plus grand temple et l'obscurité active.
+
+## Mission 05 — Sauvegarde locale
+- `save/` : codec, schéma, store A/B, secours, quarantaine, migrations (cadre + test v1→v2 fictif), suspension.
+- `world/world_map.lua` minimal (dérivation des seeds, nœuds) pour avoir des données réelles à persister.
+**Acceptation** : tests `SAVE_SYSTEM.md` §11 au vert ; application tuée en plein run sur Android → reprise.
+
+## Mission 06 — Interactions et secrets
+Leviers, portes, plaques, clé ancienne automatique, coffres, or, passages secrets, découverte des sorties, assistance de proximité et bouton contextuel, mini-carte avec brouillard.
+**Décisions requises** : D05, D15.
+
+## Mission 07 — Dangers et accessoires
+Pièges télégraphiés, araignées/serpents/scorpions (IA simple, données dans `data/`), santé, poison, sablier (time_scale), torche (lumière + révélation), antidote.
+**Décisions requises** : D01, D02, D14.
+
+## Mission 08 — Boucle complète : artefact et évasion
+Prise de l'artefact, alarme, compte à rebours, effondrements planifiés, pièges activés, sorties accessibles, victoire/échec, écran de résultat, score, rang, médaille, records.
+**Décisions requises** : D03, D06, D07, D08, D09, D13, D17, D21.
+
+## Mission 09 — Carte du monde et progression
+Scène carte du monde, brouillard, nœuds connus/accessibles, voyage, carrefours, revisite, collection de reliques, statistiques.
+**Décisions requises** : D10, D11, D12.
+
+## Mission 10 — Audio
+`audio/` complet selon `AUDIO_SYSTEM.md`, intégration des musiques du développeur.
+
+## Mission 11 — Interface, réglages, accessibilité
+Menus définitifs, réglages (volumes, commandes, secousses), aide contextuelle du premier temple, textes externalisés, police bitmap.
+**Décisions requises** : D19, inversion gaucher, vibrations.
+
+## Mission 12 — Performance et packaging
+Profilage sur appareils variés, optimisations ; builds fusionnés Windows, AppImage Linux, app macOS ; APK/AAB Android avec vérification de l'alignement 16 Ko ; iOS si Mac et iPhone disponibles ; icônes, métadonnées.
+**Note** : si l'on vise Google Play, la vérification de l'alignement 16 Ko (R01) gagnerait à être anticipée dès que possible (un essai de build `love-android` dès la Mission 04–05).
+
+## Mission 13 — (Optionnelle, future) Étude des classements en ligne
+Document d'étude uniquement : temples communs (seeds partagées), confidentialité/RGPD, HTTPS dans LÖVE 11.5 vs 12, anti-triche, hébergement. Aucune modification de la sauvegarde.
+
+---
+
+## Décisions validées (1er décembre 2026)
+| Sujet | Décision |
+|---|---|
+| Version du moteur | LÖVE 11.5 |
+| Taille de tuile | 16×16 px |
+| Hauteur logique cible | 240 px (échelle entière, vue variable) |
+| Dossier de sauvegarde | `laventurier` |
+| Appareils de test | Smartphone Android + PC Windows ; iMac disponible (builds macOS, Xcode / simulateur iOS) ; pas d'iPhone |
+| Google Play | Pas une cible immédiate ; à réévaluer si le jeu aboutit (R01 suivi, non bloquant) |
+| Versionnage | Git, un commit par mission validée |
+
+## État d'avancement
+| Mission | État |
+|---|---|
+| 00 | Livrée |
+| 01 | Livrée, **en attente des tests sur appareil** (`MOBILE_TEST_PROCEDURE.md`) |
+
+## Recommandations pour la Mission 01 (préparation) — traitées
+1. Valider ou ajuster les décisions techniques proposées : LÖVE 11.5, tuile 16 px, hauteur logique cible 240 px, identité de sauvegarde `laventurier`.
+2. Préparer un smartphone Android avec LÖVE for Android 11.5 installé.
+3. Indiquer si un Mac et un iPhone sont disponibles (stratégie iOS).
+4. Indiquer si le projet sera versionné avec Git (recommandé avant la Mission 01).

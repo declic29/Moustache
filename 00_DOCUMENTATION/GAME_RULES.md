@@ -1,0 +1,246 @@
+# GAME_RULES — Règles détaillées du jeu
+## L'AVENTURIER
+
+Version : 0.1 (Mission 00). Statut : proposition.
+
+Convention :
+- **[FERME]** : règle imposée par le cahier des charges.
+- **[PROPOSÉ]** : proposition technique ou de design, à valider.
+- **[À DÉCIDER]** : décision humaine requise, recensée au §12. Le code utilisera une valeur provisoire configurable.
+
+---
+
+## 1. Vocabulaire
+
+| Terme | Définition |
+|---|---|
+| **Monde** | Ensemble de la partie d'un profil : carte du monde, temples, progression. Possède une `world_seed`. |
+| **Nœud** | Emplacement de la carte du monde. Un nœud contient un temple (ou, à décider, un autre type de lieu). |
+| **Temple** | Labyrinthe généré à partir de `temple_seed`, persisté après sa première génération. |
+| **Run** | Une visite d'un temple, de l'entrée jusqu'à la sortie, l'échec ou l'abandon. |
+| **Sortie** | Point de fin d'un temple, lié à une destination (nœud) sur la carte du monde. |
+| **Secret** | Élément caché comptabilisé (salle secrète, passage dissimulé, coffre caché). |
+| **Relique** | Objet de collection unique, permanent, rattaché à un emplacement précis d'un temple. |
+
+## 2. Génération des temples
+
+### 2.1 Principe [FERME]
+Les temples sont générés procéduralement à partir de seeds reproductibles. Un temple déjà découvert n'est jamais régénéré.
+
+### 2.2 Dérivation des seeds [PROPOSÉ]
+- À la création d'une partie : `world_seed` = entier 32 bits tiré d'une source d'entropie (horloge + `love.math.random`).
+- Pour chaque nœud : `temple_seed = hash32(world_seed, node_id, "temple")`.
+- Conséquence : le monde complet est déterminé par `world_seed`, mais chaque temple n'est **généré qu'à sa première découverte**, puis stocké.
+- Possibilité de saisir une seed manuellement (mode debug seulement au départ) **[À DÉCIDER : exposer la seed au joueur ?]**.
+
+### 2.3 Pipeline de génération [PROPOSÉ]
+Exécuté par `src/gen/` (Lua pur, sans `love.*`) :
+
+1. **Paramètres** : taille de grille, biome, difficulté, nombre de sorties visé — dérivés du nœud.
+2. **Squelette** : placement de salles (rectangles) puis connexion par un arbre couvrant, ajout de boucles contrôlées (le labyrinthe ne doit pas être un simple arbre : boucles = choix de chemin à l'évasion).
+3. **Rôles des salles** : entrée, salle du trésor (loin de l'entrée en distance de graphe), sorties (réparties, au moins une proche de chemins alternatifs), salles secrètes (feuilles du graphe, accès dissimulé).
+4. **Verrous et clés** : portes à levier / clé ancienne placées de façon à ce que la clé ou le levier soit toujours atteignable avant la porte (algorithme « lock & key » sur le graphe).
+5. **Peuplement** : pièges, créatures, or, coffres, reliques, zones sombres selon budgets de difficulté.
+6. **Rasterisation** : conversion du graphe en grille de tuiles (murs, sols, décor), autotiling laissé au rendu.
+7. **Validation** (§4). En cas d'échec : nouvel essai avec `attempt + 1` (sous-seed `hash32(temple_seed, attempt)`), maximum N essais **[PROPOSÉ : N = 16]**, puis repli sur un gabarit sûr.
+
+### 2.4 Taille [À DÉCIDER]
+Proposition : grilles de 48×48 à 96×96 tuiles de 16 px selon la difficulté. À ajuster après prototype (durée cible : GDD §1).
+
+## 3. Reproductibilité des seeds
+
+### 3.1 Garantie visée [PROPOSÉ]
+> Même `temple_seed` + même `GENERATOR_VERSION` + mêmes paramètres ⇒ temple identique octet par octet, sur toutes les plateformes.
+
+### 3.2 Règles d'implémentation (reprises dans `CLAUDE.md`)
+- PRNG maison en Lua pur (proposition : xorshift32 ou PCG32 réduit, via la bibliothèque `bit` de LuaJIT), indépendant de LÖVE. Motif : l'algorithme de `love.math.RandomGenerator` pourrait changer entre versions de LÖVE ; un PRNG interne le met sous notre contrôle.
+- Aucune utilisation de `math.random`, `love.math.random`, `os.time` dans `src/gen/`.
+- Aucun parcours `pairs()` influençant le résultat (l'ordre n'est pas garanti).
+- Uniquement des entiers dans les décisions de génération.
+- Un PRNG distinct par sous-système (squelette, peuplement…) dérivé de la seed, pour qu'un changement local ne décale pas tout.
+
+### 3.3 Versionnage du générateur
+- Constante `GENERATOR_VERSION`, stockée avec chaque temple.
+- Comme la **structure générée est persistée** (§6), un changement de générateur n'affecte jamais les temples déjà découverts. Il n'affecte que les temples encore non visités.
+- Tests automatiques : « empreinte » (hash) de temples de référence pour un jeu de seeds ; toute variation non intentionnelle fait échouer le test.
+
+## 4. Validation des labyrinthes
+
+Un temple généré est accepté seulement si **toutes** les conditions suivantes sont vraies [PROPOSÉ] :
+
+| # | Condition |
+|---|---|
+| V1 | La salle du trésor est atteignable depuis l'entrée (en tenant compte des portes et de l'ordre clé → porte). |
+| V2 | Au moins **une sortie** est atteignable depuis la salle du trésor sans passer par un secret obligatoire. |
+| V3 | Toute porte verrouillée a sa clé/son levier atteignable avant elle (pas de blocage logiciel). |
+| V4 | Aucune zone obligatoire n'exige un accessoire que le joueur pourrait ne pas posséder **[dépend de §7]**. |
+| V5 | Les pièges et créatures ne bloquent pas un passage obligatoire sans moyen d'évitement (largeur ≥ 2 tuiles ou timing praticable). |
+| V6 | Chaque relique et chaque secret est atteignable (éventuellement via un passage secret). |
+| V7 | Le temps minimal théorique d'évasion (plus court chemin trésor → sortie la plus proche, vitesse de base) est inférieur au compte à rebours avec une marge **[PROPOSÉ : ≥ 40 %]**. |
+| V8 | Les effondrements programmés de l'évasion ne coupent jamais **tous** les chemins vers les sorties accessibles (§7.4). |
+| V9 | Le temple respecte les budgets (nombre de pièges, créatures, or) de sa difficulté. |
+
+Outils : recherche de chemin (BFS) sur grille et sur graphe d'états (position × clés possédées).
+
+## 5. Sorties multiples
+
+- Chaque temple a **1 à 4 sorties** **[PROPOSÉ]**, en plus de l'entrée.
+- Chaque sortie est liée à un **nœud destination** de la carte du monde, fixé à la génération.
+- Les sorties peuvent être : visibles, verrouillées (mécanisme), cachées (secret).
+- Une sortie est **découverte** quand le joueur l'a vue (entrée dans son champ de vision / salle) — **[À DÉCIDER]** : « vue » ou « atteinte » ?
+- Une sortie est **accessible** si elle est découverte et non bloquée au moment de l'évasion.
+- Temple **carrefour** : temple qui possède au moins 3 sorties vers des destinations distinctes. Proportion **[À DÉCIDER]**.
+- L'entrée est-elle une sortie valide pendant l'évasion ? **[À DÉCIDER]** — proposition : non (sinon l'évasion perd son intérêt), ou oui mais avec le rang le plus bas et retour au nœud d'origine.
+
+## 6. Persistance des temples
+
+### 6.1 Principe [FERME]
+Chaque temple conserve sa seed, sa structure et son état d'une visite à l'autre.
+
+### 6.2 Données persistées par temple [PROPOSÉ]
+| Donnée | Contenu |
+|---|---|
+| Identité | `node_id`, `temple_seed`, `generator_version`, biome, difficulté. |
+| Structure | Grille de tuiles + liste des entités statiques (portes, leviers, coffres, sorties, reliques, secrets), compressée. Stockée pour ne pas dépendre de la stabilité du générateur. |
+| Découverte | Masque des cases explorées (brouillard de la mini-carte), sorties découvertes, secrets trouvés. |
+| État | Coffres ouverts, reliques prises, artefact pris (oui/non), portes ouvertes de façon permanente **[À DÉCIDER : quels mécanismes restent ouverts entre deux visites ?]**. |
+| Résultats | Meilleur rang, médailles, records par sortie. |
+
+### 6.3 Revisite
+- À la revisite, le temple est chargé tel qu'il a été persisté.
+- Créatures et pièges sont réinitialisés à leur état initial **[PROPOSÉ]**.
+- Or déjà ramassé : réapparaît-il ? **[À DÉCIDER]** — proposition : non (sinon farming d'or).
+- Artefact déjà pris : voir §8.4.
+
+## 7. Accessoires
+
+### 7.1 Liste [FERME]
+Sablier, Torche, Antidote. Trois maximum. Clé ancienne = progression automatique.
+
+### 7.2 Acquisition [À DÉCIDER]
+Options :
+- A. Les trois sont disponibles dès le départ avec des charges qui se rechargent au début de chaque run.
+- B. Débloqués progressivement sur la carte du monde (premier temple sans sablier, etc.).
+- C. Charges trouvées dans les temples (consommables).
+Proposition : **A pour le prototype** (le plus simple à équilibrer et à tester), réévaluation ensuite. Attention à V4 si B ou C.
+
+### 7.3 Paramètres provisoires [PROPOSÉ, configurables]
+| Accessoire | Paramètre provisoire |
+|---|---|
+| Sablier | Facteur de temps 0,4 pendant 5 s ; 2 charges par run. Ralentissement du compte à rebours : **[À DÉCIDER]** (proposition : le compte à rebours ralentit aussi, sinon l'objet perd de l'intérêt en évasion ; mais cela réduit la tension — à tester). |
+| Torche | Rayon de lumière accru pendant 30 s ; 3 utilisations par run, ou permanente avec durée totale. |
+| Antidote | 2 doses par run ; soigne l'empoisonnement en cours. |
+
+### 7.4 Temps de jeu et sablier [PROPOSÉ]
+Le moteur distingue :
+- `real_dt` : temps réel (interface, musique, animations d'interface).
+- `game_dt = real_dt × time_scale` : créatures, pièges, effondrements, projectiles.
+- Joueur : vitesse non ralentie (le joueur « échappe » au ralenti).
+- Compte à rebours : utilise `real_dt` ou `game_dt` selon la décision §7.3.
+
+## 8. Phases d'un run
+
+### 8.1 Exploration [FERME]
+Aucun compte à rebours. Le joueur peut quitter le temple par l'entrée (abandon sans pénalité, l'or ramassé est conservé — **[À DÉCIDER]**).
+
+### 8.2 Déclenchement de l'évasion [FERME]
+La récupération de l'artefact principal déclenche immédiatement :
+1. L'alarme ancienne (son + secousse d'écran + effet lumineux).
+2. Le compte à rebours.
+3. Le passage de la musique en mode évasion.
+4. Le plan d'effondrement et l'activation de pièges supplémentaires.
+
+Une confirmation avant la prise de l'artefact ? **[À DÉCIDER]** — proposition : non, mais l'artefact est présenté sur un piédestal clairement identifiable, et un message d'aide l'annonce au premier temple.
+
+### 8.3 Évasion [PROPOSÉ]
+- Durée du compte à rebours : calculée à partir du plus court chemin trésor → sorties accessibles connues × marge, bornée par difficulté **[À DÉCIDER : valeurs]**.
+- **Effondrements** : planifiés à la génération (liste ordonnée de zones et d'instants), télégraphiés (poussière, grondement, fissures) au moins 1,5 s avant. Une zone effondrée devient infranchissable ou dangereuse.
+- **Contrainte V8** : à tout instant, au moins une sortie accessible reste atteignable depuis toute case praticable du joueur, si le joueur a découvert au moins une sortie. **[À DÉCIDER]** : que se passe-t-il si le joueur prend l'artefact sans avoir découvert de sortie ? Proposition : les sorties non découvertes restent découvrables pendant l'évasion ; la garantie porte sur l'existence d'un chemin vers au moins une sortie, découverte ou non.
+- Pièges activés : certains pièges dormants s'activent (toujours télégraphiés).
+
+### 8.4 Artefact déjà pris (revisite) [À DÉCIDER]
+Options :
+- A. Le temple revisité est en **exploration libre** : pas d'artefact, pas d'évasion, toutes les sorties découvertes peuvent être empruntées sans chrono ; pas de rang.
+- B. L'artefact « se reforme » : nouvelle évasion possible, rang et records améliorables.
+- C. Mixte : exploration libre par défaut, « rejouer l'évasion » proposé pour améliorer le rang.
+Proposition : **C**, qui sert à la fois la revisite et les records. Impact direct sur les classements futurs.
+
+## 9. Victoire, échec, résultats
+
+### 9.1 Victoire [FERME + PROPOSÉ]
+Le joueur atteint une sortie accessible pendant l'évasion. La sortie fixe la destination suivante sur la carte du monde.
+
+### 9.2 Échec [PROPOSÉ]
+- Santé à zéro (dégâts de pièges/créatures, poison non soigné).
+- Compte à rebours écoulé.
+- Système de santé : **[À DÉCIDER]** — proposition : 3 à 5 cœurs, poison = perte progressive jusqu'à antidote ou limite.
+
+### 9.3 Conséquences d'un échec
+| Élément | Conséquence |
+|---|---|
+| Or ramassé pendant le run | **Conservé** [FERME] |
+| Reliques ramassées pendant le run | **[À DÉCIDER]** — proposition : conservées seulement si l'évasion réussit ; perdues sinon (elles restent dans le temple). |
+| Secrets découverts, sorties découvertes, carte explorée | **[PROPOSÉ]** conservés (la connaissance du temple reste acquise). |
+| Artefact | Reste dans le temple ; le joueur pourra réessayer. |
+| Position sur la carte du monde | Retour au nœud d'origine du temple. |
+
+### 9.4 Rangs et médailles [PROPOSÉ, valeurs À DÉCIDER]
+Score composite calculé à la sortie :
+
+| Critère | Mesure |
+|---|---|
+| Temps d'évasion | Temps entre la prise de l'artefact et la sortie (plus c'est court, mieux c'est). |
+| Or collecté | Proportion de l'or total du temple. |
+| Secrets découverts | Nombre / total. |
+| Reliques trouvées | Nombre / total. |
+| Santé conservée | Santé restante / santé max. |
+
+- Médaille : Bronze (temple réussi), Argent (score ≥ seuil A), Or (score ≥ seuil B) **[seuils À DÉCIDER]**.
+- Alternative possible : médailles par objectif (ex. Or = tous les secrets + évasion < X s). À trancher après prototype.
+- La formule et les seuils vivent dans un fichier de données versionné (`data/scoring.lua`), pas dans le code de gameplay.
+
+### 9.5 Records personnels
+Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur score, plus d'or en un run, meilleure médaille.
+
+## 10. Secrets et reliques
+
+- **Secret** : élément caché comptabilisé. Types : salle secrète, passage dissimulé, coffre caché, sortie cachée.
+- Révélation : interaction sur un mur suspect (indice visuel subtil), mécanisme, ou lumière de la torche.
+- Chaque temple affiche « secrets trouvés / total » après la première réussite **[À DÉCIDER : afficher le total avant ?]**.
+- **Relique** : objet unique, rattaché à un emplacement d'un temple, ajouté à la collection permanente. Une relique prise ne réapparaît pas.
+- Catalogue de reliques : fini (liste éditoriale, ex. 30–60 reliques) ou procédural ? **[À DÉCIDER]** — proposition : catalogue fini écrit à la main (nom, description courte, sprite), distribué de façon déterministe par la `world_seed`.
+
+## 11. Carte du monde
+
+- Graphe de nœuds découvert progressivement, sous un **brouillard de découverte** [FERME].
+- Un nœud devient **connu** quand une sortie découverte y mène ; **accessible** quand le joueur l'a atteint ou qu'une sortie empruntée y mène **[À DÉCIDER : définitions exactes]**.
+- Déplacement : le joueur choisit un nœud accessible pour y entrer. Peut-il se déplacer librement entre nœuds déjà visités ? **[À DÉCIDER]** — proposition : oui (voyage libre entre nœuds visités), indispensable pour la revisite.
+- Taille du monde : finie (ex. 25–40 nœuds avec un temple final) ou infinie ? **[À DÉCIDER]**. Une fin est recommandée pour donner un objectif ; la génération reste déterministe à partir de `world_seed`.
+- Progression de difficulté selon la distance au nœud de départ **[PROPOSÉ]**.
+
+## 12. Décisions à prendre (récapitulatif)
+
+| ID | Question | Proposition | Bloquant pour |
+|---|---|---|---|
+| D01 | Système de santé (cœurs, valeur) | 3–5 cœurs | Mission 07 |
+| D02 | Acquisition des accessoires | Option A (charges par run) | Mission 07 |
+| D03 | Le sablier ralentit-il le compte à rebours ? | Oui, à tester | Mission 08 |
+| D04 | Durée des temples / taille des grilles | 48×48 → 96×96 | Mission 03 |
+| D05 | Sortie « découverte » : vue ou atteinte ? | Vue | Mission 06 |
+| D06 | L'entrée compte-t-elle comme sortie en évasion ? | Non | Mission 08 |
+| D07 | Revisite d'un temple déjà pillé | Option C | Mission 08–09 |
+| D08 | Reliques en cas d'échec | Perdues (restent dans le temple) | Mission 08 |
+| D09 | Formule de score, seuils des médailles | Composite, seuils après tests | Mission 08 |
+| D10 | Or : réapparition à la revisite ? autre usage ? | Non / aucun | Mission 09 |
+| D11 | Catalogue de reliques fini ou procédural | Fini | Mission 09 |
+| D12 | Monde fini ou infini, voyage libre | Fini, voyage libre | Mission 09 |
+| D13 | Confirmation avant prise de l'artefact | Non, aide au 1er temple | Mission 08 |
+| D14 | Moyen minimal de repousser une créature | Aucun | Mission 07 |
+| D15 | Mécanismes restant ouverts entre deux visites | Portes de raccourci uniquement | Mission 06 |
+| D16 | Exposer la seed au joueur | Non au lancement | — |
+| D17 | Abandon en exploration : or conservé ? | Oui | Mission 08 |
+| D18 | Nombre de biomes au lancement | 1 pour le prototype, 3 cible | Mission 04 |
+| D19 | Langues au lancement | Français, textes externalisés | Mission 11 |
+| D20 | Nom du personnage | — | Art |
+| D21 | Comportement si l'artefact est pris sans sortie découverte | Sorties restent découvrables ; garantie de chemin | Mission 08 |
+| D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier | Mission 02 |

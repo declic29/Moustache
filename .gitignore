@@ -1,0 +1,12 @@
+# Archives et paquets generes
+/build/
+*.love
+
+# Systeme
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editeurs
+.vscode/
+.idea/

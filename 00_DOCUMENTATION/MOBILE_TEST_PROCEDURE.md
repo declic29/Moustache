@@ -1,0 +1,69 @@
+# MOBILE_TEST_PROCEDURE — Procédure de test PC et Android
+## L'AVENTURIER — Mission 01
+
+Objectif : vérifier le socle sur un vrai appareil (tests T01, T02, T05, T12 de `PLATFORM_SPECIFICATION.md`) et relever les mesures de l'écran.
+
+---
+
+## 1. Test sur PC Windows
+
+1. Double-cliquer sur `tools\run_desktop.bat`.
+   - Si LÖVE n'est pas installé dans `C:\Program Files\LOVE`, éditer la variable `LOVE_DIR` dans le script.
+   - Alternative : glisser le dossier `C:\Aventurier` sur `love.exe`.
+2. Vérifier :
+   - [ ] L'écran de test s'affiche (damier, personnage qui tourne, panneau de mesures, boutons).
+   - [ ] Le motif de pixels en bas à gauche est un damier fin parfaitement régulier.
+   - [ ] Le personnage tourne sans saccade.
+   - [ ] Redimensionner la fenêtre : l'image reste nette, l'échelle et la vue logique changent dans le rapport.
+   - [ ] Clic sur « Pause », puis « Reprendre » ; Échap ouvre et ferme la pause.
+   - [ ] Cliquer dans une autre fenêtre (perte de focus) : la pause s'ouvre seule.
+   - [ ] F3 masque/affiche l'overlay de débogage (en haut à droite).
+   - [ ] Bouton « Copier le rapport » (ou touche C) puis coller le texte dans le chat.
+
+## 2. Test sur Android
+
+### 2.1 Construire l'archive
+1. Double-cliquer sur `tools\build_love.bat` → crée `build\laventurier.love`.
+   (Ne pas utiliser « Envoyer vers > Dossier compressé » de Windows : la structure doit avoir `main.lua` à la racine et des chemins compatibles Android, ce que le script garantit.)
+
+### 2.2 Copier sur le téléphone
+2. Brancher le téléphone en USB (mode « Transfert de fichiers »).
+3. Copier `build\laventurier.love` dans le dossier `Download` du téléphone.
+   Alternatives : s'envoyer le fichier (Drive, e-mail…) puis le télécharger sur le téléphone.
+
+### 2.3 Lancer
+4. Sur le téléphone, ouvrir le gestionnaire de fichiers, toucher `laventurier.love` et choisir **LÖVE** (ou le lanceur « LÖVE Loader » ajouté dans LÖVE 11.5).
+   - Le parcours exact dépend du gestionnaire de fichiers : **à confirmer lors de ce premier test**, la procédure sera ajustée ensuite.
+   - Si un écran LÖVE « No game » apparaît, le fichier n'a pas été transmis : réessayer via le lanceur LÖVE Loader.
+
+### 2.4 Checklist
+**T01 — Lancement et orientation**
+- [ ] Le jeu démarre en paysage.
+- [ ] En tournant le téléphone en portrait, l'affichage reste en paysage (ou noter le comportement).
+- [ ] Plein écran : noter si les barres système (état, navigation) sont visibles.
+
+**T02 — Écran et tactile**
+- [ ] Damier net, motif de pixels régulier (aucune bande ni moiré).
+- [ ] Le cadre vert (zone sûre) évite l'encoche/la caméra et les coins arrondis.
+- [ ] Poser 1, puis 2, 3, 4, 5 doigts : un cercle jaune numéroté sous **chaque** doigt, qui suit le doigt et disparaît au relâchement. Noter si un cercle est décalé par rapport au doigt.
+- [ ] Les boutons font environ 1,1 cm de haut : noter s'ils paraissent trop petits ou trop grands.
+- [ ] Appui simultané à 3 doigts : l'overlay de débogage apparaît/disparaît.
+- [ ] FPS affiché ≈ 60.
+
+**T05 — Cycle de vie**
+- [ ] Bouton Accueil, attendre 10 s, revenir : la pause est affichée, « Suspensions » a augmenté de 1 (visible après « Reprendre »), la durée affichée est cohérente.
+- [ ] Verrouiller l'écran 30 s puis déverrouiller : même résultat, pas de saut du personnage.
+- [ ] Laisser un doigt posé et appuyer sur Accueil avec l'autre main, revenir : aucun cercle « fantôme » ne reste affiché.
+
+**T12 — Bouton/geste retour**
+- [ ] Retour pendant l'écran de test : la pause s'ouvre.
+- [ ] Retour dans la pause : le jeu reprend.
+
+### 2.5 Transmettre les résultats
+5. Toucher « Copier le rapport » puis coller le texte dans le chat (par exemple via une application de notes ou de messagerie, puis copier-coller sur le PC). Une capture d'écran convient aussi.
+6. Indiquer les cases non cochées et vos remarques (taille des boutons, lisibilité, fluidité).
+
+## 3. Où trouver le fichier `device_report.txt`
+Le bouton « Copier le rapport » écrit aussi `device_report.txt` dans le dossier de sauvegarde :
+- Windows (non fusionné) : `%APPDATA%\LOVE\laventurier\`
+- Android : dossier privé de l'application (non accessible sans outils) → utiliser le presse-papiers.

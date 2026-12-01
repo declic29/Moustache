@@ -1,0 +1,132 @@
+# ART_DIRECTION — Direction artistique
+## L'AVENTURIER
+
+Version : 0.1 (Mission 00). Statut : proposition ; les valeurs techniques (taille de tuile, résolution logique) sont à valider avant la Mission 04.
+
+---
+
+## 1. Intention
+
+Pixel art rétro **16 bits**, détaillé et chaleureux, **vue de dessus permanente**. Ambiance d'aventure archéologique : pierre ancienne mangée par la mousse, lumière vacillante des torches, poussière en suspension, éclats d'or dans la pénombre. L'évasion fait basculer la palette vers des teintes plus chaudes et plus contrastées (alarme, poussière, éboulis).
+
+Interdits : rendu 3D, style réaliste, pixels de tailles mélangées, filtrage lissé, grandes illustrations fixes servant de niveaux.
+
+## 2. Spécifications techniques
+
+| Paramètre | Proposition | Justification |
+|---|---|---|
+| Taille de tuile | **16×16 px** | Standard 16 bits, bon compromis entre détail et lisibilité sur smartphone. |
+| Personnage | Sprite **16×24 px** environ (dépasse d'une demi-tuile vers le haut) | Silhouette lisible ; boîte de collision réduite aux pieds. |
+| Créatures | 16×16 (araignée, scorpion) ; serpent 16×16 à 32×16 | Lisibles à distance. |
+| Filtrage | `nearest` partout | Pixels nets. |
+| Échelle | **Entière uniquement** pour le monde | Pas de pixels de tailles irrégulières. |
+| Sous-pixels | Positions des sprites arrondies au pixel logique au rendu ; caméra arrondie | Évite le scintillement (« jitter »). |
+| Format des sources | PNG indexé ou RVBA ; sources éditables (.aseprite) hors du paquet | — |
+| Atlas | Un atlas par biome + un atlas « commun » (personnage, objets, interface) | Limite les changements de texture. |
+
+## 3. Palette
+
+- Palette maîtrisée par biome (ex. 32 à 48 couleurs), avec une **rampe commune** pour le personnage, l'or et l'interface afin que ces éléments restent reconnaissables partout.
+- Contraste fort entre :
+  - **sol praticable** (valeurs moyennes, texture discrète) ;
+  - **murs** (plus sombres, arête supérieure claire pour la lecture du relief en vue de dessus) ;
+  - **dangers** (accents saturés : rouge/orangé pour les pièges, violet/vert acide pour le poison).
+- Les informations critiques ne reposent jamais uniquement sur la couleur (forme, animation, son).
+- Biomes proposés **[À DÉCIDER : nombre au lancement, D18]** :
+
+| Biome | Dominantes | Éléments propres |
+|---|---|---|
+| Temple de jungle | Verts mousse, pierre ocre, lumière dorée | Racines, lianes, eau stagnante, fleurs |
+| Tombeau | Gris-bleu, sable, bleu nuit | Sarcophages, hiéroglyphes inventés, sable qui coule |
+| Cité perdue | Terre cuite, turquoise, or | Statues érodées, canaux, mosaïques |
+
+Les motifs décoratifs sont **inventés** : pas de copie de symboles culturels sacrés identifiables, pas de reprise d'éléments d'œuvres existantes.
+
+## 4. Résolution logique et mise à l'échelle
+
+### 4.1 Méthode proposée : « échelle entière, vue variable »
+```
+échelle        = max(1, floor(hauteur_écran_px / 240))
+vue_logique_h  = hauteur_écran_px / échelle      -- entre 240 et ~300 px selon l'appareil
+vue_logique_w  = largeur_écran_px / échelle
+```
+Exemples :
+
+| Écran (paysage) | Échelle | Vue logique | Tuiles visibles (≈) |
+|---|---|---|---|
+| 1280×720 | 3 | 427×240 | 26,7 × 15 |
+| 1920×1080 | 4 | 480×270 | 30 × 16,9 |
+| 2400×1080 (20:9) | 4 | 600×270 | 37,5 × 16,9 |
+| 2532×1170 (iPhone) | 4 | 633×292 | 39,6 × 18,3 |
+| 2560×1440 | 6 | 427×240 | 26,7 × 15 |
+
+- Avantages : pixels parfaitement nets, aucune bande noire, utilisation de tout l'écran (y compris les ratios très allongés).
+- Inconvénient : le champ de vision varie légèrement d'un appareil à l'autre. Acceptable pour un jeu solo, mais à prendre en compte si des classements mondiaux voient le jour (R14). Une **limite de champ de vision** (largeur logique max, ex. 640 px) peut borner l'avantage des écrans très larges.
+- Le monde est dessiné dans un canvas à la taille de la vue logique, puis agrandi d'un facteur entier ; l'interface est dessinée **par-dessus, à la résolution native**, avec son propre facteur entier calculé à partir des tailles physiques (`MOBILE_CONTROLS.md` §2).
+
+### 4.2 Lisibilité smartphone
+- Le personnage doit occuper au moins ~4 mm à l'écran sur un téléphone de 6 pouces : avec une tuile de 16 px et une échelle de 4 sur un écran à ~400 dpi, 16 × 4 = 64 px ≈ 4 mm. Seuil à vérifier sur appareil (T02).
+- Si la lisibilité est insuffisante : réduire la hauteur logique cible (ex. 216 px) plutôt que d'agrandir les sprites.
+
+## 5. Tilesets modulaires
+
+- Tuiles de **sol**, **mur** (vue de dessus avec face avant visible sur une demi-tuile, style 16 bits), **transitions** (sol/eau, sol/mousse, sol/sable).
+- **Autotiling** à 4 bits (voisins orthogonaux) pour les murs au départ ; 8 bits (« blob », 47 tuiles) si nécessaire pour les angles. La règle est calculée au rendu (`render/tilemap.lua`) à partir de la grille logique.
+- **Variantes** aléatoires déterministes (fissures, mousse, débris) choisies par hachage de la position de la case : elles ne coûtent rien en sauvegarde.
+- Couches : sol → décor bas → entités (triées en Y) → décor haut (arches, feuillage au-dessus du joueur) → lumière → interface.
+- Les objets interactifs (leviers, coffres, portes, plaques) sont des sprites séparés, jamais intégrés dans le tileset du sol.
+
+## 6. Personnage principal
+
+- **Original** et reconnaissable en silhouette : chapeau à large bord, sacoche en bandoulière, couleur signature (ex. foulard rouge) qui ressort sur tous les biomes.
+- Aucune ressemblance volontaire avec un personnage de licence existante.
+- Animations **8 directions** :
+
+| Animation | Images (proposition) | Remarques |
+|---|---|---|
+| Repos | 2–4 | Respiration légère |
+| Marche | 6 | Vitesse d'animation proportionnelle à la vitesse réelle |
+| Course (si vitesse max distincte) | 6 | **[À DÉCIDER]** marche/course selon l'amplitude du joystick |
+| Interaction | 3–4 | Tirer un levier, ouvrir un coffre |
+| Dégâts | 2 | Clignotement d'invulnérabilité |
+| Empoisonné | Teinte + bulles | Superposition, pas de jeu d'animation complet |
+| Victoire / défaite | 4–6 | Une seule direction (face caméra) |
+
+- Économie de production : dessiner 5 directions (S, SE, E, NE, N) et obtenir SO, O, NO par **miroir horizontal**, si le design du personnage est symétrique (la sacoche peut changer de côté : décision artistique).
+
+## 7. Lisibilité des dangers
+
+| Danger | Télégraphie visuelle | Télégraphie sonore |
+|---|---|---|
+| Piques | Trous visibles au sol ; tremblement 0,5 s avant de sortir | Cliquetis |
+| Fléchettes | Orifices dans le mur ; lueur avant le tir | Déclic |
+| Dalle fragile | Fissures ; poussière quand on marche dessus | Craquement |
+| Effondrement (évasion) | Ombre au sol + poussière qui tombe ≥ 1,5 s avant | Grondement croissant |
+| Flammes | Buse noircie ; étincelles avant le jet | Souffle |
+| Serpent | Enroulé, yeux visibles ; se dresse avant de charger | Sifflement |
+| Araignée | Fil visible, ombre au sol | Grattement |
+| Scorpion | Queue relevée avant le coup | Cliquetis de pinces |
+
+## 8. Éclairage
+
+- Zones sombres : calque d'obscurité multiplicatif ; « trous » de lumière autour des torches murales, de la torche du joueur et de certains objets (or, reliques qui scintillent).
+- Lumière **pixelisée** (dégradés par paliers, éventuellement tramés) plutôt que des dégradés lisses, pour rester cohérente avec le pixel art.
+- La torche révèle des **indices** (inscriptions, fissures de passages secrets, pièges cachés) dessinés sur une couche visible seulement sous la lumière.
+
+## 9. Interface
+
+- Police **bitmap** pixel art, lisible et dotée des accents français (é, è, ê, à, ç, œ…). Licence libre (ex. OFL) ou création maison. **[À DÉCIDER]**.
+- Cadres et icônes en pixel art, à facteur entier, contour sombre pour se détacher de tout fond.
+- Commandes tactiles semi-transparentes (opacité réglable), avec icônes très simples.
+- Compte à rebours d'évasion : grand, centré en haut, pulsation et changement de couleur sous 10 s.
+- Mini-carte / carte du temple : vue simplifiée des cases explorées (brouillard), sorties et secrets découverts.
+
+## 10. Effets
+
+Poussière en suspension (exploration), éboulis et secousse d'écran (évasion, réglable / désactivable), éclats d'or, gouttes d'eau, feuilles. Les particules utilisent des pixels logiques (carrés de 1×1 ou 2×2 px logiques), jamais des particules lissées.
+
+## 11. Production et placeholders
+
+- Pendant le développement : placeholders nommés `placeholder_*.png`, formes simples aux couleurs de la palette.
+- **Aucun asset définitif** n'est téléchargé ni intégré sans validation. Tout asset tiers doit avoir une licence compatible, documentée dans `assets/LICENSES.md`.
+- Nommage : `biome_element_variant.png` (ex. `jungle_wall_a.png`), animations en planches horizontales : `hero_walk_se.png` ou atlas + fichier de description.
