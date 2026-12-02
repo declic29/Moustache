@@ -190,7 +190,7 @@ Deux niveaux :
 
 - Module `src/online/` créé uniquement lors d'une mission dédiée, désactivé par défaut, activable dans les réglages.
 - Interface visée : `online.submit_result(result)` et `online.fetch_leaderboard(temple_key, exit_id)`, **asynchrones** (thread LÖVE), sans effet si indisponible.
-- LÖVE 11.5 n'inclut pas de client HTTPS (le module HTTPS est ajouté dans 12.0) : il faudrait une bibliothèque native (lua-https) compilée par plateforme, ce qui est un risque notable sur iOS (voir `TECHNICAL_RISKS.md`).
+- LÖVE 11.5 n'inclut pas de client HTTPS (le module HTTPS arrive avec 12.0) : il faudrait une bibliothèque native (lua-https) compilée par plateforme, risque notable sur iOS (voir `TECHNICAL_RISKS.md` R14). Alternative : attendre la version finale de LÖVE 12.0.
 - Clé de classement : `(world_seed?, temple_seed, generator_version, exit_id)` — à concevoir, car deux joueurs n'ont pas les mêmes temples avec des `world_seed` différentes. **Les classements mondiaux supposent des temples communs** : à décider (seeds publiques partagées ?).
 - La sauvegarde ne contient aucune donnée en ligne obligatoire. Aucune requête réseau au démarrage.
 

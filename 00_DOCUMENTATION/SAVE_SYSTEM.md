@@ -25,7 +25,7 @@ Version : 0.1 (Mission 00). Statut : proposition technique.
 - `love.filesystem` n'écrit que dans le dossier de sauvegarde de l'application (`t.identity`).
 - `love.filesystem.write` **remplace entièrement** le fichier : une interruption pendant l'écriture peut laisser un fichier tronqué.
 - `love.filesystem` **ne propose pas de fonction de renommage**. `os.rename` existe mais prend des chemins natifs complets (via `getSaveDirectory()`), et son comportement varie selon le système (sous Windows, le renommage échoue si la destination existe). **On n'utilisera donc pas le renommage** comme mécanisme d'atomicité.
-- Outils disponibles dans LÖVE 11 : `love.data.hash` (SHA-256), `love.data.compress`/`decompress` (zlib), `love.data.encode` (base64).
+- Outils disponibles dans LÖVE 11.5 : `love.data.hash` (SHA-256), `love.data.compress`/`decompress` (zlib), `love.data.encode` (base64). Si le projet migre un jour vers 12.0, `love.data.hash` y attend un type de conteneur en premier argument.
 
 ## 3. Stratégie : double emplacement A/B + séquence + empreinte
 
@@ -146,6 +146,7 @@ Un temple de 96×96 cases = 9 216 octets de tuiles avant compression ; après zl
 ## 6. Reprise d'un run interrompu (suspension)
 
 - Sur mobile, le système peut tuer l'application en arrière-plan. Pour S1, un **instantané du run** est écrit dans `suspend_A/B.sav` lors de `love.focus(false)`, `love.visible(false)`, de l'ouverture de la pause et de `love.quit`.
+- **Constat Mission 01 (Android, LÖVE 11.5, 02/12/2026)** : `love.focus(false)` est bien reçu au passage en arrière-plan, puis la boucle est bloquée jusqu'au retour (`love.focus(true)`). L'instantané peut donc être écrit sur `focus(false)`. Par prudence (le système peut tuer l'application sans préavis dans d'autres cas : manque de mémoire, plantage), il est aussi écrit **périodiquement pendant le run** (proposition : toutes les 15–30 s et à chaque découverte notable).
 - Contenu : clé du temple, phase (exploration/évasion), position et santé du joueur, charges d'accessoires, chrono restant, état des créatures et pièges, collectes du run non encore validées, état des effondrements.
 - Au lancement : si un instantané valide existe → proposer « Reprendre le temple ».
 - **Usage unique [PROPOSÉ]** : l'instantané est invalidé (marqué consommé par une nouvelle écriture) dès la reprise, pour éviter la triche par rechargement. Une reprise de l'évasion se fait en pause, avec un court délai avant de relancer le chrono.

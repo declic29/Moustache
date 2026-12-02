@@ -93,14 +93,14 @@ Profilage sur appareils variés, optimisations ; builds fusionnés Windows, AppI
 **Note** : si l'on vise Google Play, la vérification de l'alignement 16 Ko (R01) gagnerait à être anticipée dès que possible (un essai de build `love-android` dès la Mission 04–05).
 
 ## Mission 13 — (Optionnelle, future) Étude des classements en ligne
-Document d'étude uniquement : temples communs (seeds partagées), confidentialité/RGPD, HTTPS dans LÖVE 11.5 vs 12, anti-triche, hébergement. Aucune modification de la sauvegarde.
+Document d'étude uniquement : temples communs (seeds partagées), confidentialité/RGPD, HTTPS dans LÖVE 11.5 (bibliothèque native) vs 12.0 (module intégré), anti-triche, hébergement. Aucune modification de la sauvegarde.
 
 ---
 
 ## Décisions validées (1er décembre 2026)
 | Sujet | Décision |
 |---|---|
-| Version du moteur | LÖVE 11.5 |
+| Version du moteur | **LÖVE 11.5** sur PC et Android (confirmé le 02/12/2026 ; préversion 12.0 envisagée puis écartée) |
 | Taille de tuile | 16×16 px |
 | Hauteur logique cible | 240 px (échelle entière, vue variable) |
 | Dossier de sauvegarde | `laventurier` |
@@ -112,7 +112,7 @@ Document d'étude uniquement : temples communs (seeds partagées), confidentiali
 | Mission | État |
 |---|---|
 | 00 | Livrée |
-| 01 | Livrée, **en attente des tests sur appareil** (`MOBILE_TEST_PROCEDURE.md`) |
+| 01 | **Terminée, en attente de validation.** PC Windows 11.5 : 60 FPS, netteté, pause sur perte de focus. Android 11.5 (02/12/2026, Adreno 618, 2340×1080) : 61 FPS, échelle x4, vue 585×270, 10 doigts simultanés, zone sûre suivie lors d'une rotation de 180°, écran verrouillé en paysage, arrière-plan détecté (`focus` -1/+2, pause affichée, boucle bloquée 57,8 s sans calcul), boutons de 11 mm mesurés à 11 mm. Reste à confirmer : bouton retour Android → pause. |
 
 ## Recommandations pour la Mission 01 (préparation) — traitées
 1. Valider ou ajuster les décisions techniques proposées : LÖVE 11.5, tuile 16 px, hauteur logique cible 240 px, identité de sauvegarde `laventurier`.

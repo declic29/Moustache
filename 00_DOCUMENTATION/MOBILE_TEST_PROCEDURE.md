@@ -8,7 +8,7 @@ Objectif : vérifier le socle sur un vrai appareil (tests T01, T02, T05, T12 de 
 ## 1. Test sur PC Windows
 
 1. Double-cliquer sur `tools\run_desktop.bat`.
-   - Si LÖVE n'est pas installé dans `C:\Program Files\LOVE`, éditer la variable `LOVE_DIR` dans le script.
+   - Si LÖVE n'est pas installé dans `C:\Program Files\LOVE`, définir la variable `LOVE_DIR` (voir le script).
    - Alternative : glisser le dossier `C:\Aventurier` sur `love.exe`.
 2. Vérifier :
    - [ ] L'écran de test s'affiche (damier, personnage qui tourne, panneau de mesures, boutons).
@@ -21,6 +21,10 @@ Objectif : vérifier le socle sur un vrai appareil (tests T01, T02, T05, T12 de 
    - [ ] Bouton « Copier le rapport » (ou touche C) puis coller le texte dans le chat.
 
 ## 2. Test sur Android
+
+### 2.0 Version de LÖVE (cible : 11.5)
+- Utiliser l'APK officielle **LÖVE 11.5** (https://github.com/love2d/love/releases/tag/11.5). Installée le 02/12/2026.
+- Le rapport doit afficher « LOVE 11.5.0 (Mysterious Mysteries) ». Un avertissement s'affiche sinon.
 
 ### 2.1 Construire l'archive
 1. Double-cliquer sur `tools\build_love.bat` → crée `build\laventurier.love`.
@@ -45,6 +49,7 @@ Objectif : vérifier le socle sur un vrai appareil (tests T01, T02, T05, T12 de 
 **T02 — Écran et tactile**
 - [ ] Damier net, motif de pixels régulier (aucune bande ni moiré).
 - [ ] Le cadre vert (zone sûre) évite l'encoche/la caméra et les coins arrondis.
+- [ ] Tourner le téléphone de 180° (caméra de l'autre côté) : en moins d'une seconde, le cadre vert passe du côté de la caméra ; le rapport affiche « landscapeflipped » et « Rotations : 1 ».
 - [ ] Poser 1, puis 2, 3, 4, 5 doigts : un cercle jaune numéroté sous **chaque** doigt, qui suit le doigt et disparaît au relâchement. Noter si un cercle est décalé par rapport au doigt.
 - [ ] Les boutons font environ 1,1 cm de haut : noter s'ils paraissent trop petits ou trop grands.
 - [ ] Appui simultané à 3 doigts : l'overlay de débogage apparaît/disparaît.

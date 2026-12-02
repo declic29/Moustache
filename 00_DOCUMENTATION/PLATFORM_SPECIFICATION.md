@@ -16,8 +16,14 @@ Légende du statut :
 
 | Élément | Constat | Décision proposée |
 |---|---|---|
-| Dernière version stable | LÖVE **11.5** (« Mysterious Mysteries »), publiée le 3 décembre 2023, avec des correctifs Android/Windows/macOS le 29 décembre 2023. | **Cibler LÖVE 11.5.** |
-| LÖVE 12.0 | Le wiki officiel l'indique toujours comme **non publiée** (en développement). Apports annoncés : backend Metal (macOS 10.15+ / iOS 13+), module HTTPS, nouveaux paramètres tactiles. | Ne pas en dépendre. Prévoir une migration possible plus tard (risque R03). |
+| Dernière version stable | LÖVE **11.5** (« Mysterious Mysteries »), publiée le 3 décembre 2023, avec des correctifs Android/Windows/macOS le 29 décembre 2023. | **Cibler LÖVE 11.5** sur toutes les plateformes. |
+| LÖVE 12.0 | Toujours **non publiée** officiellement (builds de développement seulement). Apports annoncés : backend Metal (macOS 10.15+ / iOS 13+), module HTTPS, haute densité sous Windows, nouvelles API tactiles. | Envisagée le 01/12/2026 puis **écartée le 02/12/2026** : PC et Android restent en 11.5. Migration possible après sa sortie officielle (R03). |
+
+### 1.1 Historique de la décision
+- 01/12/2026 : l'application Android du téléphone de test s'est révélée être une préversion 12.0 ; le socle y a fonctionné (2340×1080, densité 2,75, x4, vue 585×270, 61 FPS). Passage à 12.0 décidé puis annulé.
+- 02/12/2026 : APK officielle LÖVE 11.5 installée sur le téléphone ; PC déjà en 11.5. **Cible : 11.5.**
+- 02/12/2026, rapport sous 11.5 (Adreno 618, 2340×1080) : mêmes dimensions qu'en 12.0 (850×392 unités, densité 2,75, x4, vue 585×270, 61 FPS), mais **zone sûre différente** : 11.5 signale une découpe à gauche (x=26 unités ≈ 72 px, soit 18 px logiques), alors que la préversion 12.0 renvoyait l'écran entier.
+- 02/12/2026, suite des tests 11.5 : 10 doigts simultanés suivis ; en paysage inversé la zone sûre suit la caméra (après correctif : relecture sur `love.displayrotated` + vérification toutes les 0,5 s) ; l'écran ne passe jamais en portrait ; pause affichée au retour d'arrière-plan ; bouton prévu à 11 mm mesuré à 11 mm → estimation de densité Android (160 dpi × getDPIScale) validée sur cet appareil.
 | Moteur Lua | LuaJIT 2.1 est inclus dans les builds macOS, Windows, iOS, Android et AppImage Linux depuis 11.4. | Écrire du Lua compatible 5.1 / LuaJIT. Utiliser `bit` pour le PRNG. |
 
 ## 2. Synthèse par plateforme
@@ -64,12 +70,14 @@ Légende du statut :
 ## 5. Android ✅ / ⚠️
 
 ### 5.1 Itération rapide sur un vrai smartphone (prototype)
-1. Installer l'APK officielle « LÖVE for Android » 11.5 (téléchargement depuis love2d.org / GitHub releases).
+1. Installer l'APK officielle « LÖVE for Android » 11.5 (GitHub releases, tag 11.5).
 2. Construire `game.love` (zip du dossier du jeu, `main.lua` à la racine).
-3. Le copier sur le téléphone (câble/MTP ou `adb push`) puis l'ouvrir avec le lanceur **« LÖVE Loader »** ajouté dans 11.5.
+3. Le copier sur le téléphone (câble/MTP ou `adb push`) puis l'ouvrir avec LÖVE (lanceur « LÖVE Loader », apparu en 11.5).
 4. Script prévu en Mission 01 : `tools/build_love` (+ variante `adb`).
 
 Avantage : aucun SDK Android requis pour tester. Ce cycle est la base du « test rapide sur smartphone ».
+
+**Constat** : vérifier la version affichée dans le rapport de l'écran de test (un avertissement apparaît si ce n'est pas 11.5). Historique : §1.1.
 
 ### 5.2 Paquet autonome
 - Dépôt `love2d/love-android` : placer le jeu dans `app/src/embed/assets/` (ou le .love), puis `gradlew assembleEmbedNoRecordRelease` (APK) ou `gradlew bundleEmbedNoRecordRelease` (AAB pour Google Play).
@@ -112,7 +120,7 @@ Situation matérielle (confirmée le 1er décembre 2026) : **un iMac est disponi
 - Limites : le simulateur ne remplace pas un appareil (performances, tactile réel, zones sûres exactes) ; la version de Xcode installable dépend de la version de macOS que supporte l'iMac (à vérifier) ; publication App Store impossible sans compte Apple Developer.
 - iOS ne bloque pas le développement : l'architecture reste neutre et les tests mobiles se font sur Android.
 
-## 7. Configuration `conf.lua` envisagée (Mission 01)
+## 7. Configuration `conf.lua` envisagée (Mission 01) — voir `conf.lua` pour la configuration effective
 
 ```lua
 function love.conf(t)

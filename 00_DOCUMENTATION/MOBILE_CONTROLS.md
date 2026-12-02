@@ -147,6 +147,7 @@ touchreleased(id, x, y):  propriétaire[id]:relâcher() ; propriétaire[id] = ni
 | `love.quit()` | Sauvegarde si possible ; **ne pas compter dessus** sur mobile (le système peut tuer l'application sans prévenir). |
 | Bouton retour Android (`escape`) | En jeu : ouvre la pause. Dans la pause : reprend. Au menu principal : demande confirmation pour quitter. |
 | Retour après longue absence | `dt` borné, aucune avancée du chrono pendant l'absence. |
+| Saut de temps entre deux images > 1 s | **Repli de sécurité** (Mission 01) : si aucune reprise n'a été signalée par `focus`/`visible`, interruption déduite, pause ouverte, captures tactiles libérées. Vérifié le 02/12/2026 sur Android 11.5 : `focus(false)` arrive au départ, la boucle est bloquée pendant l'absence, `focus(true)` arrive au retour. |
 
 Le chrono d'évasion est **figé** pendant la pause et l'arrière-plan.
 

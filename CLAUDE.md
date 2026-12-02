@@ -6,7 +6,7 @@ La documentation de référence se trouve dans `00_DOCUMENTATION/`. En cas de co
 ## 1. Identité du projet
 
 - Jeu : **L'AVENTURIER** — aventure / exploration / labyrinthes / trésors / évasion.
-- Technologie : **LÖVE 11.5 / Lua (LuaJIT 2.1)**. Ne pas utiliser d'API propre à LÖVE 12.0 (non publiée à la date de cadrage).
+- Technologie : **LÖVE 11.5 / Lua (LuaJIT 2.1)** sur toutes les plateformes (PC et Android en 11.5). Ne pas utiliser d'API propre à LÖVE 12.0 (préversion envisagée le 01/12/2026 puis écartée le 02/12/2026).
 - Solo uniquement. Vue de dessus permanente. Pixel art rétro 16 bits.
 - **Mobile First**, orientation **paysage uniquement**. Objectif 60 FPS.
 - Plateformes : Windows, Linux, macOS, Android, iOS (iOS : faisabilité à confirmer, voir `PLATFORM_SPECIFICATION.md`).
