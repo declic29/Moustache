@@ -34,6 +34,8 @@ Le joueur progresse sur une carte du monde qui se dévoile au fil des sorties em
 
 ## 2. Personnage
 
+- **Depuis le 03/12/2026 : un chat aventurier** au pelage roux tigré, avec un sac à dos d'aventurier (choix du développeur, d'après ses propres rendus). L'aventurier humain reste disponible en option (`player_character` dans `data/game.lua`). Voir `ART_DIRECTION.md` §6.
+- Spécification initiale (conservée pour mémoire) :
 - Un aventurier **original** (aucune référence à une licence existante), silhouette reconnaissable : chapeau, sacoche, couleur dominante distinctive (voir `ART_DIRECTION.md`).
 - Pas de nom imposé à ce stade **[À DÉCIDER]**.
 - Capacités : se déplacer librement (8 directions + analogique), interagir, utiliser trois accessoires. Pas d'attaque, pas de saut **[À CONFIRMER]**.

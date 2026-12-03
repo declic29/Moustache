@@ -8,6 +8,9 @@ return {
   max_frame_dt = 0.25,       -- un retour de veille ne fait pas avancer le jeu de plusieurs secondes
   interruption_gap = 1.0,    -- écart entre deux images (s) au-delà duquel on considère que le jeu a été interrompu
 
+  -- Personnage principal : fichier de data/characters/ ("cat" = chat aventurier, "hero" = aventurier humain)
+  player_character = "cat",
+
   -- Débogage
   debug_overlay = true,      -- affichage FPS/mémoire au démarrage (F3 ou appui à 3 doigts pour basculer)
 }

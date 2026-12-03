@@ -5,6 +5,7 @@ local display = require("src.platform.display")
 local assets = require("src.render.assets")
 local Tilemap = require("src.render.tilemap")
 local Lighting = require("src.render.lighting")
+local game_cfg = require("data.game")
 
 local TempleRenderer = {}
 TempleRenderer.__index = TempleRenderer
@@ -37,7 +38,7 @@ end
 function TempleRenderer.new(map, temple, biome)
   local self = setmetatable({}, TempleRenderer)
   self.set = assets.biome(biome or "jungle")
-  self.character = load_character("hero")
+  self.character = load_character(game_cfg.player_character or "hero")
   self.hero_flip = false -- dernière orientation horizontale (vrai = vers la gauche)
   self.map, self.temple = map, temple
   self.tilemap = Tilemap.new(map, self.set)
@@ -116,17 +117,19 @@ function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
   local flip = FLIP_BY_FACING[player.facing]
   if flip ~= nil then self.hero_flip = flip end
 
-  -- Vue : de face (vers le bas), de dos (vers le haut) ou de profil (toutes les autres directions)
+  -- Vue : de face (vers le bas), de dos (vers le haut) ou de profil (toutes les autres directions).
+  -- Profil gauche : planche dédiée si elle existe (« _left »), sinon miroir de la planche de droite.
   local view = ""
   if player.facing == 3 and c.anims.idle_down then view = "_down"
-  elseif player.facing == 7 and c.anims.idle_up then view = "_up" end
+  elseif player.facing == 7 and c.anims.idle_up then view = "_up"
+  elseif self.hero_flip and c.anims.idle_left then view = "_left" end
 
   local anim, frame
   local hop = 0
   local progress = player:jump_progress()
   if progress > 0 then
     hop = math.floor(math.sin(progress * math.pi) * (c.def.jump_height or 10) + 0.5)
-    anim = (view == "" and c.anims.jump) or c.anims["idle" .. view]
+    anim = (view == "" and c.anims.jump) or c.anims["jump" .. view] or c.anims["idle" .. view]
     frame = 1
   elseif player:speed() > 5 then
     anim = c.anims["run" .. view]

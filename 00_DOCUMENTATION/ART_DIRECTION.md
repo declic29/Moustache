@@ -90,6 +90,14 @@ Exemples :
 
 ## 6. Personnage principal
 
+**Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.
+- 4 directions dessinées sans miroir : droite, gauche, face (vers le bas), dos (vers le haut). Réglages : `data/characters/cat.lua`.
+- Course : 8 images qui avancent avec la distance parcourue (1 image tous les 6 px). Repos : une image fixe par direction.
+- Pas d'image de saut : le saut de joie utilise l'image de repos avec le bond et l'ombre au sol.
+- Pour revenir à l'aventurier humain : `player_character = "hero"` dans `data/game.lua`.
+
+**Aventurier humain (alternative conservée) :**
+
 **Personnage intégré le 03/12/2026** — sprites de profil fournis par le développeur (**licence CC0**, voir `assets/LICENSES.md`) : statique (12 images de 19×34 px), course (8 images de 21×33 px), saut (1 image de 17×34 px), tous tournés vers la droite. Réglages : `data/characters/hero.lua`.
 - **Profil** (directions est, sud-est, nord-est, et ouest, sud-ouest, nord-ouest par **miroir**).
 - **Vues de face (vers le bas) et de dos (vers le haut)** dessinées pour le projet dans le même style et la même palette (`_sources/hero/make_front_back.py`) : statique (4 images) et course (4 images). Qualité un cran en dessous de l'original : à remplacer si de meilleures vues sont disponibles.
