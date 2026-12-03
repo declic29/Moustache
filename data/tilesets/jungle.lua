@@ -51,6 +51,19 @@ return {
     spikes_anim = 0.12, -- s : image intermédiaire quand les pics montent ou descendent
   },
 
+  -- Artefact de la salle du trésor (pixel art du développeur, taille d'origine) :
+  -- statue d'ange dorée pour le monde de la jungle. Un artefact par monde à terme.
+  artifact = { image = "assets/gfx/artifact_angel.png", glow = { 1.0, 0.8, 0.35 } },
+
+  -- Coffre en bois animé (pixel art du développeur, 16 px) : planche de 10 colonnes × 2 rangées.
+  -- Images numérotées de 1 à 20, rangée par rangée (1–10 en haut, 11–20 en bas).
+  chest_anim = {
+    image = "assets/gfx/chest_wooden.png", cell = 16, columns = 10,
+    closed = 11, shimmer = { 11, 12, 13, 14, 15, 16 },  -- reflet qui passe sur le coffre fermé
+    shimmer_every = 3.5, shimmer_fps = 10,
+    opening = { 17, 18, 19, 20 }, opening_fps = 12, open = 20,
+  },
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },

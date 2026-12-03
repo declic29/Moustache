@@ -321,9 +321,11 @@ function MovementTest:handle_events(events)
       hud:message("Clic !")
       self.save_soon = true
     elseif t == "chest" then
+      self.renderer:chest_opened(e.chest)
       hud:message(string.format("Coffre : %d pièces d'or", e.value))
       self.save_soon = true
     elseif t == "relic" then
+      self.renderer:chest_opened(e.chest)
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
       hud:message("Une relique !")

@@ -100,6 +100,14 @@ Modèles du développeur en perspective isométrique (057-…, 058-…), illisib
 
 7 rendus du développeur (tire la langue, rit, neutre, surpris, fâché, implore, se cache le visage) convertis en pixel art 48×48 par `_sources/portraits/make_portraits.py`, en gardant les traits fins (contours, pupilles, yeux fermés, langue, nez). Affichés en haut à gauche dans un cadre de pierre cuivrée à coins dorés (agrandi par multiple entier, environ 14 mm). Correspondance vies → expression et réactions : `portraits` dans `data/dangers.lua`.
 
+## 5 quinquies. Artefacts (03/12/2026)
+
+Premier artefact : **statue d'ange dorée** (pixel art du développeur, 42×65), pour le monde de la jungle. Affichée à sa taille d'origine au centre de la salle du trésor (environ deux fois la hauteur du chat), avec un halo doré qui pulse et des éclats de lumière. Une réduction à 40 px a été essayée : l'ange n'était plus reconnaissable. À terme, un artefact par monde (`artifact` dans le fichier du tileset). Ramassage et évasion : Mission 08.
+
+## 5 sexies. Coffre animé (04/12/2026)
+
+Coffre en bois de 16 px fourni par le développeur (`assets/gfx/chest_wooden.png`, 10 colonnes × 2 rangées), utilisé tel quel : reflet qui passe toutes les 3,5 s sur le coffre fermé, couvercle qui se soulève en 4 images (12 images/s) à l'ouverture, puis coffre ouvert. Réglages : `chest_anim` dans `data/tilesets/jungle.lua`.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

@@ -47,6 +47,24 @@ function TempleRenderer.new(map, temple, biome)
   self.lighting = Lighting.new(self.set.light)
   self.time = 0
   self:place_bones()
+  -- Coffre animé
+  self.chest_opened_at = {}
+  local ca = self.set.def.chest_anim
+  if ca and love.filesystem.getInfo(ca.image, "file") then
+    self.chest_image = love.graphics.newImage(ca.image)
+    self.chest_image:setFilter("nearest", "nearest")
+    self.chest_quads = {}
+    local iw, ih = self.chest_image:getDimensions()
+    for i = 1, math.floor(iw / ca.cell) * math.floor(ih / ca.cell) do
+      local col, row = (i - 1) % ca.columns, math.floor((i - 1) / ca.columns)
+      self.chest_quads[i] = love.graphics.newQuad(col * ca.cell, row * ca.cell, ca.cell, ca.cell, iw, ih)
+    end
+  end
+  local art = self.set.def.artifact
+  if art and love.filesystem.getInfo(art.image, "file") then
+    self.artifact_image = love.graphics.newImage(art.image)
+    self.artifact_image:setFilter("nearest", "nearest")
+  end
   if love.filesystem.getInfo("assets/gfx/key_ancient_small.png", "file") then
     self.key_image = love.graphics.newImage("assets/gfx/key_ancient_small.png")
     self.key_image:setFilter("nearest", "nearest")
@@ -212,7 +230,11 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
     end
     for i, c in ipairs(t.chests) do
       if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then
-        self:push(c.ty * ts + 14, (st and st.chests_opened[i]) and "chest_open" or "chest", c.tx, c.ty)
+        if self.chest_image then
+          self:push(c.ty * ts + 14, "chest_anim", c.tx, c.ty, i)
+        else
+          self:push(c.ty * ts + 14, (st and st.chests_opened[i]) and "chest_open" or "chest", c.tx, c.ty)
+        end
       end
     end
     for _, l in ipairs(t.locks) do
@@ -360,6 +382,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   elseif kind == "coin" then
     local f = (math.floor(self.time * 8) + e.a + e.b) % 4 + 1
     cell(def.coin[f], e.a, e.b)
+  elseif kind == "chest_anim" then
+    lg.draw(self.chest_image, self.chest_quads[self:chest_frame(e.c)], e.a * ts - cam_x, e.b * ts - cam_y)
   elseif kind == "chest" then
     cell(def.chest_closed, e.a, e.b)
   elseif kind == "chest_open" then
@@ -400,6 +424,28 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   elseif kind == "creature" then
     local frames = def[e.c] or def.spider
     cell(frames[math.floor(self.time * 3 + e.a) % 2 + 1], e.a, e.b)
+  elseif kind == "treasure" and self.artifact_image then
+    -- Artefact : statue posée au centre de sa case, halo doré qui pulse, éclats de lumière
+    local img = self.artifact_image
+    local w, h = img:getDimensions()
+    local cx, by = e.a * ts + ts / 2 - cam_x, e.b * ts + ts - 1 - cam_y
+    local pulse = 0.5 + 0.5 * math.sin(self.time * 2.5)
+    local glow = def.artifact.glow
+    lg.setColor(glow[1], glow[2], glow[3], 0.10 + 0.08 * pulse)
+    lg.ellipse("fill", cx, by - h * 0.55, w * 0.75, h * 0.6)
+    lg.setColor(0, 0, 0, 0.35)
+    lg.ellipse("fill", cx, by - 1, w * 0.45, 3)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(img, math.floor(cx - w / 2), math.floor(by - h))
+    local k = math.floor(self.time * 4) % 8
+    if k < 3 then
+      local pts = { { -14, -50 }, { 12, -40 }, { -4, -60 } }
+      local p = pts[k + 1]
+      lg.setColor(1, 0.97, 0.7, 0.95)
+      lg.rectangle("fill", math.floor(cx + p[1]) - 1, math.floor(by + p[2]), 3, 1)
+      lg.rectangle("fill", math.floor(cx + p[1]), math.floor(by + p[2]) - 1, 1, 3)
+      lg.setColor(1, 1, 1, 1)
+    end
   elseif kind == "treasure" then
     cell(def.pedestal, e.a, e.b)
     local bob = math.floor(self.time * 2) % 2
@@ -575,6 +621,28 @@ function TempleRenderer:draw_target_marker(cam_x, cam_y)
   lg.setLineWidth(1)
   lg.polygon("line", x - 3.5, y - 3.5, x + 3.5, y - 3.5, x, y + 1.5)
   lg.pop()
+end
+
+-- Image du coffre n° i : reflet de temps en temps s'il est fermé, ouverture animée puis ouvert
+function TempleRenderer:chest_frame(i)
+  local ca = self.set.def.chest_anim
+  local st = self.state
+  if st and st.chests_opened[i] then
+    local t0 = self.chest_opened_at[i]
+    if t0 then
+      local f = math.floor((self.time - t0) * ca.opening_fps) + 1
+      if f <= #ca.opening then return ca.opening[f] end
+    end
+    return ca.open
+  end
+  local cycle = (self.time + i * 1.37) % ca.shimmer_every
+  local f = math.floor(cycle * ca.shimmer_fps) + 1
+  return ca.shimmer[f] or ca.closed
+end
+
+-- Un coffre vient d'être ouvert : lancer l'animation du couvercle
+function TempleRenderer:chest_opened(i)
+  self.chest_opened_at[i] = self.time
 end
 
 -- Une case a changé (porte ouverte, mur révélé) : reconstruire les blocs concernés
