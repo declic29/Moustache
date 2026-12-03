@@ -248,6 +248,9 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D21 | Comportement si l'artefact est pris sans sortie découverte | Sorties restent découvrables ; garantie de chemin | Mission 08 |
 | D23 | Durée du compte à rebours d'évasion : actuellement ~30 s (minimum) pour un trajet minimal de 9 à 18 s | À calibrer par des parties réelles | Mission 08 |
 | D24 | Évasion par l'entrée : destination et rang | Retour au nœud d'origine | Mission 08–09 |
+| D25 | Oxygène dans le monde sous-marin | **Hypothèse retenue** : jauge qui baisse doucement, poches d'air et bouteilles pour la remplir | Mission 16 |
+| D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
+| D27 | Brouillard dans le temple | **Hypothèse retenue** : jamais vu = noir, déjà visité = assombri, autour du chat = net | Mission 09 |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
 
 ## 13. Interactions (Mission 06) [IMPLÉMENTÉ, valeurs dans `data/interactions.lua`]

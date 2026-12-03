@@ -40,6 +40,27 @@ Le joueur progresse sur une carte du monde qui se dévoile au fil des sorties em
 - Pas de nom imposé à ce stade **[À DÉCIDER]**.
 - Capacités : se déplacer librement (8 directions + analogique), interagir, utiliser trois accessoires. Pas d'attaque, pas de saut **[À CONFIRMER]**.
 
+## 2 bis. Déroulement d'une partie et mondes (décidé le 03/12/2026)
+
+1. **Écran de démarrage illustré** avec le menu (Continuer, Nouvelle partie…).
+2. **Carte du monde** couverte de brouillard ; au départ, seul le premier temple est visible.
+3. Le joueur choisit le temple : le chat y entre. **Brouillard dans le temple** : les zones jamais vues sont noires, celles déjà visitées restent visibles mais assombries, la zone autour du chat est nette *(hypothèse retenue, à confirmer — D27)*.
+4. Dans le temple, la boucle du cahier des charges est conservée (décision du 03/12/2026) : explorer, prendre l'artefact, s'évader avant la fin du compte à rebours. Atteindre une **sortie** ramène sur la carte et **révèle une nouvelle zone**.
+5. **Chaque sortie mène à un temple différent** (1 à 3 sorties = embranchements) : le joueur choisit son chemin *(hypothèse retenue, à confirmer — D26)*.
+
+**6 mondes de 5 temples (30 temples)**, dans cet ordre :
+
+| # | Monde | Ambiance | Particularité |
+|---|---|---|---|
+| 1 | Jungle | Temple en ruines envahi par la végétation (style actuel) | — |
+| 2 | Souterrain | Donjon, pierre, torches | — |
+| 3 | Caraïbes | Mer, plage, thème pirate | — |
+| 4 | Égypte | Labyrinthe dans les pyramides | — |
+| 5 | Sous l'eau | Coraux, fonds marins | Le chat porte un **masque et des bouteilles d'oxygène** ; jauge d'oxygène qui baisse doucement, remplie par des poches d'air ou des bouteilles trouvées *(hypothèse retenue, à confirmer — D25)* |
+| 6 | Cité grecque | Ville antique abandonnée | — |
+
+La difficulté monte de temple en temple à l'intérieur d'un monde, puis d'un monde à l'autre.
+
 ## 3. Boucle de jeu
 
 ```
@@ -74,7 +95,7 @@ Détail des règles : `GAME_RULES.md`.
 - Contiennent **une salle du trésor** avec l'artefact principal, **une entrée**, et **une ou plusieurs sorties**, chacune menant à une destination de la carte du monde.
 - Certains temples jouent le rôle de **carrefours** (plusieurs sorties vers des destinations différentes).
 - Un temple terminé n'est pas forcément entièrement découvert : la revisite permet de trouver sorties alternatives, salles secrètes, coffres, reliques.
-- Thèmes visuels (biomes) envisagés : temple de jungle, tombeau, cité perdue. Le thème influence le tileset, la palette et la répartition des dangers **[À DÉCIDER : nombre de biomes au lancement]**.
+- Thèmes visuels (biomes) : **6 mondes** (jungle, souterrain, Caraïbes, Égypte, sous l'eau, cité grecque), voir §2 bis. Le thème influence le tileset, la palette et la répartition des dangers.
 
 ## 5. Mécanismes et objets
 
@@ -141,7 +162,7 @@ Remarque : le cahier des charges associe Espace au sablier **et** 1 aux accessoi
 
 ## 10. Écrans
 
-1. Écran titre / menu principal (Continuer, Nouvelle partie, Reliques, Réglages).
+1. Écran titre **illustré** / menu principal (Continuer, Nouvelle partie, Reliques, Réglages).
 2. Carte du monde.
 3. Temple (HUD : santé, or, indicateur de secrets, accessoires ; compte à rebours en phase d'évasion).
 4. Pause (reprendre, réglages, abandonner le temple).

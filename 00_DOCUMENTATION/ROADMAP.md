@@ -19,11 +19,18 @@ Principe directeur : **tester sur smartphone dès la Mission 01**, et le faire �
 | 06 | Interactions et secrets | Leviers, portes, clé, coffres, passages secrets, sorties | ✅ |
 | 07 | Dangers et accessoires | Pièges, créatures, santé, poison, sablier/torche/antidote | ✅ |
 | 08 | Boucle complète : artefact et évasion | Exploration → évasion → résultat, rang, médaille | ✅ |
-| 09 | Carte du monde et progression | Brouillard, nœuds, destinations, reliques, records, revisite | ✅ |
+| 09 | Carte du monde et progression | Carte en 6 mondes de 5 temples, brouillard, embranchements par les sorties, brouillard dans le temple, reliques, records, revisite | ✅ |
 | 10 | Audio | Directeur musical, fondus, effets, volumes | ✅ T08 |
-| 11 | Interface, réglages, accessibilité | Menus finaux, options, aide au premier temple, textes externalisés | ✅ |
+| 11 | Interface, réglages, accessibilité | Écran de démarrage illustré, menus finaux, options, aide au premier temple, textes externalisés | ✅ |
 | 12 | Performance et packaging | Builds Windows/Linux/macOS/Android (+ iOS selon matériel) | ✅ T07, T09, T10, T11 |
 | 13 | (Futur, optionnel) Étude des classements en ligne | Document d'étude, aucun impact sur la sauvegarde | — |
+| 14 | Monde 2 : Souterrain | Tileset donjon, dangers adaptés, 5 temples | ✅ |
+| 15 | Monde 3 : Caraïbes | Tileset plage et pirates, 5 temples | ✅ |
+| 16 | Monde 4 : Égypte | Tileset pyramides, 5 temples | ✅ |
+| 17 | Monde 5 : Sous l'eau | Tileset coraux, chat avec masque et bouteilles, jauge d'oxygène, 5 temples | ✅ |
+| 18 | Monde 6 : Cité grecque | Tileset ville antique, 5 temples | ✅ |
+
+**Structure du jeu (décidée le 03/12/2026, voir `GDD.md` §2 bis)** : écran illustré → carte du monde avec brouillard → temple avec brouillard → sortie = retour à la carte et nouvelle zone ; 6 mondes de 5 temples. Les Missions 01 à 12 construisent le jeu complet sur le monde 1 (jungle) ; chaque monde suivant ajoute surtout des graphismes et des variantes de dangers, avec le même moteur. Le moteur prévoit dès la Mission 09 plusieurs mondes (biome par nœud).
 
 La production artistique et musicale avance en parallèle (développeur) ; le code utilise des placeholders jusqu'à leur intégration.
 
