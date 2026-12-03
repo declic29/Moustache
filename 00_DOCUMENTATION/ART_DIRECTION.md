@@ -88,6 +88,14 @@ Exemples :
 - Couches : sol → décor bas → entités (triées en Y) → décor haut (arches, feuillage au-dessus du joueur) → lumière → interface.
 - Les objets interactifs (leviers, coffres, portes, plaques) sont des sprites séparés, jamais intégrés dans le tileset du sol.
 
+## 5 bis. Décor d'ossements (03/12/2026)
+
+Illustrations fournies par le développeur (tas d'os, tas de crânes), converties en pixel art 16 bits (26×19 et 22×18 px, palette fixe os/roche/feuillage, traits sombres gardés, contour) par `_sources/decor/make_bone_decor.py`. Posées au sol sans collision dans environ 40 % des salles et 80 % des salles secrètes (jamais dans l'entrée, la salle du trésor, ni sur un objet), selon la seed du temple : même place à chaque visite. Réglages : `bones` dans `data/tilesets/jungle.lua`.
+
+## 5 ter. Herse de pics et dalle de pression (03/12/2026)
+
+Modèles du développeur en perspective isométrique (057-…, 058-…), illisibles une fois réduits dans une case de 16 px : tuiles **redessinées** en vue 3/4 par `_sources/traps/make_trap_tiles.py`, avec leurs couleurs et leurs détails (pierre cuivrée en blocs, rivets, pics coniques, dalle dorée gravée). Planche `assets/gfx/traps_jungle.png`, 5 images de 16×24 px : pics levés (5 pics en quinconce qui dépassent de la case), à moitié (transition 0,12 s), rentrés, dalle relevée, dalle enfoncée.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

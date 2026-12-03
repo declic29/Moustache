@@ -8,6 +8,7 @@ local layout = require("src.gen.layout")
 local locks = require("src.gen.locks")
 local rasterize = require("src.gen.rasterize")
 local populate = require("src.gen.populate")
+local plates = require("src.gen.plates")
 local collapse_plan = require("src.gen.collapse_plan")
 local validator = require("src.gen.validator")
 local default_cfg = require("data.temple_gen")
@@ -15,7 +16,8 @@ local default_cfg = require("data.temple_gen")
 local generator = {}
 
 -- À incrémenter à CHAQUE modification qui change le résultat de la génération.
-generator.GENERATOR_VERSION = 1
+-- 2 (03/12/2026) : herses de pics et dalles de pression (verrou « plate », dalles surprise).
+generator.GENERATOR_VERSION = 2
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)
@@ -24,14 +26,19 @@ local function try_build(seed, p, cfg)
   local r_secrets = root:derive("secrets")
   local r_populate = root:derive("populate")
   local r_collapse = root:derive("collapse")
+  local r_plates = root:derive("plates")
 
   local L, why = layout.build(r_layout, p.size, p, cfg)
   if not L then return nil, why end
-  locks.place(r_locks, L, r_locks:int(p.locks[1], p.locks[2]))
+  locks.place(r_locks, L, r_locks:int(p.locks[1], p.locks[2]), cfg.lock_kinds)
+  -- Pièges qui se referment : choisis avant la rasterisation (couloir réduit à une voie)
+  plates.choose_closing_edges(r_plates, L, cfg.closing_traps and cfg.closing_traps[p.index] or 0)
   layout.add_secrets(r_secrets, L, r_secrets:int(p.secrets[1], p.secrets[2]), cfg.room_margin,
     rasterize.corridor_mask(L))
   local ok
   ok, why = rasterize.build(L)
+  if not ok then return nil, why end
+  ok, why = plates.place(r_plates, L, cfg)
   if not ok then return nil, why end
   populate.run(r_populate, L, p, cfg)
   ok, why = collapse_plan.build(r_collapse, L, p, cfg)
@@ -59,6 +66,7 @@ local function to_temple(L, seed, difficulty, attempt)
     secrets = L.secrets,
     gold = L.gold, chests = L.chests, relics = L.relics,
     traps = L.traps, creatures = L.creatures,
+    plates = L.plates,
     collapse_plan = L.collapse_plan,
   }
 end
@@ -68,6 +76,7 @@ function generator.generate(seed, difficulty, options)
   local cfg = (options and options.cfg) or default_cfg
   difficulty = math.max(1, math.min(#cfg.difficulties, difficulty or 1))
   local p = cfg.difficulties[difficulty]
+  p.index = difficulty
   local reasons = {}
 
   for attempt = 0, cfg.max_attempts - 1 do
@@ -100,6 +109,7 @@ function generator.fingerprint(t)
   end
   add_points(t.exits); add_points(t.doors); add_points(t.locks)
   add_points(t.gold); add_points(t.chests); add_points(t.traps); add_points(t.creatures)
+  add_points(t.plates or {})
   h = rng.hash32(h, t.entrance.tx, t.entrance.ty, t.treasure.tx, t.treasure.ty, t.collapse_plan.countdown)
   for _, ev in ipairs(t.collapse_plan.events) do
     for _, tile in ipairs(ev.tiles) do h = rng.hash32(h, tile[1], tile[2], ev.time_ds) end

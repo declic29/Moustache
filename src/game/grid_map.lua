@@ -10,8 +10,10 @@ GridMap.SECRET = 3    -- mur secret (solide ; devient FLOOR une fois révélé)
 GridMap.EXIT = 4
 GridMap.ENTRANCE = 5
 GridMap.DOOR_OPEN = 6 -- porte ouverte (état de jeu, jamais stocké dans la structure du temple)
+GridMap.SPIKES = 7    -- pics levés (herse d'un verrou à dalle, ou piège qui se referme) : solide
+GridMap.SPIKES_DOWN = 8 -- pics baissés (état de jeu) : franchissable
 
-local SOLID = { [1] = true, [2] = true, [3] = true }
+local SOLID = { [1] = true, [2] = true, [3] = true, [7] = true }
 
 function GridMap.new(w, h, tile_size)
   local self = setmetatable({}, GridMap)

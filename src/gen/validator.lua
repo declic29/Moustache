@@ -2,6 +2,7 @@
 -- Travaille uniquement sur les tuiles et les entités : il vérifie le résultat réel,
 -- indépendamment des hypothèses faites pendant la génération.
 local grid = require("src.gen.grid")
+local plates = require("src.gen.plates")
 
 local validator = {}
 
@@ -16,6 +17,11 @@ function validator.run(T, cfg, p)
   local door_lock = {}
   for _, d in ipairs(T.doors) do door_lock[idx(size, d.tx, d.ty)] = d.lock end
 
+  -- Pièges qui se referment : leurs cases sont considérées fermées partout (cas le plus défavorable)
+  local closing = {}
+  for _, t in ipairs(plates.closing_tiles(T)) do closing[idx(size, t[1], t[2])] = true end
+
+  local function gate(code) return code == grid.DOOR or code == grid.SPIKES end
   local function walkable(code) return code == grid.FLOOR or code == grid.EXIT or code == grid.ENTRANCE end
 
   -- Ouverture itérative des verrous depuis l'entrée (secrets fermés)
@@ -24,8 +30,9 @@ function validator.run(T, cfg, p)
   local reach
   for _ = 1, #T.locks + 1 do
     reach = grid.bfs(tiles, size, size, { entrance }, function(code, i)
+      if closing[i] then return false end
       if walkable(code) then return true end
-      if code == grid.DOOR then return opened[door_lock[i]] == true end
+      if gate(code) then return opened[door_lock[i]] == true end
       return false
     end)
     local changed = false
@@ -48,8 +55,10 @@ function validator.run(T, cfg, p)
   end
 
   -- V2 : une sortie atteignable depuis le trésor, portes ouvertes, sans passage secret
-  local function open_doors(code) return walkable(code) or code == grid.DOOR end
-  local from_treasure = grid.bfs(tiles, size, size, { treasure }, function(code) return open_doors(code) end)
+  local function open_doors(code) return walkable(code) or gate(code) end
+  local from_treasure = grid.bfs(tiles, size, size, { treasure }, function(code, i)
+    return not closing[i] and open_doors(code)
+  end)
   local exit_found = false
   for _, ex in ipairs(T.exits) do
     if from_treasure[idx(size, ex.tx, ex.ty)] then exit_found = true end
@@ -106,7 +115,7 @@ function validator.run(T, cfg, p)
     fail("V8", "aucune sortie ouverte après les éboulements")
   else
     local to_exit = grid.bfs(tiles, size, size, sources, function(code, i)
-      return not blocked[i] and open_doors(code)
+      return not blocked[i] and not closing[i] and open_doors(code)
     end)
     for i, _ in pairs(reach) do -- vérification exhaustive : l'ordre est sans effet
       if not blocked[i] and tiles[i] ~= grid.SECRET and not to_exit[i] then
@@ -121,6 +130,11 @@ function validator.run(T, cfg, p)
   if #T.traps > p.traps then fail("V9", "trop de pièges") end
   if #T.creatures > p.creatures then fail("V9", "trop de créatures") end
   if #T.exits < 1 or #T.exits > 3 then fail("V9", "nombre de sorties hors de 1 à 3") end
+
+  -- V10 : dalles sur une case de sol, pics des pièges sur une case de couloir libre
+  for _, pl in ipairs(T.plates or {}) do
+    if tiles[idx(size, pl.tx, pl.ty)] ~= grid.FLOOR then fail("V10", "dalle hors du sol") end
+  end
 
   -- V4 : aucune zone obligatoire n'exige d'accessoire (les zones sombres arriveront en Mission 07)
 

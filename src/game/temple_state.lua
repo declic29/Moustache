@@ -6,8 +6,9 @@
 -- deux visites ; il n'y en a pas encore) :
 --   progress (permanent, sauvegardé dans la partie) : or ramassé, coffres ouverts, secrets trouvés,
 --            sorties découvertes, reliques prises.
---   visit    (une visite, sauvegardé dans l'instantané de reprise) : clés tenues, leviers tirés,
---            portes ouvertes. Remis à zéro quand on entre à nouveau dans le temple.
+--   visit    (une visite, sauvegardé dans l'instantané de reprise) : clés tenues, leviers tirés et
+--            dalles de verrou enfoncées (« levers »), portes et herses ouvertes, dalles surprise
+--            déclenchées. Remis à zéro quand on entre à nouveau dans le temple.
 -- Toutes les listes sauvegardées sont des tableaux d'indices (codec sûr, ordre stable).
 --
 -- Le module ne dessine rien et ne touche pas à LÖVE : il modifie la carte (portes, murs secrets)
@@ -61,7 +62,8 @@ function TempleState.new(temple, map, options)
   self.progress = p
 
   local v = options.visit or {}
-  self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {} }
+  self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {}, plates = v.plates or {} }
+  temple.plates = temple.plates or {} -- temples générés avant la version 2 du générateur
 
   self.gold_taken = list_to_set(p.gold_taken)
   self.chests_opened = list_to_set(p.chests_opened)
@@ -71,6 +73,7 @@ function TempleState.new(temple, map, options)
   self.keys = list_to_set(self.visit.keys)
   self.levers = list_to_set(self.visit.levers)
   self.doors_open = list_to_set(self.visit.doors)
+  self.plates_pressed = list_to_set(self.visit.plates)
 
   -- Index par case (une case porte au plus un élément de chaque sorte)
   local w = map.w
@@ -81,6 +84,8 @@ function TempleState.new(temple, map, options)
   for i, l in ipairs(temple.locks) do self.lock_at[idx(l.tx, l.ty)] = i end
   for i, d in ipairs(temple.doors) do self.door_at[idx(d.tx, d.ty)] = i end
   for i, s in ipairs(temple.secrets) do self.secret_at[idx(s.wall[1], s.wall[2])] = i end
+  self.plate_at = {}
+  for i, pl in ipairs(temple.plates) do self.plate_at[idx(pl.tx, pl.ty)] = i end
   self.lock_by_id = {}
   for i, l in ipairs(temple.locks) do self.lock_by_id[l.id] = i end
 
@@ -92,9 +97,18 @@ function TempleState.new(temple, map, options)
 end
 
 -- Reporte l'état sur la carte (au chargement) : portes ouvertes, murs secrets révélés
+local function open_code(door)
+  return door.kind == "spikes" and GridMap.SPIKES_DOWN or GridMap.DOOR_OPEN
+end
+
 function TempleState:apply_to_map()
   for i, d in ipairs(self.temple.doors) do
-    if self.doors_open[i] then self.map:set(d.tx, d.ty, GridMap.DOOR_OPEN) end
+    if self.doors_open[i] then self.map:set(d.tx, d.ty, open_code(d)) end
+  end
+  for i, pl in ipairs(self.temple.plates) do
+    if pl.kind == "trap" and self.plates_pressed[i] then
+      for _, t in ipairs(pl.spikes) do self.map:set(t[1], t[2], GridMap.SPIKES) end
+    end
   end
   for i, s in ipairs(self.temple.secrets) do
     if self.secrets_found[i] then self.map:set(s.wall[1], s.wall[2], GridMap.FLOOR) end
@@ -117,7 +131,8 @@ end
 -- Instantané de l'état de visite (pour la reprise)
 function TempleState:visit_snapshot()
   local function copy(t) local c = {} for i, v in ipairs(t) do c[i] = v end return c end
-  return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors) }
+  return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors),
+           plates = copy(self.visit.plates) }
 end
 
 function TempleState:key_count()
@@ -135,7 +150,7 @@ end
 function TempleState:open_door(i)
   if not mark(self.visit.doors, self.doors_open, i) then return false end
   local d = self.temple.doors[i]
-  self.map:set(d.tx, d.ty, GridMap.DOOR_OPEN)
+  self.map:set(d.tx, d.ty, open_code(d))
   self:emit("tile_changed", { tx = d.tx, ty = d.ty })
   return true
 end
@@ -153,6 +168,7 @@ function TempleState:take_key(lock_index)
   self:emit("key", { lock = l.id })
 end
 
+-- Levier tiré ou dalle de verrou enfoncée : ouvre toutes les portes/herses du verrou
 function TempleState:pull_lever(lock_index)
   local l = self.temple.locks[lock_index]
   if not mark(self.visit.levers, self.levers, l.id) then return end
@@ -160,7 +176,35 @@ function TempleState:pull_lever(lock_index)
   for i, d in ipairs(self.temple.doors) do
     if d.lock == l.id and self:open_door(i) then opened = opened + 1 end
   end
-  self:emit("lever", { lock = l.id, opened = opened })
+  self:emit(l.kind == "plate" and "plate" or "lever", { lock = l.id, opened = opened })
+end
+
+-- Vrai si la boîte du joueur chevauche la case (tx, ty)
+local function box_on_tile(x, y, hw, hh, tx, ty, ts)
+  return x + hw > tx * ts and x - hw < (tx + 1) * ts and y + hh > ty * ts and y - hh < (ty + 1) * ts
+end
+
+-- Dalle surprise sous le joueur. Retourne vrai si elle a été déclenchée.
+function TempleState:press_plate(i, x, y, hw, hh)
+  if self.plates_pressed[i] then return false end
+  local pl, ts = self.temple.plates[i], self.map.tile_size
+  if pl.kind == "trap" then
+    -- Les pics ne se lèvent jamais sur le joueur : on attend qu'il ne touche plus leur case
+    for _, t in ipairs(pl.spikes) do
+      if box_on_tile(x, y, hw, hh, t[1], t[2], ts) then return false end
+    end
+    mark(self.visit.plates, self.plates_pressed, i)
+    for _, t in ipairs(pl.spikes) do
+      self.map:set(t[1], t[2], GridMap.SPIKES)
+      self:emit("tile_changed", { tx = t[1], ty = t[2], spikes = true })
+    end
+    self:emit("trap_closed", { plate = i })
+  else
+    mark(self.visit.plates, self.plates_pressed, i)
+    self:emit("plate_click", { plate = i })
+    if pl.secret and not self.secrets_found[pl.secret] then self:reveal_secret(pl.secret) end
+  end
+  return true
 end
 
 function TempleState:open_chest(i)
@@ -239,6 +283,13 @@ function TempleState:update(x, y, hw, hh, facing)
     end
   end
 
+  -- Dalles de pression : sous le centre du joueur
+  local ci = floor(y / ts) * w + floor(x / ts) + 1
+  local l = self.lock_at[ci]
+  if l and self.temple.locks[l].kind == "plate" then self:pull_lever(l) end
+  local pl = self.plate_at[ci]
+  if pl then self:press_plate(pl, x, y, hw, hh) end
+
   -- Porte à clé : s'ouvre au contact si la clé est tenue (clé ancienne = progression automatique)
   local m = self.cfg.door_touch_px
   for ty = floor((y - hh - m) / ts), floor((y + hh + m - 1e-6) / ts) do
@@ -292,7 +343,7 @@ function TempleState:find_target(x, y, facing)
   for i, d in ipairs(t.doors) do
     if not self.doors_open[i] then
       local lock = self:lock_of_door(i)
-      local label = (lock and lock.kind == "lever") and "Mécanisme" or "Verrouillée"
+      local label = d.kind == "spikes" and "Pics" or (lock and lock.kind == "lever") and "Mécanisme" or "Verrouillée"
       consider("door", i, d.tx, d.ty, label, false)
     end
   end

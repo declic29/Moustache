@@ -14,6 +14,7 @@ function populate.run(r, L, p, cfg)
   -- Cases déjà réservées : artefact, leviers/clés
   take(L.treasure.tx, L.treasure.ty)
   for _, lk in ipairs(L.locks) do take(lk.tx, lk.ty) end
+  for _, pl in ipairs(L.plates or {}) do take(pl.tx, pl.ty) end
 
   local function interior_tiles(room, inset)
     local list = {}

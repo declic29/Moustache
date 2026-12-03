@@ -181,12 +181,76 @@ return {
     h.is_true(not st2:line_of_sight(1, 1, 3, 1), "mur entre les deux")
     h.is_true(st2:line_of_sight(1, 1, 1, 1), "même case")
   end },
+  { name = "dalle de verrou : marcher dessus baisse la herse de pics", fn = function()
+    local t = find_temple(function(tt) return has_lock(tt, "plate") end)
+    local st, map = new_state(t)
+    local lock = has_lock(t, "plate")
+    local gate
+    for i, d in ipairs(t.doors) do if d.lock == lock.id then gate = d end end
+    h.eq(gate.kind, "spikes", "herse de pics")
+    h.eq(map:get(gate.tx, gate.ty), GridMap.SPIKES, "pics levés au départ")
+    h.is_true(map:is_solid(gate.tx, gate.ty), "pics infranchissables")
+    st:update(lock.tx * TS + 8, lock.ty * TS + 8, 5, 4, 3)
+    h.eq(count(st:take_events(), "plate"), 1, "dalle enfoncée")
+    h.eq(map:get(gate.tx, gate.ty), GridMap.SPIKES_DOWN, "pics baissés")
+    h.is_true(not map:is_solid(gate.tx, gate.ty), "passage libre")
+    h.is_true(st.levers[lock.id], "dalle marquée enfoncée")
+  end },
+  { name = "piège qui se referme : pics levés après le passage, jamais sur le joueur", fn = function()
+    local t = find_temple(function(tt)
+      for _, pl in ipairs(tt.plates) do if pl.kind == "trap" then return true end end
+    end, 3)
+    local plate, pi
+    for i, pl in ipairs(t.plates) do if pl.kind == "trap" then plate, pi = pl, i end end
+    local st, map = new_state(t)
+    local sx, sy = plate.spikes[1][1], plate.spikes[1][2]
+    h.eq(map:get(sx, sy), GridMap.FLOOR, "couloir ouvert au départ")
+    -- Joueur sur la dalle mais débordant sur la case des pics : rien ne se lève
+    local px, py = plate.tx * TS + 8 + (sx - plate.tx) * 7, plate.ty * TS + 8 + (sy - plate.ty) * 7
+    st:update(px, py, 5, 4, 3)
+    h.eq(map:get(sx, sy), GridMap.FLOOR, "pas de pics sur le joueur")
+    -- Joueur bien sur la dalle : les pics se lèvent
+    st:update(plate.tx * TS + 8, plate.ty * TS + 8, 5, 4, 3)
+    h.eq(count(st:take_events(), "trap_closed"), 1, "piège déclenché")
+    h.eq(map:get(sx, sy), GridMap.SPIKES, "pics levés")
+    st:update(plate.tx * TS + 8, plate.ty * TS + 8, 5, 4, 3)
+    h.eq(count(st:take_events(), "trap_closed"), 0, "une seule fois par visite")
+    -- Reprise : toujours levés ; nouvelle visite : couloir rouvert
+    local v = codec.decode(codec.encode(st:visit_snapshot()))
+    local _, map2 = new_state(t, {}, v)
+    h.eq(map2:get(sx, sy), GridMap.SPIKES, "pics levés après reprise")
+    local _, map3 = new_state(t, {})
+    h.eq(map3:get(sx, sy), GridMap.FLOOR, "couloir rouvert à la visite suivante")
+    h.is_true(pi ~= nil, "dalle trouvée")
+  end },
+  { name = "dalle secrète : ouvre le mur fissuré de la salle secrète", fn = function()
+    local t = find_temple(function(tt)
+      for _, pl in ipairs(tt.plates) do if pl.kind == "secret" then return true end end
+    end)
+    local plate
+    for _, pl in ipairs(t.plates) do if pl.kind == "secret" then plate = pl end end
+    local progress = {}
+    local st, map = new_state(t, progress)
+    local s = t.secrets[plate.secret]
+    h.eq(map:get(s.wall[1], s.wall[2]), GridMap.SECRET, "mur fermé")
+    st:update(plate.tx * TS + 8, plate.ty * TS + 8, 5, 4, 3)
+    local ev = st:take_events()
+    h.eq(count(ev, "secret"), 1, "passage secret découvert")
+    h.eq(map:get(s.wall[1], s.wall[2]), GridMap.FLOOR, "mur ouvert")
+    h.eq(progress.secrets_found[1], plate.secret, "secret sauvegardé")
+  end },
   { name = "300 temples : artefact et une sortie atteignables avec les seules mécaniques du jeu", fn = function()
     for seed = 1, 60 do
       for difficulty = 1, 5 do
         local t = generator.generate(seed * 7919, difficulty)
         local st, map = new_state(t)
         local start = map:find_marker("P")
+        -- Cas le plus défavorable : tous les pièges qui se referment sont déclenchés
+        for _, pl in ipairs(t.plates) do
+          if pl.kind == "trap" then
+            for _, c in ipairs(pl.spikes) do map:set(c[1], c[2], GridMap.SPIKES) end
+          end
+        end
         -- Boucle : on ramasse/tire tout ce qui est atteignable, jusqu'à stabilité
         for _ = 1, #t.locks + 1 do
           local seen = reachable(map, start.tx, start.ty)

@@ -4,7 +4,8 @@
 local temple_codec = {}
 
 -- Champs d'entités conservés (les couloirs du squelette ne servent qu'à la génération)
-local ENTITY_FIELDS = { "exits", "doors", "locks", "secrets", "gold", "chests", "relics", "traps", "creatures" }
+local ENTITY_FIELDS = { "exits", "doors", "locks", "secrets", "gold", "chests", "relics", "traps", "creatures",
+                        "plates" }
 
 local function copy(v)
   if type(v) ~= "table" then return v end

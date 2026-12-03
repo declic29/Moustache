@@ -17,7 +17,8 @@ local function side_of_cut(rooms, edges, start, cut)
   return side
 end
 
-function locks.place(r, L, count)
+function locks.place(r, L, count, kinds)
+  kinds = kinds or { "key", "lever" }
   L.locks = {}
   if count <= 0 then return true end
   local rooms, edges = L.rooms, L.edges
@@ -77,12 +78,12 @@ function locks.place(r, L, count)
     end
     local room_id = r:pick(candidates)
     local room = rooms[room_id]
-    local kind = r:int(0, 1) == 0 and "lever" or "key"
+    local kind = r:pick(kinds)
     local tx, ty
     if kind == "lever" then
       -- levier contre le mur du haut de la salle
       tx, ty = room.x + r:int(0, room.w - 1), room.y
-    else
+    else -- clé ou dalle de pression : à l'intérieur de la salle
       tx, ty = room.x + r:int(1, room.w - 2), room.y + r:int(1, room.h - 2)
     end
     L.locks[#L.locks + 1] = { id = i, kind = kind, room = room_id, tx = tx, ty = ty }

@@ -58,8 +58,8 @@ function Minimap:rebuild(explored)
         local code = map:get(tx, ty)
         local c
         if code == GridMap.WALL or code == GridMap.SECRET then c = COLORS.wall
-        elseif code == GridMap.DOOR then c = COLORS.door
-        elseif code == GridMap.DOOR_OPEN then c = COLORS.door_open
+        elseif code == GridMap.DOOR or code == GridMap.SPIKES then c = COLORS.door
+        elseif code == GridMap.DOOR_OPEN or code == GridMap.SPIKES_DOWN then c = COLORS.door_open
         elseif code == GridMap.ENTRANCE then c = COLORS.entrance
         elseif code == GridMap.EXIT then c = exit_known[i] and COLORS.exit or COLORS.floor
         else c = COLORS.floor end

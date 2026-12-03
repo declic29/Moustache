@@ -35,6 +35,22 @@ return {
   flame_vent = { 4, 1 }, flame = { { 5, 1 }, { 6, 1 } },
   spider = { { 0, 2 }, { 1, 2 } }, snake = { { 2, 2 }, { 3, 2 } }, scorpion = { { 4, 2 }, { 5, 2 } },
 
+  -- Décor d'ossements (illustrations du développeur converties en pixel art :
+  -- _sources/decor/make_bone_decor.py). Posé au sol dans certaines salles, sans collision.
+  bones = {
+    image = "assets/gfx/decor_bones.png", cell_w = 26, cell_h = 19, count = 2, -- 1 = tas d'os, 2 = crânes
+    room_chance = 40,   -- % de salles qui reçoivent un tas
+    secret_chance = 80, -- % de salles secrètes (ambiance)
+  },
+
+  -- Herses de pics et dalles de pression (illustrations du développeur redessinées en pixel art :
+  -- _sources/traps/make_trap_tiles.py). Images de 16×24 px : la case occupe les 16 px du bas.
+  mechanisms = {
+    image = "assets/gfx/traps_jungle.png", frame_w = 16, frame_h = 24,
+    spikes_up = 1, spikes_half = 2, spikes_down = 3, plate_up = 4, plate_down = 5,
+    spikes_anim = 0.12, -- s : image intermédiaire quand les pics montent ou descendent
+  },
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },

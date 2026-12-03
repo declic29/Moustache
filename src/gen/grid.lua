@@ -9,6 +9,8 @@ grid.DOOR = 2      -- porte verrouillée (levier ou clé ancienne)
 grid.SECRET = 3    -- mur secret (passage dissimulé)
 grid.EXIT = 4      -- sortie (bord de carte)
 grid.ENTRANCE = 5  -- entrée (bord de carte)
+-- 6 est réservé à l'état de jeu (porte ouverte, src/game/grid_map.lua)
+grid.SPIKES = 7    -- herse de pics levée (verrou « plate » : baissée par une dalle de pression)
 
 function grid.new(w, h, value)
   local t = {}

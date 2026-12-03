@@ -26,6 +26,12 @@ return {
       traps = 10, creatures = 5, collapses = 3, countdown_factor = 1.6, coins_per_room = { 3, 5 } },
   },
 
+  -- Verrous (Mission 06) : clé ancienne, levier, ou herse de pics baissée par une dalle de pression
+  lock_kinds = { "key", "lever", "plate" },
+  -- Dalles surprise (décisions du 03/12/2026) :
+  secret_plate_permille = 500,            -- une salle secrète sur deux a une dalle qui ouvre son mur
+  closing_traps = { 0, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
+
   trap_kinds = { "spikes", "darts", "fragile_floor", "flames" },
   creature_kinds = { "spider", "snake", "scorpion" },
 }

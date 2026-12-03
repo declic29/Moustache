@@ -264,4 +264,9 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | Assistance de proximité | Petite flèche au-dessus de l'élément ciblé (le plus proche, de préférence devant le joueur, à 20 px au plus) ; libellé au-dessus du bouton tactile ou « E : … » au clavier. |
 | Mini-carte | En haut à droite, seules les cases explorées ; appui dessus ou touche M / Tab pour l'agrandir. |
 
-Plaques de pression : reportées à la Mission 07 (pièges), car elles demandent un changement du générateur.
+| Herse de pics | Troisième sorte de verrou (avec la clé et le levier) : des pics bloquent un couloir **sans faire de dégâts** (décision du 03/12/2026) ; ils se baissent quand le joueur marche sur la dalle de pression du verrou, placée dans la zone déjà accessible. À proximité : « Pics ». |
+| Dalle secrète | Une salle secrète sur deux a une dalle dans la salle voisine : marcher dessus ouvre le mur fissuré. |
+| Piège qui se referme | Dalle sur la première case d'une salle, à l'entrée d'un couloir de boucle : des pics se lèvent dans ce couloir derrière le joueur (jamais sur lui). Il faut prendre un autre chemin, toujours garanti (validateur : ces couloirs sont considérés fermés). 0 à 2 par temple selon la difficulté. |
+
+Les dalles de verrou et les dalles surprise valent pour une visite (D15) ; un secret ouvert par une dalle reste ouvert.
+Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne changent pas).

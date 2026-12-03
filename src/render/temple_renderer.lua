@@ -6,6 +6,7 @@ local assets = require("src.render.assets")
 local Tilemap = require("src.render.tilemap")
 local Lighting = require("src.render.lighting")
 local game_cfg = require("data.game")
+local bit = require("bit")
 
 local TempleRenderer = {}
 TempleRenderer.__index = TempleRenderer
@@ -44,6 +45,8 @@ function TempleRenderer.new(map, temple, biome)
   self.tilemap = Tilemap.new(map, self.set)
   self.lighting = Lighting.new(self.set.light)
   self.time = 0
+  self:place_bones()
+  self:load_mechanisms()
   self.draw_list = {}   -- réutilisée à chaque image
   self.draw_count = 0
   return self
@@ -55,6 +58,123 @@ end
 
 function TempleRenderer:release()
   self.tilemap:release()
+end
+
+-- Case visible à l'écran (marge de 2 cases)
+local function visible(tx, ty, ts, cam_x, cam_y, vw, vh)
+  local x, y = tx * ts - cam_x, ty * ts - cam_y
+  return x > -2 * ts and y > -2 * ts and x < vw + ts and y < vh + ts
+end
+
+-- Décor d'ossements -------------------------------------------------------------
+-- Placement décidé au rendu à partir de la seed du temple et du numéro de salle (hachage) :
+-- identique à chaque visite, sans toucher au générateur ni à la sauvegarde.
+local function dhash(a, b, c)
+  local h = bit.bxor(a * 73856093, b * 19349663, c * 83492791)
+  h = bit.bxor(h, bit.rshift(h, 13))
+  return bit.band(h * 1274126177, 0x7FFFFFFF)
+end
+
+function TempleRenderer:place_bones()
+  self.bones = {}
+  local spec, t = self.set.def.bones, self.temple
+  if not spec or not t or not love.filesystem.getInfo(spec.image, "file") then return end
+  self.bones_image = love.graphics.newImage(spec.image)
+  self.bones_image:setFilter("nearest", "nearest")
+  self.bones_quads = {}
+  for i = 1, spec.count do
+    self.bones_quads[i] = love.graphics.newQuad((i - 1) * spec.cell_w, 0, spec.cell_w, spec.cell_h,
+      self.bones_image:getDimensions())
+  end
+  -- Cases occupées par un élément du temple (et leurs voisines pour les portes) : jamais d'os dessus
+  local w = t.size
+  local busy = {}
+  local function take(tx, ty) busy[ty * w + tx + 1] = true end
+  for _, list in ipairs({ t.gold, t.chests, t.locks, t.traps, t.creatures, t.doors }) do
+    for _, e in ipairs(list) do take(e.tx, e.ty) end
+  end
+  take(t.treasure.tx, t.treasure.ty)
+  local seed = t.seed or 0
+  for id, room in ipairs(t.rooms) do
+    local chance = room.role == "secret" and spec.secret_chance or spec.room_chance
+    local skip = room.role == "entrance" or room.role == "treasure" or id == t.treasure_room
+    if not skip and room.w >= 3 and room.h >= 3 and dhash(seed, id, 1) % 100 < chance then
+      -- jusqu'à 6 essais pour une case libre à l'intérieur de la salle (anneau du bord exclu)
+      for k = 1, 6 do
+        local tx = room.x + 1 + dhash(seed, id, 10 + k) % math.max(1, room.w - 2)
+        local ty = room.y + 1 + dhash(seed, id, 20 + k) % math.max(1, room.h - 2)
+        if not busy[ty * w + tx + 1] and self.map:get(tx, ty) == 0 then
+          take(tx, ty)
+          self.bones[#self.bones + 1] = { tx = tx, ty = ty, variant = dhash(seed, id, 3) % spec.count + 1,
+                                          flip = dhash(seed, id, 4) % 2 == 1 }
+          break
+        end
+      end
+    end
+  end
+end
+
+-- Herses de pics et dalles de pression --------------------------------------------
+
+function TempleRenderer:load_mechanisms()
+  local spec = self.set.def.mechanisms
+  self.spike_changed = {} -- case → instant du dernier changement (animation)
+  if not spec or not love.filesystem.getInfo(spec.image, "file") then return end
+  self.mech_image = love.graphics.newImage(spec.image)
+  self.mech_image:setFilter("nearest", "nearest")
+  self.mech_quads = {}
+  local n = math.floor(self.mech_image:getWidth() / spec.frame_w)
+  for i = 1, n do
+    self.mech_quads[i] = love.graphics.newQuad((i - 1) * spec.frame_w, 0, spec.frame_w, spec.frame_h,
+      self.mech_image:getDimensions())
+  end
+end
+
+function TempleRenderer:draw_mech(frame, tx, ty, cam_x, cam_y)
+  local spec, ts = self.set.def.mechanisms, self.set.def.tile_size
+  love.graphics.draw(self.mech_image, self.mech_quads[frame], tx * ts - cam_x, (ty + 1) * ts - spec.frame_h - cam_y)
+end
+
+-- Dalles : au niveau du sol (avant le joueur)
+function TempleRenderer:draw_plates(cam_x, cam_y, vw, vh)
+  local t, st = self.temple, self.state
+  if not t or not self.mech_image then return end
+  local spec, ts = self.set.def.mechanisms, self.set.def.tile_size
+  for _, l in ipairs(t.locks) do
+    if l.kind == "plate" and visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
+      self:draw_mech((st and st.levers[l.id]) and spec.plate_down or spec.plate_up, l.tx, l.ty, cam_x, cam_y)
+    end
+  end
+  for i, pl in ipairs(t.plates or {}) do
+    if visible(pl.tx, pl.ty, ts, cam_x, cam_y, vw, vh) then
+      self:draw_mech((st and st.plates_pressed[i]) and spec.plate_down or spec.plate_up, pl.tx, pl.ty, cam_x, cam_y)
+    end
+  end
+end
+
+-- Image des pics selon la case (levés / baissés) et l'animation de transition
+function TempleRenderer:spike_frame(tx, ty)
+  local spec, map = self.set.def.mechanisms, self.map
+  local code = map:get(tx, ty)
+  local changed = self.spike_changed[ty * map.w + tx + 1]
+  if changed and self.time - changed < spec.spikes_anim then return spec.spikes_half end
+  if code == 7 then return spec.spikes_up end
+  if code == 8 then return spec.spikes_down end
+  return nil
+end
+
+-- Au niveau du sol, comme les pièges : le joueur passe toujours devant
+function TempleRenderer:draw_bones(cam_x, cam_y, vw, vh)
+  if #self.bones == 0 then return end
+  local spec, ts = self.set.def.bones, self.set.def.tile_size
+  for _, b in ipairs(self.bones) do
+    if visible(b.tx, b.ty, ts, cam_x, cam_y, vw, vh) then
+      local x = math.floor(b.tx * ts + ts / 2 - cam_x)
+      local y = math.floor(b.ty * ts + ts - 1 - cam_y)
+      love.graphics.draw(self.bones_image, self.bones_quads[b.variant], x, y, 0, b.flip and -1 or 1, 1,
+        math.floor(spec.cell_w / 2), spec.cell_h)
+    end
+  end
 end
 
 -- Liste de dessin triée par profondeur (pied des éléments) -----------------------
@@ -74,10 +194,6 @@ local function by_depth(u, v)
   return u.kind < v.kind
 end
 
-local function visible(tx, ty, ts, cam_x, cam_y, vw, vh)
-  local x, y = tx * ts - cam_x, ty * ts - cam_y
-  return x > -2 * ts and y > -2 * ts and x < vw + ts and y < vh + ts
-end
 
 function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh)
   self.draw_count = 0
@@ -98,13 +214,32 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
       if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
         if l.kind == "key" then
           if not (st and st.keys[l.id]) then self:push(l.ty * ts + 13, "key", l.tx, l.ty) end
-        else
+        elseif l.kind == "lever" then -- les dalles de verrou sont dessinées au sol (draw_plates)
           self:push(l.ty * ts + 13, (st and st.levers[l.id]) and "lever_down" or "lever", l.tx, l.ty)
         end
       end
     end
     for _, e in ipairs(t.creatures) do
       if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then self:push(e.ty * ts + 13, "creature", e.tx, e.ty, e.kind) end
+    end
+    if self.mech_image then
+      -- Herses de pics (verrous à dalle) et pics des pièges qui se referment : triés en profondeur
+      for _, d in ipairs(t.doors) do
+        if d.kind == "spikes" and visible(d.tx, d.ty, ts, cam_x, cam_y, vw, vh) then
+          local f = self:spike_frame(d.tx, d.ty)
+          if f then self:push(d.ty * ts + 15, "spikes", d.tx, d.ty, f) end
+        end
+      end
+      for _, pl in ipairs(t.plates or {}) do
+        if pl.kind == "trap" then
+          for _, c in ipairs(pl.spikes) do
+            if visible(c[1], c[2], ts, cam_x, cam_y, vw, vh) then
+              local f = self:spike_frame(c[1], c[2])
+              if f then self:push(c[2] * ts + 15, "spikes", c[1], c[2], f) end
+            end
+          end
+        end
+      end
     end
     if visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
       self:push(t.treasure.ty * ts + 14, "treasure", t.treasure.tx, t.treasure.ty)
@@ -203,6 +338,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.lever_up, e.a, e.b)
   elseif kind == "lever_down" then
     cell(def.lever_down, e.a, e.b)
+  elseif kind == "spikes" then
+    self:draw_mech(e.c, e.a, e.b, cam_x, cam_y)
   elseif kind == "key" then
     local bob = math.floor(self.time * 3) % 2
     lg.draw(set.objects, set.quad("objects", def.key[1], def.key[2]), e.a * ts - cam_x, e.b * ts - cam_y - bob)
@@ -264,6 +401,8 @@ function TempleRenderer:draw(px, py, player, camera)
   self.tilemap:draw(cam_x, cam_y, vw, vh)
   self.tilemap:draw_torches(cam_x, cam_y, vw, vh, self.time)
   self:draw_traps(cam_x, cam_y, vw, vh)
+  self:draw_bones(cam_x, cam_y, vw, vh)
+  self:draw_plates(cam_x, cam_y, vw, vh)
   self:collect(px, py, player, cam_x, cam_y, vw, vh)
   for i = 1, self.draw_count do
     self:draw_entry(self.draw_list[i], cam_x, cam_y)
@@ -295,6 +434,7 @@ end
 -- Une case a changé (porte ouverte, mur révélé) : reconstruire les blocs concernés
 function TempleRenderer:tile_changed(tx, ty)
   self.tilemap:invalidate(tx, ty)
+  self.spike_changed[ty * self.map.w + tx + 1] = self.time
 end
 
 return TempleRenderer

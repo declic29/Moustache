@@ -193,6 +193,17 @@ function MovementTest:handle_events(events)
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       hud:message(e.opened > 0 and "Un mécanisme s'ouvre au loin…" or "Clac !")
       self.save_soon = true
+    elseif t == "plate" then
+      cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
+      hud:message(e.opened > 0 and "Clic ! Des pics se baissent…" or "Clic !")
+      self.save_soon = true
+    elseif t == "trap_closed" then
+      cam:shake(icfg.lever_shake[1] + 1, icfg.lever_shake[2])
+      hud:message("Clac ! Des pics surgissent derrière toi !")
+      self.save_soon = true
+    elseif t == "plate_click" then
+      hud:message("Clic !")
+      self.save_soon = true
     elseif t == "chest" then
       hud:message(string.format("Coffre : %d pièces d'or", e.value))
       self.save_soon = true
@@ -209,7 +220,8 @@ function MovementTest:handle_events(events)
       self.minimap:mark_dirty()
       self.save_soon = true
     elseif t == "door_locked" then
-      hud:message(e.kind == "lever" and "Un levier l'ouvre quelque part" or "Il faut la clé ancienne")
+      local hints = { lever = "Un levier l'ouvre quelque part", plate = "Une dalle baisse ces pics quelque part" }
+      hud:message(hints[e.kind] or "Il faut la clé ancienne")
     elseif t == "nothing" then
       hud:message("Rien de caché ici")
     end

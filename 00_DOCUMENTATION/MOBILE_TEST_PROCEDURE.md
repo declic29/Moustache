@@ -167,5 +167,9 @@ Sur PC : **E** = action, **M** ou **Tab** = agrandir la carte. Sur mobile : gros
 - [ ] Mur fissuré : appuyer sur Action collé au mur ouvre le passage secret (« Passage secret ! »).
 - [ ] Une sortie apparaît en vert sur la carte quand on la voit (« Sortie découverte ! »).
 - [ ] La mini-carte ne montre que les zones visitées ; elle s'agrandit et se réduit.
-- [ ] Fermer l'appli de force puis **Continuer** : portes ouvertes, coffres, secrets et or sont conservés.
+- [ ] Pics qui bloquent un couloir (« Pics » de près) : marcher sur la dalle dorée de la zone accessible les baisse (« Clic ! Des pics se baissent… »).
+- [ ] Dalle à l'entrée d'une salle : des pics se lèvent dans le couloir derrière le chat ; un autre chemin existe toujours.
+- [ ] Dalle près d'un mur fissuré : elle ouvre le passage secret.
+- [ ] Ces nouveautés n'apparaissent que dans une **nouvelle partie** (ton temple déjà sauvegardé reste identique).
+- [ ] Fermer l'appli de force puis **Continuer** : portes ouvertes, pics baissés ou levés, coffres, secrets et or sont conservés.
 - [ ] Pause → **Retour au titre**, puis **Continuer** : on reprend la même visite (tout est conservé). La remise à zéro des clés et leviers (règle D15) ne se verra qu'à partir de la Mission 08, quand on pourra quitter le temple par une sortie.

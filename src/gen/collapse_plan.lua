@@ -63,7 +63,9 @@ function collapse_plan.build(r, L, p, cfg)
   local collapsed = {}
   local candidates = {}
   for _, e in ipairs(L.edges) do
-    if e.lock == 0 then candidates[#candidates + 1] = e end
+    -- Un couloir de piège qui se referme est considéré comme déjà fermé
+    if e.closing then collapsed[e.id] = true
+    elseif e.lock == 0 then candidates[#candidates + 1] = e end
   end
   r:shuffle(candidates)
   local wanted = p.collapses
@@ -96,6 +98,11 @@ function collapse_plan.build(r, L, p, cfg)
 
   -- État final : temps minimal du trésor à la sortie la plus proche encore ouverte
   local final_blocked = {}
+  for _, pl in ipairs(L.plates or {}) do
+    if pl.kind == "trap" then
+      for _, t in ipairs(pl.spikes) do final_blocked[t[2] * L.size + t[1] + 1] = true end
+    end
+  end
   for _, ev in ipairs(events) do
     for _, t in ipairs(ev.tiles) do final_blocked[t[2] * L.size + t[1] + 1] = true end
   end
@@ -104,6 +111,7 @@ function collapse_plan.build(r, L, p, cfg)
   local dist = grid.bfs(tiles, size, size, start, function(code, idx)
     if final_blocked[idx] then return false end
     return code == grid.FLOOR or code == grid.EXIT or code == grid.ENTRANCE or code == grid.DOOR
+      or code == grid.SPIKES
   end)
   local best = nil
   for idx, d in pairs(dist) do -- recherche d'un minimum : l'ordre est sans effet

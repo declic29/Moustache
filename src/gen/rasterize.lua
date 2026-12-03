@@ -64,13 +64,17 @@ function rasterize.build(L)
   end
 
   -- Portes verrouillées
+  -- Portes verrouillées ; herse de pics pour les verrous à dalle
+  local lock_kind = {}
+  for _, lk in ipairs(L.locks) do lock_kind[lk.id] = lk.kind end
   L.doors = {}
   for _, e in ipairs(L.edges) do
     if e.lock > 0 then
       local dx, dy = locks.door_tile(L, e)
       if not dx then return nil, "porte impossible" end
-      set(dx, dy, grid.DOOR)
-      L.doors[#L.doors + 1] = { lock = e.lock, edge = e.id, tx = dx, ty = dy }
+      local spikes = lock_kind[e.lock] == "plate"
+      set(dx, dy, spikes and grid.SPIKES or grid.DOOR)
+      L.doors[#L.doors + 1] = { lock = e.lock, edge = e.id, tx = dx, ty = dy, kind = spikes and "spikes" or "door" }
     end
   end
 
