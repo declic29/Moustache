@@ -1,0 +1,133 @@
+-- src/scenes/title.lua — Écran titre : Continuer, Nouvelle partie, Outils de mise au point.
+local display = require("src.platform.display")
+local scenes = require("src.core.scene_manager")
+local text = require("src.ui.text")
+local widgets = require("src.ui.widgets")
+local session = require("src.progression.session")
+local log = require("src.core.log")
+
+local Title = {}
+Title.__index = Title
+
+-- Entre dans le temple du nœud courant ; resume : instantané de reprise (facultatif)
+function Title.enter_current_temple(resume)
+  local profile = session.profile
+  local node_id = profile.data.world.current_node
+  local temple, entry = profile:temple_for_node(node_id)
+  if not temple then
+    log.error("Temple indisponible : %s", tostring(entry))
+    return
+  end
+  scenes.switch(require("src.scenes.movement_test").new({
+    temple = temple, entry = entry, resume = resume,
+    exit_label = "Retour au titre",
+    on_exit = function() scenes.switch(Title.new()) end,
+  }))
+end
+
+function Title.new()
+  local self = setmetatable({}, Title)
+  self.confirm_new = false
+  self:build_buttons()
+  return self
+end
+
+function Title:build_buttons()
+  local profile = session.profile
+  self.buttons = {}
+  local function add(label, fn) self.buttons[#self.buttons + 1] = widgets.button({ label = label, on_press = fn }) end
+  if profile:has_game() then
+    add("Continuer", function()
+      local resume = profile:consume_suspend()
+      Title.enter_current_temple(resume)
+    end)
+  end
+  if self.confirm_new then
+    add("Confirmer : nouvelle partie", function()
+      profile:new_game(love.math.random(0, 2147483646)) -- choix de la graine du monde : aléatoire
+      Title.enter_current_temple(nil)
+    end)
+    add("Annuler", function() self.confirm_new = false; self:build_buttons() end)
+  else
+    add("Nouvelle partie", function()
+      if profile:has_game() then
+        self.confirm_new = true -- l'ancienne partie reste disponible en sauvegarde de secours
+        self:build_buttons()
+      else
+        profile:new_game(love.math.random(0, 2147483646))
+        Title.enter_current_temple(nil)
+      end
+    end)
+  end
+  add("Temples (outil)", function() scenes.switch(require("src.scenes.temple_viewer").new()) end)
+  add("Test appareil", function() scenes.switch(require("src.scenes.device_test").new()) end)
+  self:layout()
+end
+
+function Title:layout()
+  local safe = display.safe
+  local w = math.floor(display.mm(52))
+  local h = math.floor(display.mm(10))
+  local gap = math.floor(display.mm(3))
+  local total = #self.buttons * h + (#self.buttons - 1) * gap
+  local x = math.floor(safe.x + safe.w - w - display.mm(8))
+  local y = math.floor(safe.y + (safe.h - total) / 2)
+  for i, b in ipairs(self.buttons) do b:set_rect(x, y + (i - 1) * (h + gap), w, h) end
+end
+
+function Title:display_changed() self:layout() end
+
+function Title:pointer_pressed(id, x, y) widgets.dispatch(self.buttons, "pointer_pressed", id, x, y) end
+function Title:pointer_moved(id, x, y) widgets.dispatch(self.buttons, "pointer_moved", id, x, y) end
+function Title:pointer_released(id, x, y) widgets.dispatch(self.buttons, "pointer_released", id, x, y) end
+function Title:pointer_cancel_all() widgets.cancel_all(self.buttons) end
+
+function Title:keypressed(key)
+  if (key == "return" or key == "kpenter") and self.buttons[1] then self.buttons[1].on_press() end
+end
+
+function Title:status_text()
+  local profile = session.profile
+  local info = session.load_info or {}
+  local lines = {}
+  if profile:has_game() then
+    local d = profile.data
+    lines[#lines + 1] = string.format("Monde n°%d — %d temple(s) découvert(s)", d.world.world_seed, #d.temples)
+    lines[#lines + 1] = string.format("Or : %d — reliques : %d", d.progression.gold_total, #d.progression.relics)
+    if profile:pending_suspend() then lines[#lines + 1] = "Un temple en cours peut être repris." end
+    if info.restored then lines[#lines + 1] = "Partie restaurée depuis une sauvegarde de secours." end
+  elseif info.future then
+    lines[#lines + 1] = "Sauvegarde créée par une version plus récente du jeu : elle n'a pas été modifiée."
+  elseif info.reason and not info.empty then
+    lines[#lines + 1] = "Sauvegarde illisible (mise de côté) : " .. info.reason
+  else
+    lines[#lines + 1] = "Aucune partie enregistrée."
+  end
+  if self.confirm_new then
+    lines[#lines + 1] = "Nouvelle partie : la partie actuelle sera remplacée (une copie de secours est conservée)."
+  end
+  return table.concat(lines, "\n")
+end
+
+function Title:draw()
+  local lg = love.graphics
+  lg.push("all")
+  lg.origin()
+  lg.clear(0.06, 0.09, 0.05, 1)
+  local safe = display.safe
+  local title_font = text.get("title")
+  lg.setFont(title_font)
+  lg.setColor(0.95, 0.80, 0.45, 1)
+  local left = math.floor(safe.x + display.mm(8))
+  lg.print("L'AVENTURIER", left, math.floor(safe.y + safe.h * 0.25))
+  local font = text.get("small")
+  lg.setFont(font)
+  lg.setColor(0.85, 0.85, 0.80, 1)
+  local width = math.floor(self.buttons[1].x - left - display.mm(6))
+  lg.printf(self:status_text(), left, math.floor(safe.y + safe.h * 0.25 + title_font:getHeight() + display.mm(4)), width)
+  local bf = text.get("normal")
+  for _, b in ipairs(self.buttons) do b:draw(bf) end
+  lg.pop()
+end
+
+return Title

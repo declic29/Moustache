@@ -95,11 +95,11 @@ end
 
 function DeviceTest:open_pause()
   scenes.push(require("src.scenes.pause").new({
+    { label = "Titre", on_press = function()
+      scenes.switch(require("src.scenes.title").new())
+    end },
     { label = "Temples", on_press = function()
       scenes.switch(require("src.scenes.temple_viewer").new())
-    end },
-    { label = "Déplacement", on_press = function()
-      scenes.switch(require("src.scenes.movement_test").new())
     end },
   }))
 end

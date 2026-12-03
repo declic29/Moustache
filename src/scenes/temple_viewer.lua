@@ -128,8 +128,8 @@ function TempleViewer:keypressed(key)
   elseif key == "return" or key == "kpenter" then self:explore()
   elseif key == "escape" then
     scenes.push(require("src.scenes.pause").new({
-      { label = "Déplacement", on_press = function()
-        scenes.switch(require("src.scenes.movement_test").new())
+      { label = "Titre", on_press = function()
+        scenes.switch(require("src.scenes.title").new())
       end },
       { label = "Test appareil", on_press = function()
         scenes.switch(require("src.scenes.device_test").new())

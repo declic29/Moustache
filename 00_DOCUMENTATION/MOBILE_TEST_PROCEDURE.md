@@ -134,3 +134,22 @@ Depuis le visualiseur : choisir la **difficulté 5** (le plus grand temple), pui
 - [ ] Le jeu ne chauffe pas anormalement après 5 minutes.
 - [ ] Impressions générales sur le style (couleurs, végétation, torches), en gardant à l'esprit que ce sont des graphismes provisoires.
 
+## 7. Mission 05 — Sauvegarde locale
+
+Le jeu démarre sur l'**écran titre**.
+
+### 7.1 PC
+- [ ] Nouvelle partie → on arrive dans le premier temple ; le panneau indique « Exploré : … cases — sauvegarde : … ».
+- [ ] Se déplacer, ouvrir la pause (Échap), puis fermer la fenêtre. Relancer : l'écran titre indique « Un temple en cours peut être repris » ; **Continuer** replace le personnage au même endroit ; le nombre de cases explorées est conservé.
+- [ ] Pause → « Retour au titre » puis Continuer : même temple (il n'est jamais régénéré).
+- [ ] Changer la lumière dans la pause, relancer : le réglage est conservé.
+- [ ] Nouvelle partie alors qu'une partie existe : une confirmation est demandée.
+
+### 7.2 Téléphone (test le plus important : fermeture forcée)
+- [ ] Nouvelle partie, se déplacer une dizaine de secondes.
+- [ ] Bouton des applications récentes → **balayer LÖVE pour le fermer de force** (sans passer par la pause).
+- [ ] Relancer le jeu : **Continuer** doit reprendre au même endroit (à quelques secondes près au plus).
+- [ ] Recommencer en verrouillant l'écran au lieu de fermer l'application.
+
+Dossier de sauvegarde sur PC (non fusionné) : `%APPDATA%\LOVE\laventurier\save\`.
+

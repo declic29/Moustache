@@ -7,6 +7,23 @@ Version : 0.1 (Mission 00). Statut : proposition technique.
 
 ---
 
+## 0. État de l'implémentation (Mission 05, 03/12/2026)
+
+| Élément | Implémentation |
+|---|---|
+| Format | **Codec maison** (`src/save/codec.lua`) : texte, clés triées, analyseur dédié (aucun `load`). Option JSON écartée. |
+| Stockage | `src/save/store.lua` : emplacements A/B, séquence, SHA-256 (`love.data.hash`), relecture de vérification, 2 essais d'écriture. |
+| Fichiers | `save/profile_A|B.sav` (partie), `save/suspend_A|B.sav` (reprise), `save/settings_A|B.sav` (réglages, au lieu de `settings.cfg` : même robustesse), `save/backups/profile_<séquence>.sav`, `save/corrupted/*.bad`. |
+| Secours | 3 copies les plus récentes, créées à la nouvelle partie et en quittant un temple. La copie « jalon » quotidienne (§5) n'est **pas** implémentée (à décider). |
+| Quarantaine | 5 fichiers les plus récents. |
+| Migrations | `src/save/migrations.lua` (format courant : 1) ; testée avec une migration fictive v1 → v2. |
+| Temples | Structure stockée compressée (`src/save/temple_codec.lua`) : jamais régénérée (test dédié). Cases explorées : masque compressé. |
+| Reprise | Instantané à usage unique : sauvegardé toutes les 30 s, à l'ouverture de la pause, à la perte de focus et à la fermeture ; reprise en exploration uniquement (l'évasion viendra en Mission 08). |
+| Interface | Écran titre : Continuer (reprend l'instantané s'il existe), Nouvelle partie (confirmation ; l'ancienne partie reste en secours). Le menu « Restaurer une sauvegarde » (§5) est prévu en Mission 11. |
+| Tests | 21 tests (codec, stockage, corruption, migrations, profil) ; scénario LÖVE vérifié : fermeture brutale → reprise exacte ; fichier tronqué → repli + quarantaine. |
+
+---
+
 ## 1. Exigences
 
 | # | Exigence |

@@ -37,6 +37,7 @@ function Pause.new(extra)
   local debug_button
   debug_button = widgets.button({ label = debug_label(), on_press = function()
     overlay.toggle()
+    require("src.progression.session").settings:set("debug_overlay", overlay.visible)
     debug_button.label = debug_label()
   end })
   self.buttons[#self.buttons + 1] = debug_button

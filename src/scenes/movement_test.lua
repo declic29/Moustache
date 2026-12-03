@@ -1,5 +1,6 @@
--- src/scenes/movement_test.lua — Terrain de test du déplacement (Mission 02).
--- Personnage placeholder, carte faite à la main, commandes tactiles et clavier, panneau de mesures.
+-- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 05).
+-- Sert au terrain de test, à l'exploration d'un temple du visualiseur (non sauvegardée) et à
+-- l'exploration du temple de la partie (mode « monde » : cases explorées et position sauvegardées).
 local display = require("src.platform.display")
 local clock = require("src.core.clock")
 local scenes = require("src.core.scene_manager")
@@ -12,6 +13,10 @@ local Camera = require("src.render.camera")
 local TempleRenderer = require("src.render.temple_renderer")
 local TouchControls = require("src.ui.touch_controls")
 local text = require("src.ui.text")
+local session = require("src.progression.session")
+
+local SAVE_INTERVAL = 30   -- s : sauvegarde périodique en mode monde (SAVE_SYSTEM.md §6)
+local EXPLORE_RADIUS = 5   -- cases découvertes autour du joueur
 
 local MovementTest = {}
 MovementTest.__index = MovementTest
@@ -28,27 +33,34 @@ function MovementTest:open_pause()
   if self.on_exit then
     entries = { { label = self.exit_label or "Retour", on_press = function()
       scenes.pop() -- pause
+      self:persist_now()
+      if self.entry then session.profile.store:backup() end -- copie de secours en quittant le temple
       self.on_exit()
     end } }
   else
     entries = {
+      { label = "Titre", on_press = function()
+        scenes.switch(require("src.scenes.title").new())
+      end },
       { label = "Temples", on_press = function()
         scenes.switch(require("src.scenes.temple_viewer").new())
-      end },
-      { label = "Test appareil", on_press = function()
-        scenes.switch(require("src.scenes.device_test").new())
       end },
     }
   end
   local lighting = self.renderer.lighting
   table.insert(entries, 1, {
     label_fn = function() return lighting:preset_name() end,
-    on_press = function() lighting:cycle_preset() end,
+    on_press = function()
+      lighting:cycle_preset()
+      session.settings:set("lighting_preset", lighting.preset)
+    end,
   })
+  self:persist_now() -- ouverture de la pause : moment sûr pour sauvegarder
   scenes.push(require("src.scenes.pause").new(entries))
 end
 
--- options (facultatif) : temple (généré), on_exit (fonction), exit_label (texte)
+-- options (facultatif) : temple (généré), entry (temple de la partie : active la sauvegarde),
+-- resume (instantané de reprise), on_exit (fonction), exit_label (texte)
 function MovementTest.new(options)
   options = options or {}
   local self = setmetatable({}, MovementTest)
@@ -66,6 +78,23 @@ function MovementTest.new(options)
   self.player = Player.new(start.tx * ts + ts / 2, start.ty * ts + ts / 2)
   self.camera = Camera.new()
   self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
+  self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
+
+  -- Mode monde : temple de la partie, sauvegarde des cases explorées et de la position
+  self.entry = options.entry
+  if self.entry then
+    self.explored = session.profile:explored_mask(self.entry, self.map.w)
+    self.explored_count = 0
+    for _ in pairs(self.explored) do self.explored_count = self.explored_count + 1 end
+    self.save_timer = SAVE_INTERVAL
+    self.last_save_time = nil
+    if options.resume then
+      local p = options.resume.player
+      self.player.x, self.player.y, self.player.facing = p.x, p.y, p.facing
+      self.player.prev_x, self.player.prev_y = p.x, p.y
+      log.info("Reprise du temple en (%.0f, %.0f)", p.x, p.y)
+    end
+  end
   self.controls = TouchControls.new()
   self.last_action = nil
   self.last_action_time = 0
@@ -99,22 +128,60 @@ function MovementTest:fixed_update(step)
 
   for action, name in pairs(ACTION_NAMES) do -- chaque action est indépendante : ordre sans effet
     if actions.consume(action) then
+      -- Les vraies actions arrivent en Missions 06 (interaction) et 07 (accessoires)
       self.last_action = name
       self.last_action_time = clock.real_time
-      log.info("Action : %s", name)
-      -- Tests provisoires (Mission 04) : en attendant les vraies clés/artefacts (Missions 06 et 08)
-      if action == "interact" then
-        self.player:celebrate()          -- saut de joie
-      elseif action == "item_1" then
-        self.camera:shake(3, 0.4)        -- secousse d'écran
+    end
+  end
+
+  if self.entry then self:mark_explored() end
+end
+
+-- Cases découvertes autour du joueur (brouillard de la future mini-carte, persistant)
+function MovementTest:mark_explored()
+  local ts, w, h = self.map.tile_size, self.map.w, self.map.h
+  local cx, cy = math.floor(self.player.x / ts), math.floor(self.player.y / ts)
+  if cx == self.last_explored_x and cy == self.last_explored_y then return end
+  self.last_explored_x, self.last_explored_y = cx, cy
+  local r = EXPLORE_RADIUS
+  for dy = -r, r do
+    for dx = -r, r do
+      local x, y = cx + dx, cy + dy
+      if dx * dx + dy * dy <= r * r and x >= 0 and y >= 0 and x < w and y < h then
+        local i = y * w + x + 1
+        if not self.explored[i] then
+          self.explored[i] = true
+          self.explored_count = self.explored_count + 1
+        end
       end
     end
+  end
+end
+
+-- Sauvegarde : cases explorées + partie (A/B) + instantané de reprise. Sans effet hors mode monde.
+function MovementTest:persist_now()
+  if not self.entry then return end
+  local profile = session.profile
+  profile:store_explored(self.entry, self.explored, self.map.w)
+  local ok, err = profile:save()
+  local p = self.player
+  profile:write_suspend({ temple_key = self.entry.key, phase = "exploration",
+                          player = { x = p.x, y = p.y, facing = p.facing } })
+  self.save_timer = SAVE_INTERVAL
+  if ok then
+    self.last_save_time = love.timer.getTime()
+  else
+    log.warn("Sauvegarde impossible : %s", tostring(err))
   end
 end
 
 function MovementTest:update(dt)
   self.renderer:update(dt)
   self.camera:update(dt)
+  if self.entry then
+    self.save_timer = self.save_timer - dt
+    if self.save_timer <= 0 then self:persist_now() end
+  end
   if actions.consume("pause") then
     self:open_pause()
   end
@@ -152,6 +219,11 @@ function MovementTest:draw_panel()
       (p.blocked_x or p.blocked_y) and "  [contre un mur]" or "",
       since, self.controls.router:capture_count(),
       self.controls.visible and "" or "\nF4 : afficher les commandes tactiles (souris)")
+    if self.entry then
+      local ago = self.last_save_time and string.format("il y a %.0f s", now - self.last_save_time) or "pas encore"
+      self.panel_text = self.panel_text .. string.format("\nExploré : %d cases — sauvegarde : %s",
+        self.explored_count, ago)
+    end
   end
   local lg = love.graphics
   local font = text.get("small")

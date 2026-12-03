@@ -11,6 +11,7 @@ local text = require("src.ui.text")
 local overlay = require("src.ui.debug_overlay")
 local actions = require("src.input.actions")
 local keyboard = require("src.input.keyboard")
+local session = require("src.progression.session")
 
 local app = {}
 
@@ -55,17 +56,24 @@ function app.load()
   display.init()
   text.refresh()
   lifecycle.init()
-  overlay.init(timing, game_cfg.debug_overlay)
+  session.init(game_cfg.version)
+  local overlay_setting = session.settings:get("debug_overlay")
+  if overlay_setting == nil then overlay_setting = game_cfg.debug_overlay end
+  overlay.init(timing, overlay_setting)
 
   events.subscribe("app_suspend", function()
     active_touch_count = 0
     keyboard.reset()
     actions.reset()
+    scenes.broadcast("persist_now") -- le système peut fermer l'application sans prévenir
     scenes.call("pointer_cancel_all")
     open_pause_if_needed()
   end)
   events.subscribe("app_resume", function()
     accumulator = 0 -- aucune avance de simulation pendant l'absence
+  end)
+  events.subscribe("app_quit", function()
+    scenes.broadcast("persist_now")
   end)
   events.subscribe("app_interrupted", function()
     accumulator = 0
@@ -74,7 +82,7 @@ function app.load()
     open_pause_if_needed()
   end)
 
-  scenes.switch(require("src.scenes.temple_viewer").new())
+  scenes.switch(require("src.scenes.title").new())
 end
 
 function app.update(dt)
@@ -152,6 +160,7 @@ end
 function app.keypressed(key, scancode, isrepeat)
   if key == "f3" then
     overlay.toggle()
+    session.settings:set("debug_overlay", overlay.visible)
     return
   end
   local top = scenes.top()
