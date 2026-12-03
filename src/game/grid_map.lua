@@ -1,10 +1,16 @@
 -- src/game/grid_map.lua — Carte en grille de tuiles (Lua pur).
--- Tuiles : 0 = sol, 1 = mur. Hors carte = mur.
+-- Codes de tuiles partagés avec src/gen/grid.lua. Hors carte = mur.
 local GridMap = {}
 GridMap.__index = GridMap
 
 GridMap.FLOOR = 0
 GridMap.WALL = 1
+GridMap.DOOR = 2      -- porte verrouillée (solide tant qu'elle n'est pas ouverte : Mission 06)
+GridMap.SECRET = 3    -- mur secret (solide tant qu'il n'est pas révélé : Mission 06)
+GridMap.EXIT = 4
+GridMap.ENTRANCE = 5
+
+local SOLID = { [1] = true, [2] = true, [3] = true }
 
 function GridMap.new(w, h, tile_size)
   local self = setmetatable({}, GridMap)
@@ -54,7 +60,19 @@ function GridMap:set(tx, ty, value)
 end
 
 function GridMap:is_solid(tx, ty)
-  return self:get(tx, ty) == GridMap.WALL
+  return SOLID[self:get(tx, ty)] == true
+end
+
+-- Carte jouable à partir d'un temple généré (src/gen/generator.lua). Les tuiles sont copiées.
+function GridMap.from_temple(t, tile_size)
+  local self = GridMap.new(t.size, t.size, tile_size)
+  for i = 1, #t.tiles do self.tiles[i] = t.tiles[i] end
+  self.temple = t
+  -- Départ : une case à l'intérieur depuis l'entrée (l'entrée est sur le bord de la carte)
+  local inward = { N = { 0, 1 }, S = { 0, -1 }, W = { 1, 0 }, E = { -1, 0 } }
+  local d = inward[t.entrance.side] or { 0, 0 }
+  self.markers[1] = { char = "P", tx = t.entrance.tx + d[1], ty = t.entrance.ty + d[2] }
+  return self
 end
 
 function GridMap:find_marker(char)

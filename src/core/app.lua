@@ -74,7 +74,7 @@ function app.load()
     open_pause_if_needed()
   end)
 
-  scenes.switch(require("src.scenes.movement_test").new())
+  scenes.switch(require("src.scenes.temple_viewer").new())
 end
 
 function app.update(dt)

@@ -1,0 +1,111 @@
+-- src/gen/generator.lua — Orchestration de la génération d'un temple (GAME_RULES.md §2 à §4).
+-- generator.generate(seed, difficulty) → temple (table de données) ou nil, raison
+-- Même seed + même difficulté + même GENERATOR_VERSION ⇒ temple identique sur toutes les plateformes.
+-- Lua pur : aucun appel à love.* (CLAUDE.md §4).
+local rng = require("src.core.rng")
+local grid = require("src.gen.grid")
+local layout = require("src.gen.layout")
+local locks = require("src.gen.locks")
+local rasterize = require("src.gen.rasterize")
+local populate = require("src.gen.populate")
+local collapse_plan = require("src.gen.collapse_plan")
+local validator = require("src.gen.validator")
+local default_cfg = require("data.temple_gen")
+
+local generator = {}
+
+-- À incrémenter à CHAQUE modification qui change le résultat de la génération.
+generator.GENERATOR_VERSION = 1
+
+local function try_build(seed, p, cfg)
+  local root = rng.new(seed)
+  local r_layout = root:derive("layout")
+  local r_locks = root:derive("locks")
+  local r_secrets = root:derive("secrets")
+  local r_populate = root:derive("populate")
+  local r_collapse = root:derive("collapse")
+
+  local L, why = layout.build(r_layout, p.size, p, cfg)
+  if not L then return nil, why end
+  locks.place(r_locks, L, r_locks:int(p.locks[1], p.locks[2]))
+  layout.add_secrets(r_secrets, L, r_secrets:int(p.secrets[1], p.secrets[2]), cfg.room_margin,
+    rasterize.corridor_mask(L))
+  local ok
+  ok, why = rasterize.build(L)
+  if not ok then return nil, why end
+  populate.run(r_populate, L, p, cfg)
+  ok, why = collapse_plan.build(r_collapse, L, p, cfg)
+  if not ok then return nil, why end
+  return L
+end
+
+-- Copie des données utiles (sans fonctions) : c'est ce qui sera sauvegardé (SAVE_SYSTEM.md §4.3)
+local function to_temple(L, seed, difficulty, attempt)
+  return {
+    seed = seed,
+    generator_version = generator.GENERATOR_VERSION,
+    difficulty = difficulty,
+    attempt = attempt,
+    w = L.size, h = L.size, size = L.size,
+    tiles = L.tiles,
+    rooms = L.rooms,
+    edges = L.edges,
+    entrance = { room = L.entrance.room, tx = L.entrance.tx, ty = L.entrance.ty, side = L.entrance.side },
+    exits = L.exits,
+    treasure = L.treasure,
+    treasure_room = L.treasure_room,
+    doors = L.doors,
+    locks = L.locks,
+    secrets = L.secrets,
+    gold = L.gold, chests = L.chests, relics = L.relics,
+    traps = L.traps, creatures = L.creatures,
+    collapse_plan = L.collapse_plan,
+  }
+end
+
+-- options (facultatif) : { cfg = table de paramètres (tests) }
+function generator.generate(seed, difficulty, options)
+  local cfg = (options and options.cfg) or default_cfg
+  difficulty = math.max(1, math.min(#cfg.difficulties, difficulty or 1))
+  local p = cfg.difficulties[difficulty]
+  local reasons = {}
+
+  for attempt = 0, cfg.max_attempts - 1 do
+    local sub_seed = rng.hash32(seed, attempt)
+    local L, why = try_build(sub_seed, p, cfg)
+    if L then
+      local temple = to_temple(L, seed, difficulty, attempt)
+      local valid, failures = validator.run(temple, cfg, p)
+      if valid then
+        return temple, reasons
+      end
+      why = table.concat(failures, " ; ")
+    end
+    reasons[#reasons + 1] = string.format("essai %d : %s", attempt, why or "?")
+  end
+  return nil, reasons
+end
+
+-- Empreinte stable d'un temple (tests de reproductibilité, GAME_RULES.md §3.3)
+function generator.fingerprint(t)
+  local h = rng.hash32(t.size, t.generator_version)
+  local tiles = t.tiles
+  for i = 1, #tiles, 64 do
+    local acc = 0
+    for k = i, math.min(i + 63, #tiles) do acc = (acc * 7 + tiles[k]) % 1000000007 end
+    h = rng.hash32(h, acc)
+  end
+  local function add_points(list)
+    for _, e in ipairs(list) do h = rng.hash32(h, e.tx, e.ty) end
+  end
+  add_points(t.exits); add_points(t.doors); add_points(t.locks)
+  add_points(t.gold); add_points(t.chests); add_points(t.traps); add_points(t.creatures)
+  h = rng.hash32(h, t.entrance.tx, t.entrance.ty, t.treasure.tx, t.treasure.ty, t.collapse_plan.countdown)
+  for _, ev in ipairs(t.collapse_plan.events) do
+    for _, tile in ipairs(ev.tiles) do h = rng.hash32(h, tile[1], tile[2], ev.time_ds) end
+  end
+  return h
+end
+
+generator.grid = grid
+return generator

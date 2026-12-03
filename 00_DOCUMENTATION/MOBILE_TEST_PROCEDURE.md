@@ -99,3 +99,22 @@ Le jeu démarre maintenant sur le **terrain de déplacement**. L'écran de test 
 
 Indiquer pour chaque point : OK / problème (+ description). Une capture d'écran aide pour les problèmes de position.
 
+## 5. Mission 03 — Génération des temples
+
+Le jeu démarre sur le **visualiseur de temples**. Pause (Échap / bouton retour / bouton « Pause ») : accès au terrain de déplacement et à l'écran de test.
+
+### 5.1 Reproductibilité PC ↔ téléphone (le test le plus important)
+Le temple affiché au démarrage est la seed **12345**, difficulté **3**. Sur PC **et** sur le téléphone, l'empreinte affichée doit être exactement :
+
+**Empreinte 3733050118**
+
+Vérifier aussi (bouton « Seed + » puis « Difficulté + » ×2) : seed 12346, difficulté 5 → **Empreinte 369680423**.
+Si une empreinte diffère entre les deux appareils, la génération n'est pas reproductible : le signaler immédiatement.
+
+### 5.2 Checklist
+- [ ] Les boutons Seed −/+, Aléatoire, Difficulté −/+ changent le plan instantanément.
+- [ ] « Généré en … ms » sur le téléphone : noter la valeur pour la difficulté 5 (objectif < 200 ms).
+- [ ] Explorer : on démarre à l'entrée (bleu) ; on peut parcourir le temple ; les portes (marron) et murs secrets (fissure) bloquent pour l'instant (ouverture en Mission 06).
+- [ ] Taille ressentie d'un temple de difficulté 1, 3 et 5 en l'explorant (trop grand ? trop petit ?).
+- [ ] Pause → « Retour aux temples » ramène au visualiseur.
+

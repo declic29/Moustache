@@ -3,10 +3,12 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local suites = {
+  "tests.test_rng",
   "tests.test_virtual_stick",
   "tests.test_collision",
   "tests.test_player",
   "tests.test_actions",
+  "tests.test_generator",
 }
 
 local passed, failed = 0, 0

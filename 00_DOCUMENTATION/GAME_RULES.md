@@ -44,8 +44,8 @@ Exécuté par `src/gen/` (Lua pur, sans `love.*`) :
 6. **Rasterisation** : conversion du graphe en grille de tuiles (murs, sols, décor), autotiling laissé au rendu.
 7. **Validation** (§4). En cas d'échec : nouvel essai avec `attempt + 1` (sous-seed `hash32(temple_seed, attempt)`), maximum N essais **[PROPOSÉ : N = 16]**, puis repli sur un gabarit sûr.
 
-### 2.4 Taille [À DÉCIDER]
-Proposition : grilles de 48×48 à 96×96 tuiles de 16 px selon la difficulté. À ajuster après prototype (durée cible : GDD §1).
+### 2.4 Taille [DÉCIDÉ le 03/12/2026, valeurs à calibrer]
+Objectif : **moins de 10 minutes d'exploration**. Grilles carrées de 40×40 (difficulté 1) à 72×72 (difficulté 5), 7 à 17 salles (`data/temple_gen.lua`). Durées réelles à chronométrer en Mission 08.
 
 ## 3. Reproductibilité des seeds
 
@@ -77,20 +77,21 @@ Un temple généré est accepté seulement si **toutes** les conditions suivante
 | V5 | Les pièges et créatures ne bloquent pas un passage obligatoire sans moyen d'évitement (largeur ≥ 2 tuiles ou timing praticable). |
 | V6 | Chaque relique et chaque secret est atteignable (éventuellement via un passage secret). |
 | V7 | Le temps minimal théorique d'évasion (plus court chemin trésor → sortie la plus proche, vitesse de base) est inférieur au compte à rebours avec une marge **[PROPOSÉ : ≥ 40 %]**. |
-| V8 | Les effondrements programmés de l'évasion ne coupent jamais **tous** les chemins vers les sorties accessibles (§7.4). |
+| V8 | Après tous les éboulements programmés (entrée comprise), **chaque case accessible** rejoint encore une sortie ouverte. Seuls des couloirs non indispensables (leur retrait laisse toutes les salles reliées) peuvent s'effondrer. |
 | V9 | Le temple respecte les budgets (nombre de pièges, créatures, or) de sa difficulté. |
 
 Outils : recherche de chemin (BFS) sur grille et sur graphe d'états (position × clés possédées).
 
 ## 5. Sorties multiples
 
-- Chaque temple a **1 à 4 sorties** **[PROPOSÉ]**, en plus de l'entrée.
+- Chaque temple a **1 à 3 sorties** **[DÉCIDÉ le 03/12/2026]**, en plus de l'entrée.
+- Les sorties sont placées loin de l'entrée **et** du trésor (au moins un tiers de la largeur du temple quand c'est possible), pour que l'évasion soit un vrai trajet.
 - Chaque sortie est liée à un **nœud destination** de la carte du monde, fixé à la génération.
 - Les sorties peuvent être : visibles, verrouillées (mécanisme), cachées (secret).
-- Une sortie est **découverte** quand le joueur l'a vue (entrée dans son champ de vision / salle) — **[À DÉCIDER]** : « vue » ou « atteinte » ?
+- Une sortie est **découverte** quand le joueur l'a **vue** (entrée dans son champ de vision) **[DÉCIDÉ le 03/12/2026]**.
 - Une sortie est **accessible** si elle est découverte et non bloquée au moment de l'évasion.
 - Temple **carrefour** : temple qui possède au moins 3 sorties vers des destinations distinctes. Proportion **[À DÉCIDER]**.
-- L'entrée est-elle une sortie valide pendant l'évasion ? **[À DÉCIDER]** — proposition : non (sinon l'évasion perd son intérêt), ou oui mais avec le rang le plus bas et retour au nœud d'origine.
+- **L'entrée est une sortie valide pendant l'évasion, mais un éboulement peut la boucher** **[DÉCIDÉ le 03/12/2026]**. Le plan d'effondrement bouche l'entrée une fois sur deux (`entrance_collapse_permille`), et garantit alors qu'au moins une autre sortie reste atteignable (V8). Destination et rang d'une évasion par l'entrée : **[À DÉCIDER en Mission 08–09]** (proposition : retour au nœud d'origine).
 
 ## 6. Persistance des temples
 
@@ -225,9 +226,9 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D01 | Système de santé (cœurs, valeur) | 3–5 cœurs | Mission 07 |
 | D02 | Acquisition des accessoires | Option A (charges par run) | Mission 07 |
 | D03 | Le sablier ralentit-il le compte à rebours ? | Oui, à tester | Mission 08 |
-| D04 | Durée des temples / taille des grilles | 48×48 → 96×96 | Mission 03 |
-| D05 | Sortie « découverte » : vue ou atteinte ? | Vue | Mission 06 |
-| D06 | L'entrée compte-t-elle comme sortie en évasion ? | Non | Mission 08 |
+| D04 | Durée des temples / taille des grilles | **Décidé** : < 10 min, 40×40 → 72×72 | Mission 03 |
+| D05 | Sortie « découverte » : vue ou atteinte ? | **Décidé** : vue | Mission 06 |
+| D06 | L'entrée compte-t-elle comme sortie en évasion ? | **Décidé** : oui, mais elle peut être bouchée par un éboulement | Mission 08 |
 | D07 | Revisite d'un temple déjà pillé | Option C | Mission 08–09 |
 | D08 | Reliques en cas d'échec | Perdues (restent dans le temple) | Mission 08 |
 | D09 | Formule de score, seuils des médailles | Composite, seuils après tests | Mission 08 |
@@ -243,4 +244,6 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D19 | Langues au lancement | Français, textes externalisés | Mission 11 |
 | D20 | Nom du personnage | — | Art |
 | D21 | Comportement si l'artefact est pris sans sortie découverte | Sorties restent découvrables ; garantie de chemin | Mission 08 |
+| D23 | Durée du compte à rebours d'évasion : actuellement ~30 s (minimum) pour un trajet minimal de 9 à 18 s | À calibrer par des parties réelles | Mission 08 |
+| D24 | Évasion par l'entrée : destination et rang | Retour au nœud d'origine | Mission 08–09 |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |

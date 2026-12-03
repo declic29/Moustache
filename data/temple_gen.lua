@@ -1,0 +1,31 @@
+-- data/temple_gen.lua — Paramètres de génération des temples (GAME_RULES.md §2).
+-- Décisions du 03/12/2026 : exploration < 10 min, 1 à 3 sorties, l'entrée compte comme sortie
+-- pendant l'évasion mais peut être bouchée par un éboulement (D06).
+-- Toutes les probabilités sont en pour mille (entiers) : pas de flottants dans les décisions.
+return {
+  max_attempts = 24,           -- essais avant repli sur des paramètres simplifiés
+  room_margin = 2,             -- espace minimal (cases) entre deux salles
+  wide_corridor_permille = 300,-- couloirs de 2 cases de large
+  loop_permille = 250,         -- couloirs supplémentaires (boucles) par rapport au nombre de salles
+  entrance_collapse_permille = 500, -- l'éboulement bouche l'entrée une fois sur deux
+  countdown_min = 30,          -- secondes
+  countdown_margin = 1.4,      -- V7 : compte à rebours ≥ 1,4 × temps minimal d'évasion
+  player_speed = 72,           -- px/s, doit suivre data/player.lua (calcul du temps minimal)
+
+  -- Par difficulté (1 à 5). Tailles revues à la baisse pour viser < 10 min d'exploration.
+  difficulties = {
+    { size = 40, rooms = { 7, 9 },   room_size = { 4, 8 },  locks = { 0, 1 }, secrets = { 1, 1 }, exits = { 1, 2 },
+      traps = 2,  creatures = 1, collapses = 1, countdown_factor = 3.0, coins_per_room = { 2, 4 } },
+    { size = 48, rooms = { 9, 11 },  room_size = { 4, 8 },  locks = { 1, 1 }, secrets = { 1, 1 }, exits = { 1, 3 },
+      traps = 4,  creatures = 2, collapses = 2, countdown_factor = 2.6, coins_per_room = { 2, 4 } },
+    { size = 56, rooms = { 11, 13 }, room_size = { 4, 9 },  locks = { 1, 2 }, secrets = { 1, 2 }, exits = { 1, 3 },
+      traps = 6,  creatures = 3, collapses = 2, countdown_factor = 2.2, coins_per_room = { 2, 5 } },
+    { size = 64, rooms = { 13, 15 }, room_size = { 4, 9 },  locks = { 2, 2 }, secrets = { 2, 2 }, exits = { 1, 3 },
+      traps = 8,  creatures = 4, collapses = 3, countdown_factor = 1.9, coins_per_room = { 2, 5 } },
+    { size = 72, rooms = { 15, 17 }, room_size = { 4, 10 }, locks = { 2, 2 }, secrets = { 2, 2 }, exits = { 1, 3 },
+      traps = 10, creatures = 5, collapses = 3, countdown_factor = 1.6, coins_per_room = { 3, 5 } },
+  },
+
+  trap_kinds = { "spikes", "darts", "fragile_floor", "flames" },
+  creature_kinds = { "spider", "snake", "scorpion" },
+}

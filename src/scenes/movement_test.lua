@@ -27,19 +27,39 @@ local DIRECTION_VECTORS = {
   { -1, 0 }, { -0.7071, -0.7071 }, { 0, -1 }, { 0.7071, -0.7071 },
 }
 
-local function open_pause()
-  scenes.push(require("src.scenes.pause").new({
-    { label = "Test appareil", on_press = function()
-      scenes.switch(require("src.scenes.device_test").new())
-    end },
-  }))
+function MovementTest:open_pause()
+  local entries
+  if self.on_exit then
+    entries = { { label = self.exit_label or "Retour", on_press = function()
+      scenes.pop() -- pause
+      self.on_exit()
+    end } }
+  else
+    entries = {
+      { label = "Temples", on_press = function()
+        scenes.switch(require("src.scenes.temple_viewer").new())
+      end },
+      { label = "Test appareil", on_press = function()
+        scenes.switch(require("src.scenes.device_test").new())
+      end },
+    }
+  end
+  scenes.push(require("src.scenes.pause").new(entries))
 end
 
-function MovementTest.new()
+-- options (facultatif) : temple (généré), on_exit (fonction), exit_label (texte)
+function MovementTest.new(options)
+  options = options or {}
   local self = setmetatable({}, MovementTest)
   self.pausable = true
   self.uses_multitouch = true -- le geste à 3 doigts du débogage est désactivé ici
-  self.map = GridMap.from_ascii(require("data.maps.test_playground"), 16)
+  self.on_exit, self.exit_label = options.on_exit, options.exit_label
+  if options.temple then
+    self.map = GridMap.from_temple(options.temple, 16)
+    self.temple = options.temple
+  else
+    self.map = GridMap.from_ascii(require("data.maps.test_playground"), 16)
+  end
   local start = self.map:find_marker("P")
   local ts = self.map.tile_size
   self.player = Player.new(start.tx * ts + ts / 2, start.ty * ts + ts / 2)
@@ -86,7 +106,7 @@ end
 
 function MovementTest:update(dt)
   if actions.consume("pause") then
-    open_pause()
+    self:open_pause()
   end
 end
 
@@ -107,6 +127,11 @@ end
 
 -- Dessin -------------------------------------------------------------------
 
+local FLOOR_COLORS = {
+  [GridMap.EXIT] = { 0.30, 0.55, 0.30 },
+  [GridMap.ENTRANCE] = { 0.30, 0.40, 0.60 },
+}
+
 function MovementTest:draw_map(cam_x, cam_y, view_w, view_h)
   local map, ts = self.map, self.map.tile_size
   local lg = love.graphics
@@ -117,7 +142,8 @@ function MovementTest:draw_map(cam_x, cam_y, view_w, view_h)
   for ty = ty0, ty1 do
     for tx = tx0, tx1 do
       local x, y = tx * ts - cam_x, ty * ts - cam_y
-      if map:is_solid(tx, ty) then
+      local code = map:get(tx, ty)
+      if code == GridMap.WALL or code == GridMap.SECRET then
         -- Mur vu de dessus : sommet clair, face avant sombre si le sol est en dessous
         lg.setColor(0.45, 0.40, 0.30, 1)
         lg.rectangle("fill", x, y, ts, ts)
@@ -127,13 +153,93 @@ function MovementTest:draw_map(cam_x, cam_y, view_w, view_h)
           lg.setColor(0.18, 0.15, 0.11, 1)
           lg.rectangle("fill", x, y + ts - 1, ts, 1)
         end
+        if code == GridMap.SECRET then
+          -- indice discret : fissure (visible pour le test ; la révélation viendra en Mission 06)
+          lg.setColor(0.20, 0.17, 0.12, 1)
+          lg.rectangle("fill", x + 7, y + 3, 1, 5)
+          lg.rectangle("fill", x + 8, y + 7, 1, 3)
+        end
+      elseif code == GridMap.DOOR then
+        lg.setColor(0.35, 0.22, 0.12, 1)
+        lg.rectangle("fill", x, y, ts, ts)
+        lg.setColor(0.60, 0.45, 0.20, 1)
+        lg.rectangle("fill", x + 2, y + 2, ts - 4, ts - 4)
+        lg.setColor(0.25, 0.15, 0.08, 1)
+        lg.rectangle("fill", x + 7, y + 2, 2, ts - 4)
       else
-        if (tx + ty) % 2 == 0 then
+        local c = FLOOR_COLORS[code]
+        if c then
+          lg.setColor(c[1], c[2], c[3], 1)
+        elseif (tx + ty) % 2 == 0 then
           lg.setColor(0.22, 0.24, 0.18, 1)
         else
           lg.setColor(0.24, 0.26, 0.20, 1)
         end
         lg.rectangle("fill", x, y, ts, ts)
+      end
+    end
+  end
+  if self.temple then
+    self:draw_temple_markers(cam_x, cam_y, view_w, view_h)
+  end
+end
+
+-- Éléments du temple (placeholders : leur comportement viendra en Missions 06 à 08)
+function MovementTest:draw_temple_markers(cam_x, cam_y, view_w, view_h)
+  local t, ts = self.temple, self.map.tile_size
+  local lg = love.graphics
+  local function visible(e)
+    local x, y = e.tx * ts - cam_x, e.ty * ts - cam_y
+    return x > -ts and y > -ts and x < view_w and y < view_h, x, y
+  end
+  for _, g in ipairs(t.gold) do
+    local v, x, y = visible(g)
+    if v then lg.setColor(0.95, 0.80, 0.20, 1); lg.rectangle("fill", x + 6, y + 6, 4, 4) end
+  end
+  for _, c in ipairs(t.chests) do
+    local v, x, y = visible(c)
+    if v then
+      lg.setColor(0.50, 0.30, 0.12, 1); lg.rectangle("fill", x + 2, y + 4, 12, 9)
+      lg.setColor(c.content == "relic" and 0.6 or 0.95, c.content == "relic" and 0.9 or 0.8, c.content == "relic" and 1 or 0.2, 1)
+      lg.rectangle("fill", x + 7, y + 7, 2, 2)
+    end
+  end
+  for _, l in ipairs(t.locks) do
+    local v, x, y = visible(l)
+    if v then
+      lg.setColor(0.85, 0.75, 0.30, 1)
+      if l.kind == "lever" then
+        lg.rectangle("fill", x + 6, y + 2, 4, 10); lg.rectangle("fill", x + 4, y + 10, 8, 3)
+      else
+        lg.circle("line", x + 6, y + 6, 3); lg.rectangle("fill", x + 8, y + 6, 6, 2)
+      end
+    end
+  end
+  for _, e in ipairs(t.traps) do
+    local v, x, y = visible(e)
+    if v then
+      lg.setColor(0.80, 0.30, 0.20, 1)
+      lg.polygon("fill", x + 3, y + 13, x + 8, y + 3, x + 13, y + 13)
+    end
+  end
+  for _, e in ipairs(t.creatures) do
+    local v, x, y = visible(e)
+    if v then
+      lg.setColor(0.55, 0.25, 0.55, 1); lg.circle("fill", x + 8, y + 9, 5)
+      lg.setColor(1, 1, 1, 1); lg.rectangle("fill", x + 6, y + 7, 1, 1); lg.rectangle("fill", x + 9, y + 7, 1, 1)
+    end
+  end
+  local v, x, y = visible(t.treasure)
+  if v then
+    lg.setColor(0.35, 0.33, 0.30, 1); lg.rectangle("fill", x + 1, y + 6, 14, 9)
+    lg.setColor(0.30, 0.95, 0.90, 1); lg.polygon("fill", x + 8, y, x + 13, y + 6, x + 8, y + 11, x + 3, y + 6)
+  end
+  for _, ev in ipairs(t.collapse_plan.events) do
+    for _, tile in ipairs(ev.tiles) do
+      local vv, cx, cy = visible({ tx = tile[1], ty = tile[2] })
+      if vv then
+        lg.setColor(0.9, 0.5, 0.1, 0.5)
+        lg.rectangle("line", cx + 1.5, cy + 1.5, ts - 3, ts - 3)
       end
     end
   end
