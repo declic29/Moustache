@@ -17,7 +17,8 @@ local generator = {}
 
 -- À incrémenter à CHAQUE modification qui change le résultat de la génération.
 -- 2 (03/12/2026) : herses de pics et dalles de pression (verrou « plate », dalles surprise).
-generator.GENERATOR_VERSION = 2
+-- 3 (03/12/2026) : plus de pièges à fléchettes.
+generator.GENERATOR_VERSION = 3
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

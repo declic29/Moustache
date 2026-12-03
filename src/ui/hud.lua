@@ -91,7 +91,21 @@ function Hud.shadowed(str, x, y)
   lg.print(str, x, y)
 end
 
+local key_image
 local function key_icon(x, y, s)
+  if key_image == nil then
+    key_image = false
+    if love.filesystem.getInfo("assets/gfx/key_ancient.png", "file") then
+      key_image = love.graphics.newImage("assets/gfx/key_ancient.png")
+      key_image:setFilter("nearest", "nearest")
+    end
+  end
+  if key_image then -- clé du développeur, à la hauteur du texte
+    local k = s * 1.1 / key_image:getHeight()
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.draw(key_image, x, y - s * 0.05, 0, k, k)
+    return
+  end
   local lg = love.graphics
   lg.setColor(1.0, 0.82, 0.30, 1)
   lg.setLineWidth(math.max(1, s * 0.18))
@@ -172,7 +186,8 @@ function Hud:draw(info)
   local lives_text = info.lives and string.format("×%d", info.lives) or ""
   local lives_w = (info.lives and not with_portrait) and (fh + font:getWidth(lives_text) + mm(3)) or 0
   local w = icon_w + font:getWidth(parts)
-  local key_w = (info.keys or 0) > 0 and (fh * 1.2 * info.keys + mm(2)) or 0
+  local key_step = fh * 2.3 -- la clé est environ deux fois plus large que haute
+  local key_w = (info.keys or 0) > 0 and (key_step * info.keys + mm(2)) or 0
   local total = hearts_w + lives_w + w + key_w
   local x0 = math.floor(safe.x + (safe.w - total) / 2)
   local x = x0 + hearts_w + lives_w
@@ -197,7 +212,7 @@ function Hud:draw(info)
   lg.setColor(1, 1, 1, 1)
   shadowed(parts, x + icon_w, y)
   for k = 1, info.keys or 0 do
-    key_icon(x + w + mm(2) + (k - 1) * fh * 1.2, y, fh)
+    key_icon(x + w + mm(2) + (k - 1) * key_step, y, fh)
   end
 
   -- Accessoires au clavier (sur mobile, les charges sont sur les boutons)

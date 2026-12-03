@@ -2,6 +2,7 @@
 -- Le temps des dangers est le temps du temple (ralenti par le sablier) ; le chat n'est pas ralenti.
 -- Règle du cahier des charges : tout piège est annoncé (état « warn ») avant de pouvoir blesser.
 -- Les dangers reprennent leur état initial à chaque visite et à chaque reprise (GAME_RULES §6.3).
+-- Pièges à fléchettes retirés (03/12/2026) : ceux des temples déjà sauvegardés sont ignorés.
 local rng = require("src.core.rng")
 local collision = require("src.game.collision")
 local GridMap = require("src.game.grid_map")
@@ -78,7 +79,6 @@ function Dangers.new(temple, map, options)
     end
   end
 
-  self.projectiles = {}
   self.last_safe_x, self.last_safe_y = nil, nil
   return self
 end
@@ -132,19 +132,6 @@ function Dangers:update_traps(dt, p, health)
       if t.state == "on" and overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - 3, ts / 2 - 3) then
         if health:hit(1) then self:emit("trap_hit", { kind = t.kind }) end
       end
-    elseif t.kind == "darts" then
-      local phase = (self.time + t.offset) % spec.period
-      local cycle = math.floor((self.time + t.offset) / spec.period)
-      t.state = phase >= spec.period - spec.warn and "warn" or "off"
-      if phase < spec.period - spec.warn and t.fired_cycle ~= cycle and cycle > 0 then
-        -- début d'un nouveau cycle : tir (l'annonce a eu lieu à la fin du cycle précédent)
-        t.fired_cycle = cycle
-        self.projectiles[#self.projectiles + 1] = {
-          x = cx + t.dir[1] * 6, y = cy + t.dir[2] * 6, vx = t.dir[1] * spec.speed, vy = t.dir[2] * spec.speed,
-          travelled = 0, range = spec.range * ts,
-        }
-        self:emit("dart_fired")
-      end
     elseif t.kind == "fragile_floor" then
       if t.state == "idle" then
         if math.floor(p.x / ts) == t.tx and math.floor(p.y / ts) == t.ty then
@@ -175,18 +162,6 @@ function Dangers:update_traps(dt, p, health)
     end
   end
 
-  -- Fléchettes
-  for i = #self.projectiles, 1, -1 do
-    local d = self.projectiles[i]
-    d.x, d.y = d.x + d.vx * dt, d.y + d.vy * dt
-    d.travelled = d.travelled + math.abs(d.vx * dt) + math.abs(d.vy * dt)
-    local gone = d.travelled > d.range or map:is_solid(math.floor(d.x / ts), math.floor(d.y / ts))
-    if not gone and overlap(p.x, p.y - 4, p.hw, p.hh + 4, d.x, d.y, 2, 2) then
-      if health:hit(1) then self:emit("trap_hit", { kind = "darts" }) end
-      gone = true
-    end
-    if gone then table.remove(self.projectiles, i) end
-  end
 end
 
 -- Créatures -------------------------------------------------------------------

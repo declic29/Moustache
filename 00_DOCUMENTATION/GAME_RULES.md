@@ -286,15 +286,18 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 | Poison | Serpent. Le chat devient vert ; 1 cœur perdu toutes les 6 s pendant 13 s ; l'antidote le soigne. |
 | Pics | Sortent du sol en cycle : rentrés → à moitié (annonce 0,6 s) → sortis (dangereux 0,9 s). |
 | Flammes | Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
-| Fléchettes | Le trou clignote en rouge (annonce 0,5 s), puis une fléchette part en ligne droite jusqu'au mur. |
 | Sol fragile | Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
 | Araignée | Patrouille d'un mur à l'autre de sa salle. 1 cœur. |
 | Serpent | Dort (« z ») ; s'éveille si le chat passe à 3 cases en vue, affiche « ! » (0,5 s), charge en ligne droite, puis se repose. Poison. |
 | Scorpion | Erre dans sa salle en changeant de direction. 1 cœur. |
-| Sablier (1 / Espace) | Ralentit pièges, créatures et fléchettes (×0,4) pendant 5 s ; le chat n'est pas ralenti. 2 par visite. Effet sur le compte à rebours : Mission 08. |
+| Sablier (1 / Espace) | Ralentit pièges et créatures (×0,4) pendant 5 s ; le chat n'est pas ralenti. 2 par visite. Effet sur le compte à rebours : Mission 08. |
 | Torche (2) | Grande lumière pendant 30 s et étincelles sur les murs secrets à 5 cases. 2 par visite. |
 | Antidote (3) | Soigne le poison (aucune dose perdue sans poison). 2 par visite. |
 
 Les créatures restent dans leur salle ; pièges et créatures reprennent leur état initial à chaque visite et à chaque reprise.
+
+**Fléchettes retirées** (décision du 03/12/2026) : plus générées (générateur version 3) ; celles d'un temple déjà sauvegardé sont ignorées.
+
+**Clé ancienne** : pixel art du développeur (`assets/gfx/key_ancient.png`), réduite à 30 px au sol (`key_ancient_small.png`) où elle flotte et scintille ; taille d'origine dans le compteur de clés.
 
 **Portrait du chat** (en haut à gauche, dans un cadre décoratif) : la tête change à chaque vie perdue — 9 tire la langue, 8 rit, 7 neutre, 6 surpris, 5 et 4 fâché, 3 se cache le visage, 2 et 1 implore. Brèves réactions (1 s) : surpris quand il est touché, rieur quand il trouve une clé ou une relique (désactivables). Le portrait verdit sous l'effet du poison.

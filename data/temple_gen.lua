@@ -32,6 +32,6 @@ return {
   secret_plate_permille = 500,            -- une salle secrète sur deux a une dalle qui ouvre son mur
   closing_traps = { 0, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
 
-  trap_kinds = { "spikes", "darts", "fragile_floor", "flames" },
+  trap_kinds = { "spikes", "fragile_floor", "flames" }, -- fléchettes retirées le 03/12/2026
   creature_kinds = { "spider", "snake", "scorpion" },
 }

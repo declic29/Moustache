@@ -180,7 +180,8 @@ Sur PC : **E** = action, **M** ou **Tab** = agrandir la carte. Sur mobile : gros
 Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mobile : les 3 petits boutons autour du bouton d'action (le chiffre = charges restantes).
 - [ ] En haut : 3 cœurs, une tête de chat « ×9 » (vies), l'or.
 - [ ] Pics : on les voit sortir à moitié avant qu'ils blessent ; un coup fait clignoter le chat et retire un cœur.
-- [ ] Flammes (fumée avant le jet), fléchettes (trou qui clignote en rouge avant le tir), sol fragile (fissures puis trou, le chat remonte).
+- [ ] Flammes (fumée avant le jet), sol fragile (fissures puis trou, le chat remonte). Plus aucune fléchette.
+- [ ] La clé ancienne (nouvelle image) flotte et scintille au sol ; une fois prise, elle apparaît en haut de l'écran.
 - [ ] Araignée et scorpion se déplacent dans leur salle ; le serpent dort (« z »), affiche « ! » puis charge ; sa morsure empoisonne (chat vert).
 - [ ] Antidote : soigne le poison ; sablier : voile bleu, les dangers ralentissent, pas le chat ; torche : grande lumière et étincelles près d'un mur secret.
 - [ ] Perdre ses 3 cœurs : « Une vie perdue… », retour à l'entrée avec ×8 ; la carte et les secrets sont conservés.

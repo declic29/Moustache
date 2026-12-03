@@ -108,23 +108,14 @@ return {
     run(d2, player_at(6, 3), h2, 8)
     eq(h2.hearts, cfg.health.hearts, "pas de dégâts à côté")
   end },
-  { name = "fléchettes : tirées en ligne droite, arrêtées par les murs", fn = function()
-    local map = room_map()
-    local d = Dangers.new(temple_with({ { tx = 2, ty = 3, kind = "darts" } }), map)
-    local tr = d.traps[1]
-    local hl = Health.new()
-    -- joueur dans l'axe de tir, à 3 cases
-    local p = player_at(2 + tr.dir[1] * 3, 3 + tr.dir[2] * 3)
-    if map:is_solid(math.floor(p.x / TS), math.floor(p.y / TS)) then p = player_at(2, 3) end
-    local fired = false
-    for _ = 1, 60 * 6 do
-      d:update(1 / 60, p, hl)
-      for _, e in ipairs(d:take_events()) do if e.type == "dart_fired" then fired = true end end
-      for _, pr in ipairs(d.projectiles) do
-        h.is_true(not map:is_solid(math.floor(pr.x / TS), math.floor(pr.y / TS)), "fléchette jamais dans un mur")
-      end
+  { name = "fléchettes retirées : jamais générées, ignorées dans les anciens temples", fn = function()
+    local generator = require("src.gen.generator")
+    for seed = 1, 40 do
+      local t = generator.generate(seed * 31, 5)
+      for _, tr in ipairs(t.traps) do h.is_true(tr.kind ~= "darts", "pas de fléchettes") end
     end
-    h.is_true(fired, "au moins un tir")
+    local d = Dangers.new(temple_with({ { tx = 2, ty = 3, kind = "darts" } }), room_map())
+    eq(#d.traps, 0, "fléchettes d'un ancien temple ignorées")
   end },
   { name = "sol fragile : se fissure, s'effondre, le chat remonte, puis se referme", fn = function()
     local map = room_map()

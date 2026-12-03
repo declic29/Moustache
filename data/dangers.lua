@@ -30,7 +30,6 @@ return {
   traps = {
     spikes = { period = 3.2, warn = 0.6, active = 0.9 },        -- pics qui sortent du sol
     flames = { period = 3.6, warn = 0.7, active = 1.0 },        -- jet de flammes
-    darts = { period = 2.8, warn = 0.5, speed = 120, range = 10 }, -- fléchette tirée en ligne droite
     fragile_floor = { crack = 0.7, open = 4.0 },                -- se fissure sous le joueur, s'effondre
   },
 

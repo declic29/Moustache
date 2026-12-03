@@ -47,6 +47,10 @@ function TempleRenderer.new(map, temple, biome)
   self.lighting = Lighting.new(self.set.light)
   self.time = 0
   self:place_bones()
+  if love.filesystem.getInfo("assets/gfx/key_ancient_small.png", "file") then
+    self.key_image = love.graphics.newImage("assets/gfx/key_ancient_small.png")
+    self.key_image:setFilter("nearest", "nearest")
+  end
   self:load_mechanisms()
   self.draw_list = {}   -- réutilisée à chaque image
   self.draw_count = 0
@@ -238,7 +242,6 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
           end
         end
       end
-      for _, d in ipairs(dz.projectiles) do self:push(d.y, "dart", d) end
     else
       for _, e in ipairs(t.creatures) do
         if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then self:push(e.ty * ts + 13, "creature", e.tx, e.ty, e.kind) end
@@ -373,16 +376,24 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     local f = math.floor(self.time * 12) % 2 + 1
     lg.draw(set.objects, set.quad("objects", def.flame[f][1], def.flame[f][2]), e.a * ts - cam_x, e.b * ts - cam_y - 4)
     lg.draw(set.objects, set.quad("objects", def.flame[3 - f][1], def.flame[3 - f][2]), e.a * ts - cam_x, e.b * ts - cam_y - 12)
-  elseif kind == "dart" then
-    local d = e.a
-    local x, y = math.floor(d.x - cam_x), math.floor(d.y - cam_y - 4)
-    local dx = d.vx ~= 0 and (d.vx > 0 and 1 or -1) or 0
-    local dy = d.vy ~= 0 and (d.vy > 0 and 1 or -1) or 0
-    lg.setColor(0.35, 0.22, 0.12, 1)
-    lg.line(x - dx * 4, y - dy * 4, x + dx * 2, y + dy * 2)
-    lg.setColor(0.85, 0.85, 0.80, 1)
-    lg.points(x + dx * 2 + 0.5, y + dy * 2 + 0.5)
+  elseif kind == "key" and self.key_image then
+    -- Clé ancienne (pixel art du développeur) : flotte et scintille pour attirer l'œil
+    local bob = math.floor(math.sin(self.time * 3) * 1.5 + 0.5)
+    local kw, kh = self.key_image:getDimensions()
+    local x = math.floor(e.a * ts + ts / 2 - kw / 2 - cam_x)
+    local y = math.floor(e.b * ts + ts - kh - 2 - cam_y) - bob
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", e.a * ts + ts / 2 - cam_x, e.b * ts + ts - 2 - cam_y, 8, 2)
     lg.setColor(1, 1, 1, 1)
+    lg.draw(self.key_image, x, y)
+    local k = math.floor(self.time * 5) % 6
+    if k < 2 then
+      lg.setColor(1, 1, 1, 0.9)
+      local sx, sy = x + ({ 6, 22 })[k + 1], y + ({ 3, 5 })[k + 1]
+      lg.rectangle("fill", sx - 1, sy, 3, 1)
+      lg.rectangle("fill", sx, sy - 1, 1, 3)
+      lg.setColor(1, 1, 1, 1)
+    end
   elseif kind == "key" then
     local bob = math.floor(self.time * 3) % 2
     lg.draw(set.objects, set.quad("objects", def.key[1], def.key[2]), e.a * ts - cam_x, e.b * ts - cam_y - bob)
@@ -429,7 +440,7 @@ function TempleRenderer:draw_traps(cam_x, cam_y, vw, vh)
   if not t then return end
   if self.dangers then return self:draw_live_traps(cam_x, cam_y, vw, vh) end
   local def, set, ts = self.set.def, self.set, self.set.def.tile_size
-  local CELLS = { spikes = def.spikes_in, darts = def.dart_hole, fragile_floor = def.fragile_floor,
+  local CELLS = { spikes = def.spikes_in, fragile_floor = def.fragile_floor,
                   flames = def.flame_vent }
   for _, e in ipairs(t.traps) do
     if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then
@@ -462,13 +473,6 @@ function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
             lg.line(x + 8, y + 8, x + 6, y + 13)
             lg.setColor(1, 1, 1, 1)
           end
-        end
-      elseif tr.kind == "darts" then
-        lg.draw(set.objects, set.quad("objects", def.dart_hole[1], def.dart_hole[2]), x, y)
-        if tr.state == "warn" and math.floor(self.time * 12) % 2 == 0 then
-          lg.setColor(1, 0.25, 0.1, 0.8)
-          lg.rectangle("fill", x + 6 + tr.dir[1] * 4, y + 6 + tr.dir[2] * 4, 4, 4)
-          lg.setColor(1, 1, 1, 1)
         end
       elseif tr.kind == "flames" then
         lg.draw(set.objects, set.quad("objects", def.flame_vent[1], def.flame_vent[2]), x, y)
