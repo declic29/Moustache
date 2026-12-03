@@ -15,9 +15,30 @@ local HERO_DIR = {
   { "E", true }, { "NE", true }, { "N", false }, { "NE", false },
 }
 
+-- Charge le personnage principal (data/characters/hero.lua). Retourne nil si une planche manque :
+-- le héros provisoire 8 directions de la planche du biome est alors utilisé.
+local function load_character(name)
+  local ok, def = pcall(require, "data.characters." .. name)
+  if not ok then return nil end
+  local character = { def = def, anims = {} }
+  for anim_name, a in pairs(def.animations) do -- chargement : ordre sans effet
+    if not love.filesystem.getInfo(a.image, "file") then return nil end
+    local image = love.graphics.newImage(a.image)
+    image:setFilter("nearest", "nearest")
+    local quads = {}
+    for i = 1, a.frames do
+      quads[i] = love.graphics.newQuad((i - 1) * a.frame_w, 0, a.frame_w, a.frame_h, image:getDimensions())
+    end
+    character.anims[anim_name] = { def = a, image = image, quads = quads }
+  end
+  return character
+end
+
 function TempleRenderer.new(map, temple, biome)
   local self = setmetatable({}, TempleRenderer)
   self.set = assets.biome(biome or "jungle")
+  self.character = load_character("hero")
+  self.hero_flip = false -- dernière orientation horizontale (vrai = vers la gauche)
   self.map, self.temple = map, temple
   self.tilemap = Tilemap.new(map, self.set)
   self.lighting = Lighting.new(self.set.light)
@@ -87,7 +108,33 @@ end
 
 -- Dessin -----------------------------------------------------------------------
 
+-- Orientation horizontale à partir des 8 directions (1=E … 8=NE) ; N et S gardent la précédente
+local FLIP_BY_FACING = { false, false, nil, true, true, true, nil, false }
+
+function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
+  local c = self.character
+  local flip = FLIP_BY_FACING[player.facing]
+  if flip ~= nil then self.hero_flip = flip end
+  local anim, frame
+  if player:speed() > 5 then
+    anim = c.anims.run
+    frame = math.floor(player.distance / anim.def.distance_per_frame) % anim.def.frames + 1
+  else
+    anim = c.anims.idle
+    frame = math.floor(self.time / anim.def.frame_time) % anim.def.frames + 1
+  end
+  -- self.hero_flip = le joueur regarde vers la gauche ; on retourne l'image si elle regarde ailleurs
+  flip = self.hero_flip ~= (anim.def.facing == "left")
+  local fx = math.floor(px - cam_x + 0.5)
+  local fy = math.floor(py - cam_y + 0.5)
+  love.graphics.draw(anim.image, anim.quads[frame], fx, fy, 0, flip and -1 or 1, 1,
+    anim.def.anchor_x, anim.def.anchor_y)
+end
+
 function TempleRenderer:draw_hero(px, py, player, cam_x, cam_y)
+  if self.character then
+    return self:draw_character(px, py, player, cam_x, cam_y)
+  end
   local def, set = self.set.def, self.set
   local h = def.hero
   local dir = HERO_DIR[player.facing]
@@ -151,7 +198,8 @@ end
 function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
   local L, ts = self.lighting, self.set.def.tile_size
   L:begin_frame()
-  L:add(px - cam_x, py - 10 - cam_y, 60, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
+  local lh = self.character and self.character.def.light_height or 10
+  L:add(px - cam_x, py - lh - cam_y, 60, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
   local flicker = (math.floor(self.time * 10) % 3) * 2
   for _, t in ipairs(self.tilemap.torches) do
     if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then

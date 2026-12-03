@@ -90,6 +90,16 @@ Exemples :
 
 ## 6. Personnage principal
 
+**Sprites intégrés le 03/12/2026 (fournis par le développeur)** : `_sources/hero/idle.gif` (12 images de 19×34 px) et `run.gif` (8 images de 21×33 px), 10 images/s, convertis en planches `assets/gfx/hero_idle.png` et `hero_run.png` ; réglages dans `data/characters/hero.lua` (point d'appui des pieds, orientation de chaque planche, vitesse de la course liée à la distance parcourue).
+- Une seule direction dessinée par animation (vue 3/4) : l'autre est obtenue par **miroir**. Dans les sources, le statique regarde vers la gauche et la course vers la droite (pris en compte).
+- En déplacement purement vertical, le personnage garde sa **dernière orientation** gauche/droite.
+- **Écart avec la spécification « 8 directions » (§6 ci-dessous)** : des vues de face (vers le bas) et de dos (vers le haut) amélioreraient la lecture des déplacements verticaux. **[À DÉCIDER]** : les ajouter plus tard, ou conserver 2 directions.
+- Taille : environ 2 cases de haut pour des tuiles de 16 px ; la boîte de collision reste de 10×8 px aux pieds.
+- Licence : si ces sprites proviennent d'un pack, vérifier que sa licence autorise l'usage dans le jeu (à noter dans `assets/LICENSES.md`).
+- Le héros provisoire 8 directions (`placeholder_jungle_hero.png`) reste utilisé automatiquement si les planches du héros sont absentes.
+
+Spécification initiale :
+
 - **Original** et reconnaissable en silhouette : chapeau à large bord, sacoche en bandoulière, couleur signature (ex. foulard rouge) qui ressort sur tous les biomes.
 - Aucune ressemblance volontaire avec un personnage de licence existante.
 - Animations **8 directions** :
