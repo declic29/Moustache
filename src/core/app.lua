@@ -9,6 +9,8 @@ local display = require("src.platform.display")
 local lifecycle = require("src.platform.lifecycle")
 local text = require("src.ui.text")
 local overlay = require("src.ui.debug_overlay")
+local actions = require("src.input.actions")
+local keyboard = require("src.input.keyboard")
 
 local app = {}
 
@@ -57,6 +59,8 @@ function app.load()
 
   events.subscribe("app_suspend", function()
     active_touch_count = 0
+    keyboard.reset()
+    actions.reset()
     scenes.call("pointer_cancel_all")
     open_pause_if_needed()
   end)
@@ -70,7 +74,7 @@ function app.load()
     open_pause_if_needed()
   end)
 
-  scenes.switch(require("src.scenes.device_test").new())
+  scenes.switch(require("src.scenes.movement_test").new())
 end
 
 function app.update(dt)
@@ -87,6 +91,11 @@ function app.update(dt)
   if dt > MAX_DT then
     dt = MAX_DT
   end
+
+  -- Entrées avant la simulation : clavier, commandes tactiles de la scène, puis combinaison
+  keyboard.update()
+  scenes.call("input_update", dt)
+  actions.update()
 
   accumulator = accumulator + dt
   local steps = 0
@@ -145,7 +154,15 @@ function app.keypressed(key, scancode, isrepeat)
     overlay.toggle()
     return
   end
+  local top = scenes.top()
+  if top and top.uses_multitouch then
+    keyboard.keypressed(key, scancode, isrepeat) -- actions de gameplay (dont Échap → pause)
+  end
   scenes.call("keypressed", key, scancode, isrepeat)
+end
+
+function app.keyreleased(key, scancode)
+  keyboard.keyreleased(key, scancode)
 end
 
 -- Souris : ignorée si elle est émulée à partir du tactile (MOBILE_CONTROLS.md §4.3).
@@ -166,7 +183,9 @@ end
 
 function app.touchpressed(id, x, y)
   active_touch_count = active_touch_count + 1
-  if active_touch_count == 3 then
+  local top = scenes.top()
+  -- Geste à 3 doigts réservé aux écrans sans commandes de jeu (joystick + 2 boutons = 3 doigts)
+  if active_touch_count == 3 and not (top and top.uses_multitouch) then
     overlay.toggle()
   end
   scenes.call("pointer_pressed", id, x, y)
@@ -193,6 +212,7 @@ function app.install()
   love.resize = app.resize
   love.displayrotated = app.displayrotated
   love.keypressed = app.keypressed
+  love.keyreleased = app.keyreleased
   love.mousepressed = app.mousepressed
   love.mousemoved = app.mousemoved
   love.mousereleased = app.mousereleased

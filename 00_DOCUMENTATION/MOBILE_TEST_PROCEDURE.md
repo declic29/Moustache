@@ -72,3 +72,30 @@ Objectif : vérifier le socle sur un vrai appareil (tests T01, T02, T05, T12 de 
 Le bouton « Copier le rapport » écrit aussi `device_report.txt` dans le dossier de sauvegarde :
 - Windows (non fusionné) : `%APPDATA%\LOVE\laventurier\`
 - Android : dossier privé de l'application (non accessible sans outils) → utiliser le presse-papiers.
+
+## 4. Mission 02 — Commandes et déplacement
+
+Le jeu démarre maintenant sur le **terrain de déplacement**. L'écran de test de la Mission 01 reste accessible depuis la pause (« Test appareil »).
+
+### 4.1 PC
+- [ ] ZQSD et les flèches déplacent le personnage ; les diagonales ne sont pas plus rapides (panneau : vitesse 72 px/s).
+- [ ] E, Espace, 1, 2, 3 : « Dernière action » affiche Interaction / Sablier / Sablier / Torche / Antidote, **une seule fois par appui**.
+- [ ] Échap : pause ; Échap à nouveau : reprise.
+- [ ] F4 : affiche les commandes tactiles, utilisables à la souris (un seul « doigt »).
+
+### 4.2 Téléphone (checklist de `MOBILE_CONTROLS.md` §10)
+- [ ] Le joystick apparaît **sous le pouce** n'importe où dans la partie gauche-basse ; relâché, il revient en bas à gauche.
+- [ ] Joystick + bouton d'interaction + un accessoire **en même temps** (3 doigts) : aucun contrôle ne se « perd ».
+- [ ] Relâcher le joystick en dehors de sa zone arrête bien le personnage.
+- [ ] Glisser le pouce loin du joystick : le centre suit, on ne perd pas le contrôle.
+- [ ] En tenant le téléphone normalement, aucun déclenchement involontaire (paumes sur les bords).
+- [ ] Le geste « retour » depuis le bord gauche ne se déclenche pas en utilisant le joystick.
+- [ ] Icônes et boutons lisibles et faciles à atteindre ; taille et position confortables.
+- [ ] Ressenti : accélération et arrêt (ni « savonnette », ni rigide), virages, marche lente en poussant peu.
+- [ ] Couloirs de 1 case : on y entre sans se bloquer sur les coins (glissement d'angle).
+- [ ] Bouton **retour** Android → pause ; retour à nouveau → reprise.
+- [ ] Bouton pause à l'écran (en haut à droite) → pause.
+- [ ] Accueil pendant que le joystick est tenu, puis retour : le personnage ne continue pas seul.
+
+Indiquer pour chaque point : OK / problème (+ description). Une capture d'écran aide pour les problèmes de position.
+

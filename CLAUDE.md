@@ -58,6 +58,9 @@ Multijoueur (toute forme) · défis quotidiens · boutique · achats d'équipeme
 - Zones tactiles : taille minimale ≈ 9 mm physiques (voir `MOBILE_CONTROLS.md`).
 - Toute fonctionnalité tactile doit être vérifiée sur un smartphone réel avant d'être déclarée terminée.
 
+## 6 bis. Tests automatiques
+- Les modules en Lua pur (`input/virtual_stick`, `input/actions`, `game/*`, plus tard `gen/*`, `save/*`) ont des tests dans `tests/`. Commande : `luajit tests/run.lua` depuis la racine. Tous les tests doivent passer avant de livrer.
+
 ## 7. Rendu pixel art
 
 - `love.graphics.setDefaultFilter("nearest", "nearest")`.

@@ -38,7 +38,11 @@ function DeviceTest.new()
   self.buttons = {
     widgets.button({ label = "Copier le rapport", on_press = function() self:copy_report() end }),
     widgets.button({ label = "Pause", on_press = function()
-      scenes.push(require("src.scenes.pause").new())
+      scenes.push(require("src.scenes.pause").new({
+      { label = "Déplacement", on_press = function()
+        scenes.switch(require("src.scenes.movement_test").new())
+      end },
+    }))
     end }),
   }
   self:layout()
@@ -97,7 +101,11 @@ end
 
 function DeviceTest:keypressed(key)
   if key == "escape" then
-    scenes.push(require("src.scenes.pause").new())
+    scenes.push(require("src.scenes.pause").new({
+      { label = "Terrain de déplacement", on_press = function()
+        scenes.switch(require("src.scenes.movement_test").new())
+      end },
+    }))
   elseif key == "c" then
     self:copy_report()
   end

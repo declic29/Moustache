@@ -112,7 +112,8 @@ Document d'étude uniquement : temples communs (seeds partagées), confidentiali
 | Mission | État |
 |---|---|
 | 00 | Livrée |
-| 01 | **Terminée, en attente de validation.** PC Windows 11.5 : 60 FPS, netteté, pause sur perte de focus. Android 11.5 (02/12/2026, Adreno 618, 2340×1080) : 61 FPS, échelle x4, vue 585×270, 10 doigts simultanés, zone sûre suivie lors d'une rotation de 180°, écran verrouillé en paysage, arrière-plan détecté (`focus` -1/+2, pause affichée, boucle bloquée 57,8 s sans calcul), boutons de 11 mm mesurés à 11 mm. Reste à confirmer : bouton retour Android → pause. |
+| 01 | **Validée (03/12/2026).** PC Windows 11.5 : 60 FPS, netteté, pause sur perte de focus. Android 11.5 (02/12/2026, Adreno 618, 2340×1080) : 61 FPS, échelle x4, vue 585×270, 10 doigts simultanés, zone sûre suivie lors d'une rotation de 180°, écran verrouillé en paysage, arrière-plan détecté (`focus` -1/+2, pause affichée, boucle bloquée 57,8 s sans calcul), boutons de 11 mm mesurés à 11 mm. Point non confirmé explicitement : bouton retour Android → pause (repris dans la checklist M02). |
+| 02 | Livrée, **en attente des tests sur appareil** (`MOBILE_TEST_PROCEDURE.md` §4). 21 tests automatiques au vert. |
 
 ## Recommandations pour la Mission 01 (préparation) — traitées
 1. Valider ou ajuster les décisions techniques proposées : LÖVE 11.5, tuile 16 px, hauteur logique cible 240 px, identité de sauvegarde `laventurier`.

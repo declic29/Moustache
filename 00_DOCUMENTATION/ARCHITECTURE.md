@@ -140,6 +140,8 @@ Aventurier/
 └── tools/                     Scripts de build (.love, Android, empreintes de seeds)
 ```
 
+État au 03/12/2026 (Mission 02) : `input/` complet, `game/grid_map.lua`, `game/collision.lua`, `game/player.lua`, `render/camera.lua` (version minimale, étendue en Mission 04), `ui/touch_controls.lua`, `scenes/movement_test.lua` (terrain de test, scène de démarrage provisoire), `data/maps/test_playground.lua`, `tests/` (lanceur maison : `luajit tests/run.lua`).
+
 Les masters audio WAV et sources graphiques (.aseprite, .psd) restent **hors du dossier du jeu packagé** (ex. `_sources/`, exclu du .love).
 
 ## 4. Boucle principale

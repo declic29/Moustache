@@ -243,4 +243,4 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D19 | Langues au lancement | Français, textes externalisés | Mission 11 |
 | D20 | Nom du personnage | — | Art |
 | D21 | Comportement si l'artefact est pris sans sortie découverte | Sorties restent découvrables ; garantie de chemin | Mission 08 |
-| D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier | Mission 02 |
+| D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
