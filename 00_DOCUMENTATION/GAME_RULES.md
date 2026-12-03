@@ -296,3 +296,5 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 | Antidote (3) | Soigne le poison (aucune dose perdue sans poison). 2 par visite. |
 
 Les créatures restent dans leur salle ; pièges et créatures reprennent leur état initial à chaque visite et à chaque reprise.
+
+**Portrait du chat** (en haut à gauche, dans un cadre décoratif) : la tête change à chaque vie perdue — 9 tire la langue, 8 rit, 7 neutre, 6 surpris, 5 et 4 fâché, 3 se cache le visage, 2 et 1 implore. Brèves réactions (1 s) : surpris quand il est touché, rieur quand il trouve une clé ou une relique (désactivables). Le portrait verdit sous l'effet du poison.

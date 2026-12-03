@@ -96,6 +96,10 @@ Illustrations fournies par le développeur (tas d'os, tas de crânes), convertie
 
 Modèles du développeur en perspective isométrique (057-…, 058-…), illisibles une fois réduits dans une case de 16 px : tuiles **redessinées** en vue 3/4 par `_sources/traps/make_trap_tiles.py`, avec leurs couleurs et leurs détails (pierre cuivrée en blocs, rivets, pics coniques, dalle dorée gravée). Planche `assets/gfx/traps_jungle.png`, 5 images de 16×24 px : pics levés (5 pics en quinconce qui dépassent de la case), à moitié (transition 0,12 s), rentrés, dalle relevée, dalle enfoncée.
 
+## 5 quater. Portraits du chat (03/12/2026)
+
+7 rendus du développeur (tire la langue, rit, neutre, surpris, fâché, implore, se cache le visage) convertis en pixel art 48×48 par `_sources/portraits/make_portraits.py`, en gardant les traits fins (contours, pupilles, yeux fermés, langue, nez). Affichés en haut à gauche dans un cadre de pierre cuivrée à coins dorés (agrandi par multiple entier, environ 14 mm). Correspondance vies → expression et réactions : `portraits` dans `data/dangers.lua`.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

@@ -254,12 +254,20 @@ function MovementTest:use_item(i)
   self.last_action, self.last_action_time = label, clock.real_time
 end
 
+-- Brève expression du portrait (touché, content), puis retour à la tête liée aux vies
+function MovementTest:react(name)
+  if dcfg.portraits.reactions and name then
+    self.reaction = { name = name, timer = dcfg.portraits.reaction_time }
+  end
+end
+
 function MovementTest:handle_danger_events(events)
   for _, e in ipairs(events) do
     local t = e.type
     if t == "hurt" or t == "poison_tick" then
       self.camera:shake(2, 0.2)
       self.hurt_flash = 0.25
+      self:react(dcfg.portraits.hurt)
     elseif t == "poisoned" then
       self.hud:message("Empoisonné ! Antidote : bouton 3")
     elseif t == "cured" then
@@ -290,6 +298,7 @@ function MovementTest:handle_events(events)
       self.gold_dirty = true
     elseif t == "key" then
       self.player:celebrate()
+      self:react(dcfg.portraits.joy)
       hud:message("Clé ancienne !")
       self.save_soon = true
     elseif t == "door_unlocked" then
@@ -316,6 +325,7 @@ function MovementTest:handle_events(events)
       self.save_soon = true
     elseif t == "relic" then
       self.player:celebrate()
+      self:react(dcfg.portraits.joy)
       hud:message("Une relique !")
       self.save_soon = true
     elseif t == "secret" then
@@ -382,6 +392,10 @@ function MovementTest:update(dt)
   self.camera:update(dt)
   if self.hud then self.hud:update(dt) end
   if self.hurt_flash then self.hurt_flash = math.max(0, self.hurt_flash - dt) end
+  if self.reaction then
+    self.reaction.timer = self.reaction.timer - dt
+    if self.reaction.timer <= 0 then self.reaction = nil end
+  end
   if self.minimap then self.minimap:update(dt, self.explored) end
   if self.entry then
     self.save_timer = self.save_timer - dt
@@ -444,15 +458,16 @@ function MovementTest:draw_panel()
   local font = text.get("small")
   local safe = display.safe
   local pad = math.floor(display.mm(1.5))
+  local top = (self.hud and self.hud.portrait_bottom > 0) and self.hud.portrait_bottom or safe.y
   local w = math.floor(math.min(safe.w * 0.5, font:getWidth("Doigts captés : 0 F4 : afficher les commandes tactiles") + pad * 2))
   local _, lines = font:getWrap(self.panel_text, w - pad * 2)
   lg.push("all")
   lg.origin()
   lg.setFont(font)
   lg.setColor(0, 0, 0, 0.55)
-  lg.rectangle("fill", math.floor(safe.x + pad), math.floor(safe.y + pad), w, #lines * font:getHeight() + pad * 2)
+  lg.rectangle("fill", math.floor(safe.x + pad), math.floor(top + pad), w, #lines * font:getHeight() + pad * 2)
   lg.setColor(1, 1, 1, 1)
-  lg.printf(self.panel_text, math.floor(safe.x + pad * 2), math.floor(safe.y + pad * 2), w - pad * 2)
+  lg.printf(self.panel_text, math.floor(safe.x + pad * 2), math.floor(top + pad * 2), w - pad * 2)
   lg.pop()
 end
 
@@ -492,6 +507,7 @@ function MovementTest:draw()
       keys = st:key_count(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
       lives = self:lives(),
+      portrait = self.reaction and self.reaction.name or nil,
       items = self.items,
       prompt = (not self.dying and target) and target.label or nil,
       controls = self.controls,

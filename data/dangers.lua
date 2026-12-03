@@ -11,6 +11,17 @@ return {
     tick = 6,               -- perte d'un cœur toutes les 6 s…
     duration = 13,          -- … pendant 13 s (2 cœurs au plus) si l'antidote n'est pas pris
   },
+  -- Portrait du chat en haut à gauche (rendus du développeur, _sources/portraits/) :
+  -- la tête change à chaque vie perdue ; brèves réactions quand il est touché ou content.
+  portraits = {
+    image = "assets/gfx/cat_portraits.png", frame = "assets/gfx/portrait_frame.png", size = 48, border = 5,
+    order = { "tongue", "giggle", "neutral", "surprized", "cross", "beg", "facepalm" }, -- ordre de la planche
+    by_lives = { [9] = "tongue", [8] = "giggle", [7] = "neutral", [6] = "surprized", [5] = "cross",
+                 [4] = "cross", [3] = "facepalm", [2] = "beg", [1] = "beg" },
+    reactions = true,       -- false : seulement la tête liée aux vies
+    hurt = "surprized", joy = "giggle", reaction_time = 1.0,
+    size_mm = 14,           -- taille du cadre à l'écran (approximative, multiple entier)
+  },
   death = {
     duration = 2.5,         -- durée du message « une vie perdue » avant de repartir
   },

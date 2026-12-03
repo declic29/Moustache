@@ -4,14 +4,65 @@
 local display = require("src.platform.display")
 local text = require("src.ui.text")
 local cfg = require("data.interactions")
+local pcfg = require("data.dangers").portraits
 
 local Hud = {}
 Hud.__index = Hud
 
+local function load_image(path)
+  if not love.filesystem.getInfo(path, "file") then return nil end
+  local img = love.graphics.newImage(path)
+  img:setFilter("nearest", "nearest")
+  return img
+end
+
 function Hud.new()
   local self = setmetatable({}, Hud)
   self.messages = {}
+  self.portraits = load_image(pcfg.image)
+  self.frame = load_image(pcfg.frame)
+  self.portrait_quads = {}
+  if self.portraits then
+    for i, name in ipairs(pcfg.order) do
+      self.portrait_quads[name] = love.graphics.newQuad((i - 1) * pcfg.size, 0, pcfg.size, pcfg.size,
+        self.portraits:getDimensions())
+    end
+  end
+  self.portrait_bottom = 0
   return self
+end
+
+-- Portrait dans son cadre, en haut à gauche ; à droite : cœurs et vies. Retourne le bas du cadre.
+function Hud:draw_portrait(info, font)
+  local lg = love.graphics
+  local safe, mm = display.safe, display.mm
+  local fw = self.frame and self.frame:getWidth() or (pcfg.size + pcfg.border * 2)
+  local k = math.max(2, math.floor(mm(pcfg.size_mm) / fw))
+  local x, y = math.floor(safe.x + mm(2)), math.floor(safe.y + mm(2))
+  if self.frame then lg.setColor(1, 1, 1, 1); lg.draw(self.frame, x, y, 0, k, k) end
+  local name = info.portrait or pcfg.by_lives[info.lives or 9] or "neutral"
+  local q = self.portrait_quads[name]
+  if q then
+    if info.poisoned then lg.setColor(0.75, 1, 0.65, 1) else lg.setColor(1, 1, 1, 1) end
+    lg.draw(self.portraits, q, x + pcfg.border * k, y + pcfg.border * k, 0, k, k)
+  end
+  -- Cœurs et vies à droite du cadre
+  local fh = font:getHeight()
+  local hx = x + fw * k + mm(2)
+  if info.max_hearts then
+    for i = 1, info.max_hearts do
+      self.heart(hx + (i - 1) * fh * 1.15, y + mm(0.5), fh * 1.05, i <= info.hearts, info.poisoned)
+    end
+  end
+  if info.lives then
+    local t = string.format("×%d vie%s", info.lives, info.lives > 1 and "s" or "")
+    lg.setColor(0, 0, 0, 0.45)
+    lg.rectangle("fill", hx - mm(0.8), y + fh * 1.35, font:getWidth(t) + mm(1.6), fh + mm(0.6), mm(0.8))
+    lg.setColor(1, 0.92, 0.75, 1)
+    self.shadowed(t, hx, y + fh * 1.35 + mm(0.3))
+  end
+  self.portrait_bottom = y + fw * k
+  return self.portrait_bottom
 end
 
 function Hud:message(str)
@@ -31,7 +82,7 @@ function Hud:update(dt)
   end
 end
 
-local function shadowed(str, x, y)
+function Hud.shadowed(str, x, y)
   local lg = love.graphics
   local r, g, b, a = lg.getColor()
   lg.setColor(0, 0, 0, 0.8 * a)
@@ -49,7 +100,7 @@ local function key_icon(x, y, s)
   lg.rectangle("fill", x + s * 0.82, y + s * 0.5, s * 0.12, s * 0.25)
 end
 
-local function heart(x, y, s, full, poisoned)
+function Hud.heart(x, y, s, full, poisoned)
   local lg = love.graphics
   local r = s * 0.27
   local function shape(mode)
@@ -75,6 +126,8 @@ local function cat_head(x, y, s)
   lg.rectangle("fill", x + s * 0.34, y + s * 0.5, s * 0.08, s * 0.12)
   lg.rectangle("fill", x + s * 0.58, y + s * 0.5, s * 0.08, s * 0.12)
 end
+
+local heart, shadowed = Hud.heart, Hud.shadowed
 
 -- Écran « une vie perdue » (D28)
 function Hud:draw_death(dying, duration)
@@ -113,9 +166,11 @@ function Hud:draw(info)
   -- Cœurs, vies, or et clés : en haut, au centre
   local parts = string.format("%d", info.gold or 0)
   local icon_w = math.floor(fh * 0.9)
-  local hearts_w = info.max_hearts and (info.max_hearts * fh * 1.05 + mm(2)) or 0
+  local with_portrait = self.portraits ~= nil and info.lives ~= nil
+  if with_portrait then self:draw_portrait(info, font); lg.setFont(font) end
+  local hearts_w = (info.max_hearts and not with_portrait) and (info.max_hearts * fh * 1.05 + mm(2)) or 0
   local lives_text = info.lives and string.format("×%d", info.lives) or ""
-  local lives_w = info.lives and (fh + font:getWidth(lives_text) + mm(3)) or 0
+  local lives_w = (info.lives and not with_portrait) and (fh + font:getWidth(lives_text) + mm(3)) or 0
   local w = icon_w + font:getWidth(parts)
   local key_w = (info.keys or 0) > 0 and (fh * 1.2 * info.keys + mm(2)) or 0
   local total = hearts_w + lives_w + w + key_w
@@ -124,12 +179,12 @@ function Hud:draw(info)
   local y = math.floor(safe.y + mm(2))
   lg.setColor(0, 0, 0, 0.45)
   lg.rectangle("fill", x0 - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))
-  if info.max_hearts then
+  if info.max_hearts and not with_portrait then
     for k = 1, info.max_hearts do
       heart(x0 + (k - 1) * fh * 1.05, y, fh, k <= info.hearts, info.poisoned)
     end
   end
-  if info.lives then
+  if info.lives and not with_portrait then
     local lx = x0 + hearts_w
     cat_head(lx, y, fh)
     lg.setColor(1, 1, 1, 1)
