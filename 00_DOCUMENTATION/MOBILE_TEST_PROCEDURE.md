@@ -127,7 +127,9 @@ Depuis le visualiseur : choisir la **difficulté 5** (le plus grand temple), pui
 - [ ] Pixels nets, aucun scintillement du décor ni du personnage en marchant (en particulier en diagonale).
 - [ ] Le personnage s'oriente dans les 8 directions et s'anime en marchant ; il passe correctement devant/derrière les objets.
 - [ ] Pause → bouton « Lumière : … » : essayer **normale**, **sombre** et **désactivée** ; noter l'ambiance préférée.
-- [ ] Bouton d'interaction (ou E) : courte secousse d'écran (test) ; noter si elle est désagréable.
+- [ ] Personnage : de face en descendant, de dos en montant, de profil sinon (gauche = miroir) ; à l'arrêt, il reste tourné du bon côté.
+- [ ] Bouton d'interaction (ou E) : **saut de joie** (test, en attendant les vraies clés/artefacts).
+- [ ] Bouton sablier (ou Espace / 1) : courte **secousse d'écran** (test) ; noter si elle est désagréable.
 - [ ] **Performances** (overlay en haut à droite, sinon Pause → Débogage) en difficulté 5, lumière **sombre**, en marchant : noter le FPS (objectif 60) et les valeurs « update » et « draw ».
 - [ ] Le jeu ne chauffe pas anormalement après 5 minutes.
 - [ ] Impressions générales sur le style (couleurs, végétation, torches), en gardant à l'esprit que ce sont des graphismes provisoires.

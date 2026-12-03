@@ -151,6 +151,8 @@ La récupération de l'artefact principal déclenche immédiatement :
 3. Le passage de la musique en mode évasion.
 4. Le plan d'effondrement et l'activation de pièges supplémentaires.
 
+**Retour visuel [DÉCIDÉ le 03/12/2026]** : à la récupération de l'artefact (et de la clé ancienne), le héros fait un **saut de joie** (≈ 0,45 s, déplacement suspendu), juste avant l'alarme.
+
 Une confirmation avant la prise de l'artefact ? **[À DÉCIDER]** — proposition : non, mais l'artefact est présenté sur un piédestal clairement identifiable, et un message d'aide l'annonce au premier temple.
 
 ### 8.3 Évasion [PROPOSÉ]

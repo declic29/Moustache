@@ -102,8 +102,11 @@ function MovementTest:fixed_update(step)
       self.last_action = name
       self.last_action_time = clock.real_time
       log.info("Action : %s", name)
+      -- Tests provisoires (Mission 04) : en attendant les vraies clés/artefacts (Missions 06 et 08)
       if action == "interact" then
-        self.camera:shake(3, 0.4) -- test de la secousse d'écran (Mission 04)
+        self.player:celebrate()          -- saut de joie
+      elseif action == "item_1" then
+        self.camera:shake(3, 0.4)        -- secousse d'écran
       end
     end
   end

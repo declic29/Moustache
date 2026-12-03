@@ -15,5 +15,9 @@ return {
   corner_nudge_speed = 60, -- px/s
 
   facing_threshold = 0.2,  -- entrée minimale pour changer la direction du regard
+
+  -- Saut de joie à la récupération d'une clé ou de l'artefact (demande du 03/12/2026)
+  celebrate_duration = 0.45,      -- s
+  celebrate_locks_movement = true, -- le joueur s'arrête pendant le saut
   facing_hysteresis_deg = 8,
 }

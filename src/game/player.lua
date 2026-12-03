@@ -20,7 +20,21 @@ function Player.new(x, y)
   self.facing = 3                  -- vers le bas
   self.distance = 0                -- distance parcourue (animation de marche)
   self.blocked_x, self.blocked_y = false, false
+  self.jump_time = 0               -- temps restant du saut de joie (s)
   return self
+end
+
+-- Saut de joie (clé ancienne, artefact). Sans effet si un saut est déjà en cours.
+function Player:celebrate()
+  if self.jump_time <= 0 then
+    self.jump_time = cfg.celebrate_duration
+  end
+end
+
+-- Avancement du saut entre 0 et 1 (0 si aucun saut)
+function Player:jump_progress()
+  if self.jump_time <= 0 then return 0 end
+  return 1 - self.jump_time / cfg.celebrate_duration
 end
 
 local function approach(vx, vy, tx, ty, max_delta)
@@ -51,6 +65,11 @@ end
 -- ix, iy : entrée (norme ≤ 1) ; step : durée du pas (s) ; map : GridMap
 function Player:update(step, ix, iy, map)
   self.prev_x, self.prev_y = self.x, self.y
+
+  if self.jump_time > 0 then
+    self.jump_time = math.max(0, self.jump_time - step)
+    if cfg.celebrate_locks_movement then ix, iy = 0, 0 end
+  end
 
   -- Vitesse cible et accélération
   local tx, ty = ix * cfg.max_speed, iy * cfg.max_speed

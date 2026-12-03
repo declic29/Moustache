@@ -56,6 +56,19 @@ return {
     for _ = 1, 90 do p:update(STEP, 0, -1, m) end
     h.is_true(p.y < 3 * 16, "a dépassé le pilier en glissant (y=" .. p.y .. ")")
   end },
+  { name = "saut de joie : durée, arrêt du déplacement, pas de cumul", fn = function()
+    local m, p = open_map(), Player.new(100, 100)
+    for _ = 1, 60 do p:update(STEP, 1, 0, m) end
+    p:celebrate()
+    h.is_true(p:jump_progress() == 0, "début du saut")
+    local x0 = p.x
+    for _ = 1, 30 do p:update(STEP, 1, 0, m) end
+    h.is_true(cfg.celebrate_locks_movement == false or p:speed() < cfg.max_speed, "le joueur ralentit pendant le saut")
+    p:celebrate() -- ne relance pas un saut en cours
+    for _ = 1, 40 do p:update(STEP, 0, 0, m) end
+    h.is_true(p:jump_progress() == 0, "saut terminé")
+    h.is_true(p.x > x0, "position cohérente")
+  end },
   { name = "jamais dans un mur après 2000 pas aléatoires", fn = function()
     local m = GridMap.from_ascii({
       "############",
