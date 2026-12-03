@@ -13,7 +13,15 @@ Interdits : rendu 3D, style réaliste, pixels de tailles mélangées, filtrage l
 
 **Décision du 03/12/2026 : vue de dessus en 3/4** (dessus + face avant des murs, à la manière des jeux d'aventure 16 bits). La vue isométrique a été envisagée puis écartée : elle masque une partie du labyrinthe derrière les murs et met les couloirs en diagonale à l'écran, ce qui nuit à la lisibilité et à la précision au pouce.
 
-**Biome de départ : jungle** (décision D18). Règle de lisibilité constatée en Mission 04 : le **dessus des murs** (végétation vert sombre) doit contraster nettement avec le **sol** (dalles sable claires) ; la face avant des murs est en pierre brune. Sans ce contraste, le labyrinthe devient illisible.
+**Biome de départ : jungle** (décision D18).
+
+**Style « jungle en ruines » (orientation validée le 03/12/2026, d'après des images de référence fournies par le développeur — tuiles originales, aucune reprise des images de référence)** :
+- les « murs » du labyrinthe sont une **jungle impénétrable** vue de dessus : grands arbres ronds en quinconce (canopée olive, reflets jaune-vert en haut à gauche, ombres vert très sombre), sous-bois sombre entre eux ;
+- la **lisière** (face avant, côté sud) montre les troncs et les racines dans l'ombre de la canopée ; par tronçons, elle laisse place à des **murets de ruine** en pierre grise ;
+- le **sol** est de l'herbe sombre avec de rares taches de mousse, quelques dalles anciennes usées qui affleurent, des fleurs (dont des fleurs luminescentes) ;
+- les **torches** sont posées sur des piliers de pierre grise ; la lumière forme des **halos doux à paliers tramés**, chauds et légèrement verdâtres.
+
+Règle de lisibilité (constatée en Mission 04) : la masse de la jungle doit contraster avec le sol praticable ; les détails du sol restent discrets et peu contrastés pour ne pas être confondus avec des objets ou des dangers.
 
 ## 2. Spécifications techniques
 
@@ -136,7 +144,7 @@ Les graphismes actuels sont **dessinés par le code** (`src/render/placeholder_a
 
 | Fichier | Taille | Contenu |
 |---|---|---|
-| `assets/gfx/placeholder_jungle_tiles.png` | 256×64 | Rangée 0 : 8 sols (3 dalles, 2 mousse, 2 fissure, 1 terre). Rangée 1 : 16 murs indexés par le masque des voisins murs (N=1, E=2, S=4, O=8 ; face avant dessinée si le voisin sud n'est pas un mur). Rangée 2 : fissure de mur secret, 2 lianes, torche (2 images), 3 ombres portées (haut, gauche, coin), porte fermée/ouverte, sortie, entrée, éboulis. Rangée 3 : décor (herbe, racines, cailloux, fleurs). |
+| `assets/gfx/placeholder_jungle_tiles.png` | 256×112 | Rangée 0 : 8 sols (3 herbe, 2 mousse sombre, 2 dalle ancienne, 1 terre). Rangée 1 : 16 lisières de jungle indexées par le masque des voisins murs (N=1, E=2, S=4, O=8 ; troncs et racines dessinés si le voisin sud n'est pas un mur ; masque 15 = sous-bois sombre). Rangée 2 : fissure de mur secret, 2 lianes, pilier à torche (2 images), 3 ombres portées (haut, gauche, coin), porte fermée/ouverte, sortie, entrée, éboulis, 2 murets de ruine. Rangée 3 : décor (herbe, racines, cailloux, fleurs, fleurs luminescentes). À partir de y = 64 : 2 grands arbres de 48×48. |
 | `assets/gfx/placeholder_jungle_objects.png` | 256×48 | Pièce (4 images), coffre fermé/ouvert, levier haut/bas, clé, piédestal, artefact ; piques rentrées/sorties, trou à fléchettes, dalle fragile, bouche à flammes + flamme (2 images) ; araignée, serpent, scorpion (2 images chacun). |
 | `assets/gfx/placeholder_jungle_hero.png` | 64×120 | Héros 16×24 : 4 images de marche × 5 directions (S, SE, E, NE, N) ; SO, O, NO par miroir horizontal. |
 

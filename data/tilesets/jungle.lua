@@ -11,16 +11,19 @@ return {
 
   -- Planche « tiles » (16 × 4 cases)
   floor = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 } },
-  -- Variantes de sol : 1-3 dalles, 4-5 mousse, 6-7 fissure, 8 terre
-  wall_row = 1,               -- 16 murs, colonne = masque des voisins murs (N=1, E=2, S=4, O=8)
+  -- Variantes de sol : 1-3 herbe, 4-5 herbe sombre / mousse, 6-7 dalle ancienne, 8 terre
+  wall_row = 1,               -- 16 lisières de jungle, colonne = masque des voisins murs (N=1, E=2, S=4, O=8)
   secret_crack = { 0, 2 },
   vines = { { 1, 2 }, { 2, 2 } },
-  torch = { { 3, 2 }, { 4, 2 } },
+  torch = { { 3, 2 }, { 4, 2 } },  -- pilier de pierre + flamme (2 images)
   shadow_top = { 5, 2 }, shadow_left = { 6, 2 }, shadow_corner = { 7, 2 },
   door_closed = { 8, 2 }, door_open = { 9, 2 },
   exit = { 10, 2 }, entrance = { 11, 2 },
   rubble = { 12, 2 },
-  decor = { { 0, 3 }, { 1, 3 }, { 2, 3 }, { 3, 3 } }, -- herbe, racines, cailloux, fleurs
+  ruin_face = { { 13, 2 }, { 14, 2 } }, -- muret de ruine remplaçant les troncs par endroits
+  decor = { { 0, 3 }, { 1, 3 }, { 2, 3 }, { 3, 3 }, { 4, 3 } }, -- herbe, racines, cailloux, fleurs, fleurs luminescentes
+  -- Grands arbres 48×48 (rectangles en pixels : x, y, largeur, hauteur), posés dans la jungle pleine
+  trees = { { 0, 64, 48, 48 }, { 48, 64, 48, 48 } },
 
   -- Planche « objects » (16 × 3 cases)
   coin = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 } },

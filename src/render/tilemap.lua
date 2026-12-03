@@ -29,6 +29,7 @@ function Tilemap.new(map, set)
   self.cw = math.ceil(map.w / CHUNK)
   self.ch = math.ceil(map.h / CHUNK)
   self.chunks = {}
+  self.canopy = {}        -- deuxième couche par bloc : grands arbres (dessinée après toutes les bases)
   self.dirty = {}
   self.torches = {}       -- torches murales décoratives (animées, sources de lumière)
   self.rubble = {}        -- cases effondrées (Mission 08)
@@ -99,9 +100,12 @@ function Tilemap:build_chunk(cx, cy)
         add({ mask, def.wall_row }, x, y)
         local face = mask < 4 or (mask >= 8 and mask < 12) -- voisin sud ouvert : face visible
         if face then
+          -- Par tronçons de 3 cases, la lisière laisse place à un muret de ruine
+          local ruin = phash(math.floor(tx / 3), ty, 6) < 30
+          if ruin then add(def.ruin_face[tx % 2 + 1], x, y) end
           if code == GridMap.SECRET then
             add(def.secret_crack, x, y)
-          elseif phash(tx, ty, 3) < 22 then
+          elseif phash(tx, ty, 3) < 18 then
             add(def.vines[phash(tx, ty, 4) % 2 + 1], x, y)
           end
         end
@@ -115,10 +119,10 @@ function Tilemap:build_chunk(cx, cy)
         else
           local h = phash(tx, ty, 1)
           local v
-          if h < 60 then v = h % 3 + 1 elseif h < 72 then v = 4 + h % 2
-          elseif h < 84 then v = 6 + h % 2 elseif h < 90 then v = 8 else v = 1 end
+          if h < 80 then v = h % 3 + 1 elseif h < 87 then v = 4 + h % 2
+          elseif h < 96 then v = 6 + h % 2 elseif h < 98 then v = 8 else v = 1 end
           add(def.floor[v], x, y)
-          if phash(tx, ty, 2) < 6 then add(def.decor[phash(tx, ty, 5) % 4 + 1], x, y) end
+          if phash(tx, ty, 2) < 9 then add(def.decor[phash(tx, ty, 5) % #def.decor + 1], x, y) end
         end
         -- Ombre portée des murs au nord et à l'ouest
         local north = is_wallish(map:get(tx, ty - 1))
@@ -131,6 +135,43 @@ function Tilemap:build_chunk(cx, cy)
     end
   end
   batch:flush()
+
+  -- Couche canopée : grands arbres sur une grille de 3 cases, uniquement en jungle pleine
+  -- (les 3×3 cases autour sont des murs) pour ne jamais recouvrir le sol ni le joueur
+  local canopy = self.canopy[index]
+  if not canopy then
+    canopy = love.graphics.newSpriteBatch(set.tiles, 64, "static")
+    self.canopy[index] = canopy
+  else
+    canopy:clear()
+  end
+  for ty = cy * CHUNK, math.min(map.h, (cy + 1) * CHUNK) - 1 do
+    for tx = cx * CHUNK, math.min(map.w, (cx + 1) * CHUNK) - 1 do
+      -- Grille de 3 cases en quinconce (une rangée sur deux décalée)
+      local stagger = (math.floor(ty / 3) % 2 == 0) and 1 or 2
+      if tx % 3 == stagger and ty % 3 == 1 and phash(tx, ty, 8) < 90 then
+        local function solid_area(radius)
+          for dy = -radius, radius do
+            for dx = -radius, radius do
+              if not is_wallish(map:get(tx + dx, ty + dy)) then return false end
+            end
+          end
+          return true
+        end
+        if solid_area(1) then
+          -- Léger désordre de position, seulement si la jungle continue au-delà (jamais sur le sol)
+          local jx, jy = 0, 0
+          if solid_area(2) then
+            jx = phash(tx, ty, 12) % 11 - 5
+            jy = phash(tx, ty, 13) % 11 - 5
+          end
+          local r = def.trees[phash(tx, ty, 10) % #def.trees + 1]
+          canopy:add(set.quad_px("tiles", r[1], r[2], r[3], r[4]), (tx - 1) * ts + jx, (ty - 1) * ts + jy)
+        end
+      end
+    end
+  end
+  canopy:flush()
   self.dirty[index] = false
 end
 
@@ -147,6 +188,11 @@ function Tilemap:draw(cam_x, cam_y, view_w, view_h)
       local index = cy * self.cw + cx + 1
       if self.dirty[index] then self:build_chunk(cx, cy) end
       love.graphics.draw(self.chunks[index], -cam_x, -cam_y)
+    end
+  end
+  for cy = cy0, cy1 do
+    for cx = cx0, cx1 do
+      love.graphics.draw(self.canopy[cy * self.cw + cx + 1], -cam_x, -cam_y)
     end
   end
 end
@@ -166,7 +212,8 @@ end
 
 function Tilemap:release()
   for _, b in pairs(self.chunks) do b:release() end -- libération : ordre sans effet
-  self.chunks = {}
+  for _, b in pairs(self.canopy) do b:release() end
+  self.chunks, self.canopy = {}, {}
 end
 
 return Tilemap

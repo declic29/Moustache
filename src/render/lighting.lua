@@ -8,8 +8,8 @@ Lighting.__index = Lighting
 
 -- Préréglages d'ambiance (le réglage « sombre » préfigure les zones obscures de la Mission 07)
 Lighting.PRESETS = {
-  { name = "Lumière : normale", ambient = { 0.58, 0.56, 0.62 } },
-  { name = "Lumière : sombre", ambient = { 0.10, 0.09, 0.14 } },
+  { name = "Lumière : normale", ambient = { 0.62, 0.66, 0.58 } },
+  { name = "Lumière : sombre", ambient = { 0.12, 0.15, 0.12 } },
   { name = "Lumière : désactivée", ambient = nil },
 }
 

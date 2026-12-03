@@ -155,7 +155,7 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
   local flicker = (math.floor(self.time * 10) % 3) * 2
   for _, t in ipairs(self.tilemap.torches) do
     if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
-      L:add(t.tx * ts + 8 - cam_x, t.ty * ts + 6 - cam_y, 46 + flicker, 1.0, 0.70, 0.40)
+      L:add(t.tx * ts + 8 - cam_x, t.ty * ts + 2 - cam_y, 52 + flicker, 1.0, 0.88, 0.50)
     end
   end
   local temple = self.temple

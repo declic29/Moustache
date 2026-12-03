@@ -42,6 +42,16 @@ function assets.biome(name)
     end
     return q
   end
+  -- Quad défini en pixels (éléments plus grands qu'une case : arbres)
+  function set.quad_px(sheet, x, y, w, h)
+    local key = sheet .. "@" .. x .. ":" .. y .. ":" .. w .. ":" .. h
+    local q = set.quads[key]
+    if not q then
+      q = love.graphics.newQuad(x, y, w, h, set[sheet]:getDimensions())
+      set.quads[key] = q
+    end
+    return q
+  end
   set.light = love.graphics.newImage(art.light(64))
   set.light:setFilter("nearest", "nearest")
   cache[name] = set
