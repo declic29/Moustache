@@ -173,3 +173,15 @@ Sur PC : **E** = action, **M** ou **Tab** = agrandir la carte. Sur mobile : gros
 - [ ] Ces nouveautés n'apparaissent que dans une **nouvelle partie** (ton temple déjà sauvegardé reste identique).
 - [ ] Fermer l'appli de force puis **Continuer** : portes ouvertes, pics baissés ou levés, coffres, secrets et or sont conservés.
 - [ ] Pause → **Retour au titre**, puis **Continuer** : on reprend la même visite (tout est conservé). La remise à zéro des clés et leviers (règle D15) ne se verra qu'à partir de la Mission 08, quand on pourra quitter le temple par une sortie.
+
+
+## 9. Mission 07 — Dangers et accessoires
+
+Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mobile : les 3 petits boutons autour du bouton d'action (le chiffre = charges restantes).
+- [ ] En haut : 3 cœurs, une tête de chat « ×9 » (vies), l'or.
+- [ ] Pics : on les voit sortir à moitié avant qu'ils blessent ; un coup fait clignoter le chat et retire un cœur.
+- [ ] Flammes (fumée avant le jet), fléchettes (trou qui clignote en rouge avant le tir), sol fragile (fissures puis trou, le chat remonte).
+- [ ] Araignée et scorpion se déplacent dans leur salle ; le serpent dort (« z »), affiche « ! » puis charge ; sa morsure empoisonne (chat vert).
+- [ ] Antidote : soigne le poison ; sablier : voile bleu, les dangers ralentissent, pas le chat ; torche : grande lumière et étincelles près d'un mur secret.
+- [ ] Perdre ses 3 cœurs : « Une vie perdue… », retour à l'entrée avec ×8 ; la carte et les secrets sont conservés.
+- [ ] Fermer l'appli de force puis **Continuer** : cœurs, poison et charges sont repris.

@@ -1,0 +1,199 @@
+local h = require("tests.helpers")
+local Health = require("src.game.health")
+local Items = require("src.game.items")
+local Dangers = require("src.game.dangers")
+local GridMap = require("src.game.grid_map")
+local Memory = require("src.save.backend_memory")
+local Profile = require("src.progression.profile")
+local cfg = require("data.dangers")
+
+local function eq(a, b, msg)
+  if a ~= b then error(string.format("%s : attendu %s, obtenu %s", msg or "égalité", tostring(b), tostring(a)), 2) end
+end
+
+local TS = 16
+
+-- Petite salle de test : 9×7 cases, murs autour
+local function room_map()
+  return GridMap.from_ascii({
+    "#########",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#.......#",
+    "#########",
+  }, TS)
+end
+
+local function temple_with(traps, creatures)
+  return { seed = 1, rooms = { { x = 1, y = 1, w = 7, h = 5, role = "normal" } },
+           traps = traps or {}, creatures = creatures or {} }
+end
+
+local function player_at(tx, ty)
+  return { x = tx * TS + 8, y = ty * TS + 8, hw = 5, hh = 4 }
+end
+
+local function run(d, p, health, seconds, step)
+  step = step or 1 / 60
+  for _ = 1, math.floor(seconds / step) do d:update(step, p, health); health:update(step) end
+end
+
+return {
+  { name = "santé : coup, invulnérabilité, mort", fn = function()
+    local hl = Health.new()
+    eq(hl.hearts, cfg.health.hearts, "cœurs au départ")
+    h.is_true(hl:hit(1), "premier coup")
+    h.is_true(not hl:hit(1), "invulnérable juste après")
+    hl:update(cfg.health.invulnerable + 0.01)
+    h.is_true(hl:hit(1), "à nouveau vulnérable")
+    hl:update(2); hl:hit(1)
+    h.is_true(hl:dead(), "mort à 0 cœur")
+  end },
+  { name = "poison : perte de cœurs dans le temps, soigné par l'antidote", fn = function()
+    local hl = Health.new()
+    hl:hit(0, true)
+    h.is_true(hl:poisoned(), "empoisonné")
+    for _ = 1, math.ceil(cfg.poison.tick * 60) + 1 do hl:update(1 / 60) end
+    eq(hl.hearts, cfg.health.hearts - 1, "un cœur perdu au premier palier")
+    local items = Items.new()
+    eq(items:use(3, hl), "used", "antidote pris")
+    h.is_true(not hl:poisoned(), "poison soigné")
+    eq(items.charges.antidote, cfg.items.antidote.charges - 1, "une dose en moins")
+    eq(items:use(3, hl), "useless", "antidote inutile sans poison : pas de dose perdue")
+    eq(items.charges.antidote, cfg.items.antidote.charges - 1, "dose conservée")
+    -- Sans antidote, le poison s'arrête après sa durée
+    local h2 = Health.new()
+    h2:hit(0, true)
+    for _ = 1, 60 * 30 do h2:update(1 / 60) end
+    eq(h2.hearts, cfg.health.hearts - math.floor(cfg.poison.duration / cfg.poison.tick), "pertes limitées à la durée")
+  end },
+  { name = "sablier et torche : charges, durée, facteur de temps", fn = function()
+    local it = Items.new()
+    eq(it:time_scale(), 1, "temps normal")
+    eq(it:use(1), "used", "sablier")
+    eq(it:time_scale(), cfg.items.hourglass.time_scale, "temps ralenti")
+    eq(it:use(1), "active", "pas deux sabliers en même temps")
+    it:update(cfg.items.hourglass.duration + 0.1)
+    eq(it:time_scale(), 1, "fin du ralenti")
+    eq(it:use(2), "used", "torche")
+    h.is_true(it:torch_active(), "torche allumée")
+    it:use(1); it:update(10)
+    eq(it:use(1), "empty", "plus de sablier")
+    local copy = Items.new(it:snapshot())
+    eq(copy.charges.hourglass, 0, "charges reprises")
+    h.is_true(copy:torch_active(), "torche reprise allumée")
+  end },
+  { name = "pics : annoncés avant de blesser, puis blessent sur la case", fn = function()
+    local map = room_map()
+    local d = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = "spikes" } }), map)
+    local tr = d.traps[1]
+    local hl = Health.new()
+    local p = player_at(4, 3)
+    local seen = {}
+    local first_on_before_warn = false
+    for _ = 1, 60 * 8 do
+      d:update(1 / 60, p, hl)
+      if tr.state == "on" and not seen.warn then first_on_before_warn = true end
+      seen[tr.state] = true
+      hl.invulnerable = 0
+    end
+    h.is_true(seen.warn and seen.on and seen.off, "trois états")
+    h.is_true(not first_on_before_warn, "toujours annoncé avant d'être dangereux")
+    h.is_true(hl.hearts < cfg.health.hearts, "blessure sur la case")
+    -- À côté : jamais blessé
+    local d2 = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = "spikes" } }), map)
+    local h2 = Health.new()
+    run(d2, player_at(6, 3), h2, 8)
+    eq(h2.hearts, cfg.health.hearts, "pas de dégâts à côté")
+  end },
+  { name = "fléchettes : tirées en ligne droite, arrêtées par les murs", fn = function()
+    local map = room_map()
+    local d = Dangers.new(temple_with({ { tx = 2, ty = 3, kind = "darts" } }), map)
+    local tr = d.traps[1]
+    local hl = Health.new()
+    -- joueur dans l'axe de tir, à 3 cases
+    local p = player_at(2 + tr.dir[1] * 3, 3 + tr.dir[2] * 3)
+    if map:is_solid(math.floor(p.x / TS), math.floor(p.y / TS)) then p = player_at(2, 3) end
+    local fired = false
+    for _ = 1, 60 * 6 do
+      d:update(1 / 60, p, hl)
+      for _, e in ipairs(d:take_events()) do if e.type == "dart_fired" then fired = true end end
+      for _, pr in ipairs(d.projectiles) do
+        h.is_true(not map:is_solid(math.floor(pr.x / TS), math.floor(pr.y / TS)), "fléchette jamais dans un mur")
+      end
+    end
+    h.is_true(fired, "au moins un tir")
+  end },
+  { name = "sol fragile : se fissure, s'effondre, le chat remonte, puis se referme", fn = function()
+    local map = room_map()
+    local d = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = "fragile_floor" } }), map)
+    local hl = Health.new()
+    local p = player_at(3, 3)
+    d:update(1 / 60, p, hl) -- dernière case sûre
+    p.x = 4 * TS + 8
+    local fell
+    for _ = 1, 60 * 2 do
+      d:update(1 / 60, p, hl)
+      for _, e in ipairs(d:take_events()) do if e.type == "fell" then fell = e end end
+      if fell then break end
+    end
+    h.is_true(fell ~= nil, "chute")
+    eq(map:get(4, 3), GridMap.PIT, "trou ouvert")
+    h.is_true(map:is_solid(4, 3), "trou infranchissable")
+    eq(fell.x, 3 * TS + 8, "remonte sur la dernière case sûre")
+    eq(hl.hearts, cfg.health.hearts - 1, "un cœur perdu")
+    p.x = fell.x
+    run(d, p, hl, cfg.traps.fragile_floor.open + 0.5)
+    eq(map:get(4, 3), GridMap.FLOOR, "le sol se referme")
+  end },
+  { name = "créatures : restent dans leur salle ; le serpent s'éveille, annonce et charge", fn = function()
+    local map = room_map()
+    local d = Dangers.new(temple_with({}, {
+      { tx = 2, ty = 2, kind = "spider" }, { tx = 6, ty = 4, kind = "scorpion" }, { tx = 2, ty = 5, kind = "snake" },
+    }), map)
+    local hl = Health.new()
+    local p = player_at(7, 1) -- loin du serpent
+    for _ = 1, 60 * 10 do
+      d:update(1 / 60, p, hl)
+      for _, cr in ipairs(d.creatures) do
+        h.is_true(cr.x >= TS and cr.x <= 8 * TS and cr.y >= TS and cr.y <= 6 * TS, cr.kind .. " dans la salle")
+      end
+      hl.invulnerable = 0
+    end
+    local snake = d.creatures[3]
+    eq(snake.state, "sleep", "le serpent dort loin du chat")
+    local states = {}
+    p = player_at(4, 5)
+    for _ = 1, 60 * 3 do d:update(1 / 60, p, hl); states[snake.state] = true end
+    h.is_true(states.alert and states.charge, "éveil, annonce puis charge")
+  end },
+  { name = "sablier : les dangers avancent moins vite", fn = function()
+    local map = room_map()
+    local a = Dangers.new(temple_with({}, { { tx = 2, ty = 2, kind = "spider" } }), map)
+    local b = Dangers.new(temple_with({}, { { tx = 2, ty = 2, kind = "spider" } }), map)
+    local hl = Health.new()
+    local p = player_at(7, 5)
+    local x0 = a.creatures[1].x
+    for _ = 1, 30 do a:update(1 / 60, p, hl); b:update(1 / 60 * cfg.items.hourglass.time_scale, p, hl) end
+    h.is_true(math.abs(b.creatures[1].x - x0) < math.abs(a.creatures[1].x - x0), "araignée ralentie")
+  end },
+  { name = "9 vies : une vie perdue par mort, badge perdu, retour à 9 à zéro", fn = function()
+    local mem = Memory.new()
+    local pr = Profile.new(mem:as_backend(), "test")
+    pr:new_game(5)
+    eq(pr:lives("jungle", 9), 9, "9 vies")
+    h.is_true(pr:badge_intact("jungle"), "badge intact")
+    eq(pr:lose_life("jungle", 9), 8, "8 vies")
+    h.is_true(not pr:badge_intact("jungle"), "badge perdu")
+    for _ = 1, 7 do pr:lose_life("jungle", 9) end
+    eq(pr:lives("jungle", 9), 1, "1 vie")
+    eq(pr:lose_life("jungle", 9), 0, "plus de vies")
+    eq(pr:lives("jungle", 9), 9, "les vies reviennent à 9")
+    pr:save()
+    local p2 = Profile.new(mem:as_backend(), "test"); p2:load()
+    eq(p2:lives("jungle", 9), 9, "vies sauvegardées")
+    h.is_true(not p2:badge_intact("jungle"), "badge perdu sauvegardé")
+  end },
+}

@@ -49,7 +49,58 @@ local function key_icon(x, y, s)
   lg.rectangle("fill", x + s * 0.82, y + s * 0.5, s * 0.12, s * 0.25)
 end
 
--- info : { gold = n, keys = n, secrets = "a/b" ou nil, prompt = libellé ou nil, controls = TouchControls }
+local function heart(x, y, s, full, poisoned)
+  local lg = love.graphics
+  local r = s * 0.27
+  local function shape(mode)
+    lg.circle(mode, x + s * 0.3, y + s * 0.35, r)
+    lg.circle(mode, x + s * 0.7, y + s * 0.35, r)
+    lg.polygon(mode, x + s * 0.06, y + s * 0.45, x + s * 0.94, y + s * 0.45, x + s * 0.5, y + s * 0.92)
+  end
+  if full then
+    if poisoned then lg.setColor(0.45, 0.85, 0.30, 1) else lg.setColor(0.92, 0.18, 0.20, 1) end
+  else
+    lg.setColor(0.15, 0.10, 0.10, 0.8)
+  end
+  shape("fill")
+end
+
+local function cat_head(x, y, s)
+  local lg = love.graphics
+  lg.setColor(0.95, 0.62, 0.20, 1)
+  lg.circle("fill", x + s * 0.5, y + s * 0.58, s * 0.36)
+  lg.polygon("fill", x + s * 0.16, y + s * 0.5, x + s * 0.22, y + s * 0.08, x + s * 0.45, y + s * 0.3)
+  lg.polygon("fill", x + s * 0.84, y + s * 0.5, x + s * 0.78, y + s * 0.08, x + s * 0.55, y + s * 0.3)
+  lg.setColor(0.1, 0.07, 0.05, 1)
+  lg.rectangle("fill", x + s * 0.34, y + s * 0.5, s * 0.08, s * 0.12)
+  lg.rectangle("fill", x + s * 0.58, y + s * 0.5, s * 0.08, s * 0.12)
+end
+
+-- Écran « une vie perdue » (D28)
+function Hud:draw_death(dying, duration)
+  local lg = love.graphics
+  local safe = display.safe
+  local font = text.get("title")
+  local small = text.get("normal")
+  local a = math.min(1, (duration - dying.timer) / 0.4)
+  lg.push("all")
+  lg.origin()
+  lg.setColor(0, 0, 0, 0.6 * a)
+  lg.rectangle("fill", 0, 0, lg.getDimensions())
+  local title = dying.lives_left > 0 and "Une vie perdue…" or "Plus de vies !"
+  local line = dying.lives_left > 0 and string.format("Il reste %d vie%s : retour à l'entrée du temple.",
+    dying.lives_left, dying.lives_left > 1 and "s" or "")
+    or "Retour à la carte : le temple est à refaire. Les 9 vies reviennent."
+  lg.setFont(font)
+  lg.setColor(1, 0.85, 0.5, a)
+  lg.printf(title, safe.x, safe.y + safe.h * 0.36, safe.w, "center")
+  lg.setFont(small)
+  lg.setColor(1, 1, 1, a)
+  lg.printf(line, safe.x, safe.y + safe.h * 0.36 + font:getHeight() + display.mm(3), safe.w, "center")
+  lg.pop()
+end
+
+-- info : { gold, keys, hearts, max_hearts, poisoned, lives, items, prompt, controls }
 function Hud:draw(info)
   local lg = love.graphics
   local safe, mm = display.safe, display.mm
@@ -59,16 +110,31 @@ function Hud:draw(info)
   lg.setFont(font)
   local fh = font:getHeight()
 
-  -- Or et clés : en haut, au centre
+  -- Cœurs, vies, or et clés : en haut, au centre
   local parts = string.format("%d", info.gold or 0)
   local icon_w = math.floor(fh * 0.9)
+  local hearts_w = info.max_hearts and (info.max_hearts * fh * 1.05 + mm(2)) or 0
+  local lives_text = info.lives and string.format("×%d", info.lives) or ""
+  local lives_w = info.lives and (fh + font:getWidth(lives_text) + mm(3)) or 0
   local w = icon_w + font:getWidth(parts)
   local key_w = (info.keys or 0) > 0 and (fh * 1.2 * info.keys + mm(2)) or 0
-  local total = w + key_w
-  local x = math.floor(safe.x + (safe.w - total) / 2)
+  local total = hearts_w + lives_w + w + key_w
+  local x0 = math.floor(safe.x + (safe.w - total) / 2)
+  local x = x0 + hearts_w + lives_w
   local y = math.floor(safe.y + mm(2))
   lg.setColor(0, 0, 0, 0.45)
-  lg.rectangle("fill", x - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))
+  lg.rectangle("fill", x0 - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))
+  if info.max_hearts then
+    for k = 1, info.max_hearts do
+      heart(x0 + (k - 1) * fh * 1.05, y, fh, k <= info.hearts, info.poisoned)
+    end
+  end
+  if info.lives then
+    local lx = x0 + hearts_w
+    cat_head(lx, y, fh)
+    lg.setColor(1, 1, 1, 1)
+    shadowed(lives_text, lx + fh + mm(0.5), y)
+  end
   lg.setColor(1.0, 0.85, 0.35, 1)
   lg.circle("fill", x + fh * 0.35, y + fh * 0.5, fh * 0.3)
   lg.setColor(0.6, 0.4, 0.1, 1)
@@ -77,6 +143,28 @@ function Hud:draw(info)
   shadowed(parts, x + icon_w, y)
   for k = 1, info.keys or 0 do
     key_icon(x + w + mm(2) + (k - 1) * fh * 1.2, y, fh)
+  end
+
+  -- Accessoires au clavier (sur mobile, les charges sont sur les boutons)
+  local controls = info.controls
+  if info.items and not (controls and controls.visible) then
+    local small = text.get("small")
+    lg.setFont(small)
+    local names = { "Sablier", "Torche", "Antidote" }
+    local sx, sy = math.floor(safe.x + mm(2)), math.floor(safe.y + safe.h - small:getHeight() - mm(2))
+    local it = info.items
+    for i, name in ipairs({ "hourglass", "torch", "antidote" }) do
+      local remaining = (name == "hourglass" and it.hourglass) or (name == "torch" and it.torch) or 0
+      local label = string.format("%d %s ×%d%s", i, names[i], it.charges[name],
+        remaining > 0 and string.format(" (%d s)", math.ceil(remaining)) or "")
+      local lw = small:getWidth(label)
+      lg.setColor(0, 0, 0, 0.45)
+      lg.rectangle("fill", sx - mm(0.8), sy - mm(0.4), lw + mm(1.6), small:getHeight() + mm(0.8), mm(0.8))
+      if it.charges[name] > 0 or remaining > 0 then lg.setColor(1, 0.95, 0.8, 1) else lg.setColor(0.6, 0.6, 0.6, 1) end
+      shadowed(label, sx, sy)
+      sx = sx + lw + mm(3)
+    end
+    lg.setFont(font)
   end
 
   -- Messages : sous l'or, au centre
@@ -94,7 +182,6 @@ function Hud:draw(info)
 
   -- Libellé du bouton contextuel : au-dessus du bouton tactile, ou en bas au centre au clavier
   if info.prompt then
-    local controls = info.controls
     local b = controls and controls.visible and controls.interact
     local label = b and info.prompt or ("E : " .. info.prompt)
     local lw = font:getWidth(label)

@@ -13,6 +13,7 @@ local suites = {
   "tests.test_store",
   "tests.test_profile",
   "tests.test_temple_state",
+  "tests.test_dangers",
 }
 
 local passed, failed = 0, 0

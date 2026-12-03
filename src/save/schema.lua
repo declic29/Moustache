@@ -43,6 +43,16 @@ function schema.suspend(d)
   if type(p) ~= "table" or type(p.x) ~= "number" or type(p.y) ~= "number" or not is_int(p.facing) then
     return false, "joueur"
   end
+  local run = d.run -- cœurs, poison et accessoires (Mission 07), facultatif
+  if run ~= nil then
+    if type(run) ~= "table" then return false, "run" end
+    local h = run.health
+    if h ~= nil and (type(h) ~= "table" or not is_int(h.hearts) or h.hearts < 1 or type(h.poison) ~= "number") then
+      return false, "santé"
+    end
+    local it = run.items
+    if it ~= nil and (type(it) ~= "table" or type(it.charges) ~= "table") then return false, "accessoires" end
+  end
   local v = d.visit -- état de visite (Mission 06), facultatif
   if v ~= nil then
     if type(v) ~= "table" then return false, "visite" end

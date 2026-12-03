@@ -169,7 +169,8 @@ local function draw_button(button, kind, alpha)
   draw_icon(kind, x, y, r)
 end
 
-function TouchControls:draw()
+-- items (facultatif) : accessoires (src/game/items.lua) pour afficher les charges sur les boutons
+function TouchControls:draw(items)
   if not self.visible then return end
   local lg = love.graphics
   local alpha = cfg.buttons.opacity
@@ -191,8 +192,23 @@ function TouchControls:draw()
   lg.circle("fill", kx, ky, s.radius * 0.42)
 
   draw_button(self.interact, "interact", alpha)
+  local names = { "hourglass", "torch", "antidote" }
   for i, b in ipairs(self.items) do
-    draw_button(b, "item_" .. i, alpha)
+    local n = items and items.charges[names[i]]
+    draw_button(b, "item_" .. i, (n == 0) and alpha * 0.45 or alpha)
+    if n then
+      -- pastille du nombre de charges, en haut à droite du bouton
+      local font = lg.getFont()
+      local label = tostring(n)
+      local pr = math.max(font:getHeight() * 0.55, b.radius * 0.38)
+      local px, py = b.x + b.radius * 0.72, b.y - b.radius * 0.72
+      lg.setColor(0.10, 0.08, 0.06, 0.85)
+      lg.circle("fill", px, py, pr)
+      lg.setColor(0.95, 0.80, 0.45, 1)
+      lg.circle("line", px, py, pr)
+      lg.setColor(1, 1, 1, 1)
+      lg.print(label, math.floor(px - font:getWidth(label) / 2), math.floor(py - font:getHeight() / 2))
+    end
   end
   draw_button(self.pause, "pause", alpha * 0.8)
   lg.pop()

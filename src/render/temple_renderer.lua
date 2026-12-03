@@ -6,6 +6,7 @@ local assets = require("src.render.assets")
 local Tilemap = require("src.render.tilemap")
 local Lighting = require("src.render.lighting")
 local game_cfg = require("data.game")
+local dcfg = require("data.dangers")
 local bit = require("bit")
 
 local TempleRenderer = {}
@@ -219,8 +220,29 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
-    for _, e in ipairs(t.creatures) do
-      if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then self:push(e.ty * ts + 13, "creature", e.tx, e.ty, e.kind) end
+    local dz = self.dangers -- pièges et créatures vivants (Mission 07), sinon marqueurs fixes
+    if dz then
+      for _, cr in ipairs(dz.creatures) do
+        if visible(math.floor(cr.x / ts), math.floor(cr.y / ts), ts, cam_x, cam_y, vw, vh) then
+          self:push(cr.y + cr.hh, "creature_live", cr)
+        end
+      end
+      for _, tr in ipairs(dz.traps) do
+        if visible(tr.tx, tr.ty, ts, cam_x, cam_y, vw, vh) then
+          if tr.kind == "spikes" and self.mech_image then
+            local spec = self.set.def.mechanisms
+            local f = tr.state == "on" and spec.spikes_up or tr.state == "warn" and spec.spikes_half or spec.spikes_down
+            self:push(tr.ty * ts + 15, "spikes", tr.tx, tr.ty, f)
+          elseif tr.kind == "flames" and tr.state == "on" then
+            self:push(tr.ty * ts + 15, "flame", tr.tx, tr.ty)
+          end
+        end
+      end
+      for _, d in ipairs(dz.projectiles) do self:push(d.y, "dart", d) end
+    else
+      for _, e in ipairs(t.creatures) do
+        if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then self:push(e.ty * ts + 13, "creature", e.tx, e.ty, e.kind) end
+      end
     end
     if self.mech_image then
       -- Herses de pics (verrous à dalle) et pics des pièges qui se referment : triés en profondeur
@@ -300,8 +322,13 @@ function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
 end
 
 function TempleRenderer:draw_hero(px, py, player, cam_x, cam_y)
+  local h = self.health
+  if h and h.invulnerable > 0 and math.floor(self.time * 14) % 2 == 0 then return end -- clignote
+  if h and h:poisoned() then love.graphics.setColor(0.7, 1.0, 0.6, 1) end
   if self.character then
-    return self:draw_character(px, py, player, cam_x, cam_y)
+    self:draw_character(px, py, player, cam_x, cam_y)
+    love.graphics.setColor(1, 1, 1, 1)
+    return
   end
   local def, set = self.set.def, self.set
   local h = def.hero
@@ -340,6 +367,22 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.lever_down, e.a, e.b)
   elseif kind == "spikes" then
     self:draw_mech(e.c, e.a, e.b, cam_x, cam_y)
+  elseif kind == "creature_live" then
+    self:draw_creature(e.a, cam_x, cam_y)
+  elseif kind == "flame" then
+    local f = math.floor(self.time * 12) % 2 + 1
+    lg.draw(set.objects, set.quad("objects", def.flame[f][1], def.flame[f][2]), e.a * ts - cam_x, e.b * ts - cam_y - 4)
+    lg.draw(set.objects, set.quad("objects", def.flame[3 - f][1], def.flame[3 - f][2]), e.a * ts - cam_x, e.b * ts - cam_y - 12)
+  elseif kind == "dart" then
+    local d = e.a
+    local x, y = math.floor(d.x - cam_x), math.floor(d.y - cam_y - 4)
+    local dx = d.vx ~= 0 and (d.vx > 0 and 1 or -1) or 0
+    local dy = d.vy ~= 0 and (d.vy > 0 and 1 or -1) or 0
+    lg.setColor(0.35, 0.22, 0.12, 1)
+    lg.line(x - dx * 4, y - dy * 4, x + dx * 2, y + dy * 2)
+    lg.setColor(0.85, 0.85, 0.80, 1)
+    lg.points(x + dx * 2 + 0.5, y + dy * 2 + 0.5)
+    lg.setColor(1, 1, 1, 1)
   elseif kind == "key" then
     local bob = math.floor(self.time * 3) % 2
     lg.draw(set.objects, set.quad("objects", def.key[1], def.key[2]), e.a * ts - cam_x, e.b * ts - cam_y - bob)
@@ -354,10 +397,37 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   end
 end
 
+-- Créature vivante (position en pixels, regard gauche/droite, état du serpent)
+function TempleRenderer:draw_creature(cr, cam_x, cam_y)
+  local def, set = self.set.def, self.set
+  local lg = love.graphics
+  local frames = def[cr.kind] or def.spider
+  local moving = not (cr.kind == "snake" and (cr.state == "sleep" or cr.state == "rest"))
+  local f = moving and (math.floor(self.time * (cr.state == "charge" and 10 or 5) + cr.index) % 2 + 1) or 1
+  local x = math.floor(cr.x - cam_x + 0.5)
+  local y = math.floor(cr.y + cr.hh - cam_y + 0.5)
+  local flip = cr.facing < 0
+  lg.draw(set.objects, set.quad("objects", frames[f][1], frames[f][2]), x, y, 0, flip and -1 or 1, 1, 8, 14)
+  if cr.kind == "snake" then
+    local font = lg.getFont()
+    if cr.state == "alert" then -- annonce de la charge
+      lg.setColor(1, 0.9, 0.2, 1)
+      lg.rectangle("fill", x - 1, y - 24, 2, 6)
+      lg.rectangle("fill", x - 1, y - 16, 2, 2)
+    elseif cr.state == "sleep" then
+      local bob = math.floor(self.time * 1.5) % 2
+      lg.setColor(0.85, 0.9, 1, 0.8)
+      lg.line(x + 3, y - 18 - bob, x + 6, y - 18 - bob, x + 3, y - 15 - bob, x + 6, y - 15 - bob)
+    end
+    lg.setColor(1, 1, 1, 1)
+  end
+end
+
 -- Pièges : au niveau du sol, dessinés avant tout le reste
 function TempleRenderer:draw_traps(cam_x, cam_y, vw, vh)
   local t = self.temple
   if not t then return end
+  if self.dangers then return self:draw_live_traps(cam_x, cam_y, vw, vh) end
   local def, set, ts = self.set.def, self.set, self.set.def.tile_size
   local CELLS = { spikes = def.spikes_in, darts = def.dart_hole, fragile_floor = def.fragile_floor,
                   flames = def.flame_vent }
@@ -369,11 +439,82 @@ function TempleRenderer:draw_traps(cam_x, cam_y, vw, vh)
   end
 end
 
+-- Pièges vivants : sol fragile (fissures, trou), fléchettes (annonce), bouches à flammes (fumée)
+function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
+  local def, set, ts = self.set.def, self.set, self.set.def.tile_size
+  local lg = love.graphics
+  for _, tr in ipairs(self.dangers.traps) do
+    if visible(tr.tx, tr.ty, ts, cam_x, cam_y, vw, vh) then
+      local x, y = tr.tx * ts - cam_x, tr.ty * ts - cam_y
+      if tr.kind == "fragile_floor" then
+        if tr.state == "open" then
+          lg.setColor(0.05, 0.03, 0.02, 1)
+          lg.rectangle("fill", x + 1, y + 1, ts - 2, ts - 2)
+          lg.setColor(0.35, 0.22, 0.12, 1)
+          lg.rectangle("line", x + 1.5, y + 1.5, ts - 3, ts - 3)
+          lg.setColor(1, 1, 1, 1)
+        else
+          local jitter = tr.state == "crack" and (math.floor(self.time * 30) % 2) or 0
+          lg.draw(set.objects, set.quad("objects", def.fragile_floor[1], def.fragile_floor[2]), x + jitter, y)
+          if tr.state == "crack" then
+            lg.setColor(0.1, 0.06, 0.03, 1)
+            lg.line(x + 3, y + 4, x + 8, y + 8, x + 13, y + 5)
+            lg.line(x + 8, y + 8, x + 6, y + 13)
+            lg.setColor(1, 1, 1, 1)
+          end
+        end
+      elseif tr.kind == "darts" then
+        lg.draw(set.objects, set.quad("objects", def.dart_hole[1], def.dart_hole[2]), x, y)
+        if tr.state == "warn" and math.floor(self.time * 12) % 2 == 0 then
+          lg.setColor(1, 0.25, 0.1, 0.8)
+          lg.rectangle("fill", x + 6 + tr.dir[1] * 4, y + 6 + tr.dir[2] * 4, 4, 4)
+          lg.setColor(1, 1, 1, 1)
+        end
+      elseif tr.kind == "flames" then
+        lg.draw(set.objects, set.quad("objects", def.flame_vent[1], def.flame_vent[2]), x, y)
+        if tr.state == "warn" then
+          local k = math.floor(self.time * 8) % 3
+          lg.setColor(0.6, 0.6, 0.6, 0.7)
+          lg.circle("fill", x + 6 + k, y + 6 - k * 2, 2)
+          lg.circle("fill", x + 10 - k, y + 4 - k * 2, 1.5)
+          lg.setColor(1, 1, 1, 1)
+        end
+      end
+    end
+  end
+end
+
+-- Torche : petites étincelles sur les murs secrets proches (révélation)
+function TempleRenderer:draw_torch_reveal(px, py, cam_x, cam_y)
+  local items, st, t = self.items, self.state, self.temple
+  if not (items and items:torch_active() and st and t) then return end
+  local ts = self.set.def.tile_size
+  local r = dcfg.items.torch.reveal_tiles * ts
+  local lg = love.graphics
+  lg.push("all")
+  for i, s in ipairs(t.secrets) do
+    if not st.secrets_found[i] then
+      local sx, sy = s.wall[1] * ts + ts / 2, s.wall[2] * ts + ts / 2
+      local dx, dy = sx - px, sy - py
+      if dx * dx + dy * dy <= r * r then
+        local k = (math.floor(self.time * 6) + i) % 4
+        local x, y = math.floor(sx - cam_x), math.floor(sy - cam_y)
+        lg.setColor(1, 0.95, 0.6, 0.9)
+        local o = ({ { -4, -3 }, { 3, -5 }, { 4, 2 }, { -3, 4 } })[k + 1]
+        lg.rectangle("fill", x + o[1] - 1, y + o[2], 3, 1)
+        lg.rectangle("fill", x + o[1], y + o[2] - 1, 1, 3)
+      end
+    end
+  end
+  lg.pop()
+end
+
 function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
   local L, ts = self.lighting, self.set.def.tile_size
   L:begin_frame()
   local lh = self.character and self.character.def.light_height or 10
-  L:add(px - cam_x, py - lh - cam_y, 60, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
+  local radius = (self.items and self.items:torch_active()) and dcfg.items.torch.light or 60
+  L:add(px - cam_x, py - lh - cam_y, radius, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
   local flicker = (math.floor(self.time * 10) % 3) * 2
   for _, t in ipairs(self.tilemap.torches) do
     if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
@@ -410,6 +551,7 @@ function TempleRenderer:draw(px, py, player, camera)
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)
   self.lighting:apply()
   self:draw_target_marker(cam_x, cam_y)
+  self:draw_torch_reveal(px, py, cam_x, cam_y)
 end
 
 -- Assistance de proximité : petite flèche qui sautille au-dessus de l'élément ciblé

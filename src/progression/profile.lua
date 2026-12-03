@@ -55,7 +55,8 @@ function Profile:new_game(world_seed)
     format = migrations.CURRENT,
     world = world_map.new_world(world_seed),
     temples = {},
-    progression = { gold_total = 0, relics = {}, stats = { runs = 0, escapes = 0, deaths = 0 } },
+    progression = { gold_total = 0, relics = {}, stats = { runs = 0, escapes = 0, deaths = 0 },
+                    lives = {}, badges_lost = {} },
     meta = { created = self.backend.time(), play_time = 0 },
   }
   self.temple_cache = {}
@@ -104,6 +105,38 @@ end
 
 function Profile:store_explored(entry, mask, size)
   entry.explored = temple_codec.encode_mask(mask, size, self.backend)
+end
+
+-- Les 9 vies (décision D28) ------------------------------------------------------
+-- Vies par monde (biome). Les parties créées avant la Mission 07 démarrent à 9 vies.
+
+function Profile:lives(world, max)
+  local prog = self.data.progression
+  prog.lives = prog.lives or {}
+  if prog.lives[world] == nil then prog.lives[world] = max end
+  return prog.lives[world]
+end
+
+-- Une vie perdue. Retourne le nombre de vies restantes ; à 0, les vies remontent au maximum,
+-- le badge « 9 vies » du monde est perdu, et la fonction retourne 0.
+function Profile:lose_life(world, max)
+  local prog = self.data.progression
+  local left = self:lives(world, max) - 1
+  prog.badges_lost = prog.badges_lost or {}
+  prog.badges_lost[world] = true
+  prog.stats = prog.stats or {}
+  prog.stats.deaths = (prog.stats.deaths or 0) + 1
+  if left <= 0 then
+    prog.lives[world] = max
+    return 0
+  end
+  prog.lives[world] = left
+  return left
+end
+
+function Profile:badge_intact(world)
+  local lost = self.data.progression.badges_lost
+  return not (lost and lost[world])
 end
 
 -- Reprise d'un run interrompu (SAVE_SYSTEM.md §6) ---------------------------------

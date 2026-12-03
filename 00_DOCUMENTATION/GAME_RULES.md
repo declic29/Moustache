@@ -225,8 +225,8 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 
 | ID | Question | Proposition | Bloquant pour |
 |---|---|---|---|
-| D01 | Système de santé (cœurs, valeur) | 3–5 cœurs | Mission 07 |
-| D02 | Acquisition des accessoires | Option A (charges par run) | Mission 07 |
+| D01 | Système de santé (cœurs, valeur) | **Appliqué (M07)** : 3 cœurs par temple + 9 vies par monde (D28) | Mission 07 |
+| D02 | Acquisition des accessoires | **Appliqué (M07)** : option A, charges rechargées à chaque visite (sablier 2, torche 2, antidote 2) | Mission 07 |
 | D03 | Le sablier ralentit-il le compte à rebours ? | Oui, à tester | Mission 08 |
 | D04 | Durée des temples / taille des grilles | **Décidé** : < 10 min, 40×40 → 72×72 | Mission 03 |
 | D05 | Sortie « découverte » : vue ou atteinte ? | **Décidé** : vue (à 7 cases au plus, sans mur entre le joueur et la sortie) | Mission 06 |
@@ -238,7 +238,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D11 | Catalogue de reliques fini ou procédural | Fini | Mission 09 |
 | D12 | Monde fini ou infini, voyage libre | Fini, voyage libre | Mission 09 |
 | D13 | Confirmation avant prise de l'artefact | Non, aide au 1er temple | Mission 08 |
-| D14 | Moyen minimal de repousser une créature | Aucun | Mission 07 |
+| D14 | Moyen minimal de repousser une créature | **Appliqué (M07)** : aucun (on les évite ; le sablier aide) | Mission 07 |
 | D15 | Mécanismes restant ouverts entre deux visites | **Appliqué (M06)** : portes de raccourci uniquement (aucune pour l'instant). Clés, leviers et portes reviennent à zéro à chaque nouvelle visite ; coffres, or, secrets, sorties et reliques restent acquis. Une reprise après interruption garde tout. | Mission 06 |
 | D16 | Exposer la seed au joueur | Non au lancement | — |
 | D17 | Abandon en exploration : or conservé ? | Oui | Mission 08 |
@@ -251,6 +251,9 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D25 | Oxygène dans le monde sous-marin | **Hypothèse retenue** : jauge qui baisse doucement, poches d'air et bouteilles pour la remplir | Mission 16 |
 | D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
 | D27 | Brouillard dans le temple | **Hypothèse retenue** : jamais vu = noir, déjà visité = assombri, autour du chat = net | Mission 09 |
+| D28 | Les 9 vies : santé dans un temple et conséquence à 0 vie | Proposition : 3 cœurs dans un temple ; perdre tous ses cœurs = 1 vie perdue et retour à l'entrée du temple (carte et secrets conservés) ; à 0 vie, retour sur la carte, le temple est à refaire et les vies remontent à 9, mais le badge « 9 vies » de ce monde est perdu | Mission 07 |
+| D29 | Fragments de carte | Proposition : le fragment est dans le coffre de la salle secrète (chaque temple en garantit une) ; le temple caché se débloque à 5 fragments | Mission 09 |
+| D30 | Tenues du chat | Proposition : une tenue par monde (relique du temple caché) + quelques tenues pour des paliers de reliques ; dessinées par-dessus le chat dans les 4 directions | Mission 09 (gain) et 11 (menu) |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
 
 ## 13. Interactions (Mission 06) [IMPLÉMENTÉ, valeurs dans `data/interactions.lua`]
@@ -273,3 +276,23 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 
 Les dalles de verrou et les dalles surprise valent pour une visite (D15) ; un secret ouvert par une dalle reste ouvert.
 Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne changent pas).
+
+## 14. Dangers, santé et accessoires (Mission 07) [IMPLÉMENTÉ, valeurs dans `data/dangers.lua`]
+
+| Élément | Comportement |
+|---|---|
+| Cœurs | 3 par temple. Un coup = 1 cœur, puis 1,2 s d'invulnérabilité (le chat clignote). |
+| Vies (D28) | 9 par monde. Plus de cœurs : une vie perdue, message, retour à l'entrée du temple (cases explorées, secrets, coffres, or conservés ; clés, leviers, dangers, cœurs et accessoires remis à zéro). À 0 vie : retour à la carte (pour l'instant le titre), les vies reviennent à 9, le badge « 9 vies » du monde est perdu. |
+| Poison | Serpent. Le chat devient vert ; 1 cœur perdu toutes les 6 s pendant 13 s ; l'antidote le soigne. |
+| Pics | Sortent du sol en cycle : rentrés → à moitié (annonce 0,6 s) → sortis (dangereux 0,9 s). |
+| Flammes | Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
+| Fléchettes | Le trou clignote en rouge (annonce 0,5 s), puis une fléchette part en ligne droite jusqu'au mur. |
+| Sol fragile | Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
+| Araignée | Patrouille d'un mur à l'autre de sa salle. 1 cœur. |
+| Serpent | Dort (« z ») ; s'éveille si le chat passe à 3 cases en vue, affiche « ! » (0,5 s), charge en ligne droite, puis se repose. Poison. |
+| Scorpion | Erre dans sa salle en changeant de direction. 1 cœur. |
+| Sablier (1 / Espace) | Ralentit pièges, créatures et fléchettes (×0,4) pendant 5 s ; le chat n'est pas ralenti. 2 par visite. Effet sur le compte à rebours : Mission 08. |
+| Torche (2) | Grande lumière pendant 30 s et étincelles sur les murs secrets à 5 cases. 2 par visite. |
+| Antidote (3) | Soigne le poison (aucune dose perdue sans poison). 2 par visite. |
+
+Les créatures restent dans leur salle ; pièges et créatures reprennent leur état initial à chaque visite et à chaque reprise.

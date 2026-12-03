@@ -1,4 +1,4 @@
--- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 06).
+-- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 07).
 -- Sert au terrain de test, à l'exploration d'un temple du visualiseur (non sauvegardée) et à
 -- l'exploration du temple de la partie (mode « monde » : cases explorées et position sauvegardées).
 local display = require("src.platform.display")
@@ -19,6 +19,14 @@ local Minimap = require("src.ui.minimap")
 local Hud = require("src.ui.hud")
 local debug_overlay = require("src.ui.debug_overlay")
 local icfg = require("data.interactions")
+local dcfg = require("data.dangers")
+local Health = require("src.game.health")
+local Items = require("src.game.items")
+local Dangers = require("src.game.dangers")
+
+local WORLD = "jungle" -- monde courant (plusieurs mondes en Mission 09)
+
+local ITEM_NAMES = { hourglass = "Sablier", torch = "Torche", antidote = "Antidote" }
 
 local SAVE_INTERVAL = 30   -- s : sauvegarde périodique en mode monde (SAVE_SYSTEM.md §6)
 local EXPLORE_RADIUS = 5   -- cases découvertes autour du joueur
@@ -69,6 +77,7 @@ end
 function MovementTest.new(options)
   options = options or {}
   local self = setmetatable({}, MovementTest)
+  self.options = options
   self.pausable = true
   self.uses_multitouch = true -- le geste à 3 doigts du débogage est désactivé ici
   self.on_exit, self.exit_label = options.on_exit, options.exit_label
@@ -98,6 +107,12 @@ function MovementTest.new(options)
     self.explored_count = 0
     for _ in pairs(self.explored) do self.explored_count = self.explored_count + 1 end
     self.hud = Hud.new()
+    -- Dangers, santé et accessoires (Mission 07). Reprise : cœurs, poison et charges conservés.
+    local run = options.resume and options.resume.run
+    self.health = Health.new(run and run.health)
+    self.items = Items.new(run and run.items)
+    self.dangers = Dangers.new(self.temple, self.map)
+    self.local_lives = dcfg.health.lives_per_world -- hors mode monde (visualiseur)
   end
   if self.entry then
     self.save_timer = SAVE_INTERVAL
@@ -112,6 +127,7 @@ function MovementTest.new(options)
   -- Le rendu est créé après l'état : portes ouvertes et murs révélés sont déjà sur la carte
   self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
   self.renderer.state = self.state
+  self.renderer.dangers, self.renderer.health, self.renderer.items = self.dangers, self.health, self.items
   self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
   if self.state then
     self.minimap = Minimap.new(self.map, self.temple, self.state)
@@ -145,8 +161,48 @@ function MovementTest:input_update(dt)
   self.controls:update(dt)
 end
 
+-- Vies restantes dans le monde courant
+function MovementTest:lives()
+  if self.entry then return session.profile:lives(WORLD, dcfg.health.lives_per_world) end
+  return self.local_lives
+end
+
+-- Plus de cœurs : une vie perdue (D28), message, puis retour à l'entrée ou à la carte
+function MovementTest:start_dying()
+  local left
+  if self.entry then
+    left = session.profile:lose_life(WORLD, dcfg.health.lives_per_world)
+    session.profile:store_explored(self.entry, self.explored, self.map.w) -- la carte reste acquise
+    session.profile:save()
+    session.profile:invalidate_suspend() -- la visite recommence : l'instantané ne vaut plus
+  else
+    self.local_lives = self.local_lives - 1
+    left = self.local_lives
+    if left <= 0 then self.local_lives = dcfg.health.lives_per_world end
+  end
+  self.dying = { timer = dcfg.death.duration, lives_left = left }
+  actions.reset()
+end
+
+function MovementTest:finish_dying()
+  local d = self.dying
+  if d.lives_left <= 0 and self.on_exit then
+    self.on_exit() -- retour sur la carte (pour l'instant le titre) : le temple est à refaire
+    return
+  end
+  -- Nouvelle visite depuis l'entrée : cases explorées et secrets conservés, dangers remis à zéro
+  local o = self.options
+  scenes.switch(MovementTest.new({ temple = o.temple, entry = o.entry, on_exit = o.on_exit,
+                                   exit_label = o.exit_label }))
+end
+
 function MovementTest:fixed_update(step)
   local p = self.player
+  if self.dying then
+    self.dying.timer = self.dying.timer - step
+    if self.dying.timer <= 0 then self:finish_dying() end
+    return
+  end
   p:update(step, actions.move_x(), actions.move_y(), self.map)
 
   local st = self.state
@@ -158,6 +214,18 @@ function MovementTest:fixed_update(step)
       self.last_action, self.last_action_time = "Interaction", clock.real_time
     end
     self:handle_events(st:take_events())
+
+    -- Accessoires
+    for i = 1, 3 do
+      if actions.consume("item_" .. i) then self:use_item(i) end
+    end
+    -- Dangers : temps du temple ralenti par le sablier ; le chat et son poison ne le sont pas
+    self.dangers:update(step * self.items:time_scale(), p, self.health)
+    self.health:update(step)
+    self.items:update(step)
+    self:handle_danger_events(self.dangers:take_events())
+    self:handle_danger_events(self.health:take_events())
+    if self.health:dead() then self:start_dying() end
   end
 
   for action, name in pairs(ACTION_NAMES) do -- chaque action est indépendante : ordre sans effet
@@ -169,6 +237,45 @@ function MovementTest:fixed_update(step)
   end
 
   if self.explored then self:mark_explored() end
+end
+
+function MovementTest:use_item(i)
+  local result, name = self.items:use(i, self.health)
+  local label = ITEM_NAMES[name] or "?"
+  local hud = self.hud
+  if result == "used" then
+    if name == "hourglass" then hud:message("Le temps ralentit…")
+    elseif name == "torch" then hud:message("La torche s'allume")
+    else hud:message("Poison soigné !") end
+    self.save_soon = true
+  elseif result == "empty" then hud:message("Plus de " .. label:lower())
+  elseif result == "useless" then hud:message("Tu n'es pas empoisonné")
+  elseif result == "active" then hud:message(label .. " déjà en cours") end
+  self.last_action, self.last_action_time = label, clock.real_time
+end
+
+function MovementTest:handle_danger_events(events)
+  for _, e in ipairs(events) do
+    local t = e.type
+    if t == "hurt" or t == "poison_tick" then
+      self.camera:shake(2, 0.2)
+      self.hurt_flash = 0.25
+    elseif t == "poisoned" then
+      self.hud:message("Empoisonné ! Antidote : bouton 3")
+    elseif t == "cured" then
+      -- message déjà donné par l'accessoire
+    elseif t == "fell" then
+      if e.x then
+        self.player.x, self.player.y = e.x, e.y
+        self.player.prev_x, self.player.prev_y = e.x, e.y
+        self.player.vx, self.player.vy = 0, 0
+      end
+      self.hud:message("Le sol s'effondre !")
+    elseif t == "tile_changed" then
+      self.renderer:tile_changed(e.tx, e.ty)
+      if self.minimap then self.minimap:mark_dirty() end
+    end
+  end
 end
 
 -- Événements de l'état du temple → messages, saut de joie, secousse, sauvegarde
@@ -259,7 +366,8 @@ function MovementTest:persist_now()
   local p = self.player
   profile:write_suspend({ temple_key = self.entry.key, phase = "exploration",
                           player = { x = p.x, y = p.y, facing = p.facing },
-                          visit = self.state and self.state:visit_snapshot() or nil })
+                          visit = self.state and self.state:visit_snapshot() or nil,
+                          run = self.health and { health = self.health:snapshot(), items = self.items:snapshot() } or nil })
   self.save_soon, self.gold_dirty = false, false
   self.save_timer = SAVE_INTERVAL
   if ok then
@@ -273,13 +381,14 @@ function MovementTest:update(dt)
   self.renderer:update(dt)
   self.camera:update(dt)
   if self.hud then self.hud:update(dt) end
+  if self.hurt_flash then self.hurt_flash = math.max(0, self.hurt_flash - dt) end
   if self.minimap then self.minimap:update(dt, self.explored) end
   if self.entry then
     self.save_timer = self.save_timer - dt
     -- Événement important (clé, coffre, secret, sortie…) : sauvegarde immédiate
     if self.save_timer <= 0 or self.save_soon then self:persist_now() end
   end
-  if actions.consume("pause") then
+  if actions.consume("pause") and not self.dying then
     self:open_pause()
   end
 end
@@ -365,17 +474,30 @@ function MovementTest:draw()
   display.end_world()
 
   if debug_overlay.visible or not self.hud then self:draw_panel() end
-  self.controls:draw()
+  self.controls:draw(self.items)
   if self.hud then
+    local lg = love.graphics
+    -- Sablier : léger voile bleu ; coup reçu : bref voile rouge
+    if self.items:time_scale() < 1 or (self.hurt_flash or 0) > 0 then
+      lg.push("all")
+      lg.origin()
+      if self.items:time_scale() < 1 then lg.setColor(0.35, 0.5, 1.0, 0.13) else lg.setColor(1, 0.1, 0.05, self.hurt_flash) end
+      lg.rectangle("fill", 0, 0, lg.getDimensions())
+      lg.pop()
+    end
     local st = self.state
     local target = st.target
     self.hud:draw({
       gold = st.progression.gold_total,
       keys = st:key_count(),
-      prompt = target and target.label or nil,
+      hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
+      lives = self:lives(),
+      items = self.items,
+      prompt = (not self.dying and target) and target.label or nil,
       controls = self.controls,
     })
     self.minimap:draw(self.controls, px, py)
+    if self.dying then self.hud:draw_death(self.dying, dcfg.death.duration) end
   end
 end
 

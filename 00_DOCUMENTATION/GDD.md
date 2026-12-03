@@ -61,6 +61,12 @@ Le joueur progresse sur une carte du monde qui se dévoile au fil des sorties em
 
 La difficulté monte de temple en temple à l'intérieur d'un monde, puis d'un monde à l'autre.
 
+### Mécaniques de rejouabilité (validées le 03/12/2026)
+
+- **Fragments de carte** : chaque temple d'un monde cache un fragment dans un endroit secret (salle secrète). Les 5 fragments d'un monde réunis font apparaître sur la carte un **temple caché**, plus difficile, avec une relique unique. Soit 6 temples cachés (36 temples en tout).
+- **Les 9 vies** : le chat dispose de 9 vies par monde, au lieu d'une santé remise à zéro. Finir un monde sans en perdre une seule donne un **badge spécial** pour ce monde. Fonctionnement détaillé à fixer en Mission 07 (D28).
+- **Tenues du chat** : gagnées avec les reliques (chapeau d'explorateur, foulard pirate, couronne égyptienne…), choisies dans un menu, **purement esthétiques**, jamais achetées.
+
 ## 3. Boucle de jeu
 
 ```
