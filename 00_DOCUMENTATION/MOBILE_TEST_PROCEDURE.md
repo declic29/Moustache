@@ -118,3 +118,17 @@ Si une empreinte diffère entre les deux appareils, la génération n'est pas re
 - [ ] Taille ressentie d'un temple de difficulté 1, 3 et 5 en l'explorant (trop grand ? trop petit ?).
 - [ ] Pause → « Retour aux temples » ramène au visualiseur.
 
+## 6. Mission 04 — Rendu des temples
+
+Depuis le visualiseur : choisir la **difficulté 5** (le plus grand temple), puis **Explorer**.
+
+### 6.1 Checklist
+- [ ] Lisibilité : on distingue immédiatement sol, murs, couloirs, portes, sortie (lumineuse) et entrée (bleutée).
+- [ ] Pixels nets, aucun scintillement du décor ni du personnage en marchant (en particulier en diagonale).
+- [ ] Le personnage s'oriente dans les 8 directions et s'anime en marchant ; il passe correctement devant/derrière les objets.
+- [ ] Pause → bouton « Lumière : … » : essayer **normale**, **sombre** et **désactivée** ; noter l'ambiance préférée.
+- [ ] Bouton d'interaction (ou E) : courte secousse d'écran (test) ; noter si elle est désagréable.
+- [ ] **Performances** (overlay en haut à droite, sinon Pause → Débogage) en difficulté 5, lumière **sombre**, en marchant : noter le FPS (objectif 60) et les valeurs « update » et « draw ».
+- [ ] Le jeu ne chauffe pas anormalement après 5 minutes.
+- [ ] Impressions générales sur le style (couleurs, végétation, torches), en gardant à l'esprit que ce sont des graphismes provisoires.
+

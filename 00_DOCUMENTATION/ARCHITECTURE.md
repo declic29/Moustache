@@ -140,6 +140,8 @@ Aventurier/
 └── tools/                     Scripts de build (.love, Android, empreintes de seeds)
 ```
 
+État au 03/12/2026 (Mission 04) : `render/` : `placeholder_art.lua` (planches provisoires dessinées par le code), `assets.lua` (chargement des PNG, repli sur les planches provisoires), `tilemap.lua` (blocs SpriteBatch, autotiling, torches), `lighting.lua`, `camera.lua` (secousse), `temple_renderer.lua` (composition, tri en profondeur) ; `data/tilesets/jungle.lua` ; `assets/gfx/placeholder_jungle_*.png`.
+
 État au 03/12/2026 (Mission 03) : `core/rng.lua` ; `gen/` complet (`grid`, `layout` qui regroupe squelette + rôles + salles secrètes, `locks`, `rasterize`, `populate`, `collapse_plan`, `validator`, `generator`) ; `scenes/temple_viewer.lua` (scène de démarrage provisoire) ; `tools/gen_stats.lua` (statistiques : `luajit tools/gen_stats.lua 1000`).
 
 État au 03/12/2026 (Mission 02) : `input/` complet, `game/grid_map.lua`, `game/collision.lua`, `game/player.lua`, `render/camera.lua` (version minimale, étendue en Mission 04), `ui/touch_controls.lua`, `scenes/movement_test.lua` (terrain de test, scène de démarrage provisoire), `data/maps/test_playground.lua`, `tests/` (lanceur maison : `luajit tests/run.lua`).

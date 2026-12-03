@@ -11,6 +11,10 @@ Pixel art rétro **16 bits**, détaillé et chaleureux, **vue de dessus permanen
 
 Interdits : rendu 3D, style réaliste, pixels de tailles mélangées, filtrage lissé, grandes illustrations fixes servant de niveaux.
 
+**Décision du 03/12/2026 : vue de dessus en 3/4** (dessus + face avant des murs, à la manière des jeux d'aventure 16 bits). La vue isométrique a été envisagée puis écartée : elle masque une partie du labyrinthe derrière les murs et met les couloirs en diagonale à l'écran, ce qui nuit à la lisibilité et à la précision au pouce.
+
+**Biome de départ : jungle** (décision D18). Règle de lisibilité constatée en Mission 04 : le **dessus des murs** (végétation vert sombre) doit contraster nettement avec le **sol** (dalles sable claires) ; la face avant des murs est en pierre brune. Sans ce contraste, le labyrinthe devient illisible.
+
 ## 2. Spécifications techniques
 
 | Paramètre | Proposition | Justification |
@@ -126,6 +130,18 @@ Exemples :
 Poussière en suspension (exploration), éboulis et secousse d'écran (évasion, réglable / désactivable), éclats d'or, gouttes d'eau, feuilles. Les particules utilisent des pixels logiques (carrés de 1×1 ou 2×2 px logiques), jamais des particules lissées.
 
 ## 11. Production et placeholders
+
+### 11.1 Planches provisoires de la Mission 04 (à redessiner)
+Les graphismes actuels sont **dessinés par le code** (`src/render/placeholder_art.lua`) et exportés en PNG. Pour les remplacer, redessiner ces fichiers **en gardant la disposition** décrite dans `data/tilesets/jungle.lua` (positions en cases de 16 px) :
+
+| Fichier | Taille | Contenu |
+|---|---|---|
+| `assets/gfx/placeholder_jungle_tiles.png` | 256×64 | Rangée 0 : 8 sols (3 dalles, 2 mousse, 2 fissure, 1 terre). Rangée 1 : 16 murs indexés par le masque des voisins murs (N=1, E=2, S=4, O=8 ; face avant dessinée si le voisin sud n'est pas un mur). Rangée 2 : fissure de mur secret, 2 lianes, torche (2 images), 3 ombres portées (haut, gauche, coin), porte fermée/ouverte, sortie, entrée, éboulis. Rangée 3 : décor (herbe, racines, cailloux, fleurs). |
+| `assets/gfx/placeholder_jungle_objects.png` | 256×48 | Pièce (4 images), coffre fermé/ouvert, levier haut/bas, clé, piédestal, artefact ; piques rentrées/sorties, trou à fléchettes, dalle fragile, bouche à flammes + flamme (2 images) ; araignée, serpent, scorpion (2 images chacun). |
+| `assets/gfx/placeholder_jungle_hero.png` | 64×120 | Héros 16×24 : 4 images de marche × 5 directions (S, SE, E, NE, N) ; SO, O, NO par miroir horizontal. |
+
+Si un PNG est supprimé, le jeu régénère la planche provisoire au démarrage (avertissement dans le journal). Un fichier redessiné peut prendre un nom définitif : il suffit de mettre à jour le chemin dans `data/tilesets/jungle.lua`.
+
 
 - Pendant le développement : placeholders nommés `placeholder_*.png`, formes simples aux couleurs de la palette.
 - **Aucun asset définitif** n'est téléchargé ni intégré sans validation. Tout asset tiers doit avoir une licence compatible, documentée dans `assets/LICENSES.md`.

@@ -22,7 +22,17 @@ function Pause.new(extra)
     widgets.button({ label = "Reprendre", on_press = function() scenes.pop() end }),
   }
   for _, entry in ipairs(extra or {}) do
-    self.buttons[#self.buttons + 1] = widgets.button(entry)
+    -- label_fn : libellé recalculé après chaque appui (réglages à bascule)
+    if entry.label_fn then
+      local button
+      button = widgets.button({ label = entry.label_fn(), on_press = function()
+        entry.on_press()
+        button.label = entry.label_fn()
+      end })
+      self.buttons[#self.buttons + 1] = button
+    else
+      self.buttons[#self.buttons + 1] = widgets.button(entry)
+    end
   end
   local debug_button
   debug_button = widgets.button({ label = debug_label(), on_press = function()

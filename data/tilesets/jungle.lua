@@ -1,0 +1,38 @@
+-- data/tilesets/jungle.lua — Description des planches du biome jungle (gabarits PNG).
+-- Les positions sont en cases de 16 px : { colonne, rangée } (à partir de 0).
+-- Pour redessiner un graphisme : modifier le PNG en gardant cette disposition (ART_DIRECTION.md §11).
+return {
+  tile_size = 16,
+  images = {
+    tiles = "assets/gfx/placeholder_jungle_tiles.png",
+    objects = "assets/gfx/placeholder_jungle_objects.png",
+    hero = "assets/gfx/placeholder_jungle_hero.png",
+  },
+
+  -- Planche « tiles » (16 × 4 cases)
+  floor = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 } },
+  -- Variantes de sol : 1-3 dalles, 4-5 mousse, 6-7 fissure, 8 terre
+  wall_row = 1,               -- 16 murs, colonne = masque des voisins murs (N=1, E=2, S=4, O=8)
+  secret_crack = { 0, 2 },
+  vines = { { 1, 2 }, { 2, 2 } },
+  torch = { { 3, 2 }, { 4, 2 } },
+  shadow_top = { 5, 2 }, shadow_left = { 6, 2 }, shadow_corner = { 7, 2 },
+  door_closed = { 8, 2 }, door_open = { 9, 2 },
+  exit = { 10, 2 }, entrance = { 11, 2 },
+  rubble = { 12, 2 },
+  decor = { { 0, 3 }, { 1, 3 }, { 2, 3 }, { 3, 3 } }, -- herbe, racines, cailloux, fleurs
+
+  -- Planche « objects » (16 × 3 cases)
+  coin = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 } },
+  chest_closed = { 4, 0 }, chest_open = { 5, 0 },
+  lever_up = { 6, 0 }, lever_down = { 7, 0 },
+  key = { 8, 0 }, pedestal = { 9, 0 }, artifact = { 10, 0 },
+  spikes_in = { 0, 1 }, spikes_out = { 1, 1 },
+  dart_hole = { 2, 1 }, fragile_floor = { 3, 1 },
+  flame_vent = { 4, 1 }, flame = { { 5, 1 }, { 6, 1 } },
+  spider = { { 0, 2 }, { 1, 2 } }, snake = { { 2, 2 }, { 3, 2 } }, scorpion = { { 4, 2 }, { 5, 2 } },
+
+  -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
+  hero = { frame_w = 16, frame_h = 24, frames = 4,
+           rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },
+}
