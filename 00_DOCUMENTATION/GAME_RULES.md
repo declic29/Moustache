@@ -229,7 +229,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D02 | Acquisition des accessoires | Option A (charges par run) | Mission 07 |
 | D03 | Le sablier ralentit-il le compte à rebours ? | Oui, à tester | Mission 08 |
 | D04 | Durée des temples / taille des grilles | **Décidé** : < 10 min, 40×40 → 72×72 | Mission 03 |
-| D05 | Sortie « découverte » : vue ou atteinte ? | **Décidé** : vue | Mission 06 |
+| D05 | Sortie « découverte » : vue ou atteinte ? | **Décidé** : vue (à 7 cases au plus, sans mur entre le joueur et la sortie) | Mission 06 |
 | D06 | L'entrée compte-t-elle comme sortie en évasion ? | **Décidé** : oui, mais elle peut être bouchée par un éboulement | Mission 08 |
 | D07 | Revisite d'un temple déjà pillé | Option C | Mission 08–09 |
 | D08 | Reliques en cas d'échec | Perdues (restent dans le temple) | Mission 08 |
@@ -239,7 +239,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D12 | Monde fini ou infini, voyage libre | Fini, voyage libre | Mission 09 |
 | D13 | Confirmation avant prise de l'artefact | Non, aide au 1er temple | Mission 08 |
 | D14 | Moyen minimal de repousser une créature | Aucun | Mission 07 |
-| D15 | Mécanismes restant ouverts entre deux visites | Portes de raccourci uniquement | Mission 06 |
+| D15 | Mécanismes restant ouverts entre deux visites | **Appliqué (M06)** : portes de raccourci uniquement (aucune pour l'instant). Clés, leviers et portes reviennent à zéro à chaque nouvelle visite ; coffres, or, secrets, sorties et reliques restent acquis. Une reprise après interruption garde tout. | Mission 06 |
 | D16 | Exposer la seed au joueur | Non au lancement | — |
 | D17 | Abandon en exploration : or conservé ? | Oui | Mission 08 |
 | D18 | Nombre de biomes au lancement | 1 pour le prototype, 3 cible | Mission 04 |
@@ -249,3 +249,19 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D23 | Durée du compte à rebours d'évasion : actuellement ~30 s (minimum) pour un trajet minimal de 9 à 18 s | À calibrer par des parties réelles | Mission 08 |
 | D24 | Évasion par l'entrée : destination et rang | Retour au nœud d'origine | Mission 08–09 |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
+
+## 13. Interactions (Mission 06) [IMPLÉMENTÉ, valeurs dans `data/interactions.lua`]
+
+| Élément | Comportement |
+|---|---|
+| Or | Ramassé automatiquement au contact ; ajouté à l'or de la partie ; ne réapparaît pas. |
+| Clé ancienne | Ramassée automatiquement au contact, **saut de joie** ; la porte de son verrou s'ouvre toute seule quand le joueur la touche. |
+| Levier | Bouton d'action à proximité (« Tirer ») ; ouvre toutes les portes de son verrou ; légère secousse et message. |
+| Porte fermée | À proximité, le bouton indique « Verrouillée » (clé) ou « Mécanisme » (levier) ; un appui affiche un indice. |
+| Coffre | Bouton d'action (« Ouvrir ») ; 5 pièces d'or, ou une **relique** (saut de joie) dans le coffre de la salle secrète. |
+| Passage secret | Mur fissuré ; le bouton d'action sans cible **fouille** les 4 cases voisines et la case devant le joueur ; le mur s'ouvre. |
+| Sortie | Découverte quand elle est vue (D05) ; message et couleur verte sur la carte. |
+| Assistance de proximité | Petite flèche au-dessus de l'élément ciblé (le plus proche, de préférence devant le joueur, à 20 px au plus) ; libellé au-dessus du bouton tactile ou « E : … » au clavier. |
+| Mini-carte | En haut à droite, seules les cases explorées ; appui dessus ou touche M / Tab pour l'agrandir. |
+
+Plaques de pression : reportées à la Mission 07 (pièges), car elles demandent un changement du générateur.

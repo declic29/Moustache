@@ -103,15 +103,17 @@ function Tilemap:build_chunk(cx, cy)
           -- Par tronçons de 3 cases, la lisière laisse place à un muret de ruine
           local ruin = phash(math.floor(tx / 3), ty, 6) < 30
           if ruin then add(def.ruin_face[tx % 2 + 1], x, y) end
-          if code == GridMap.SECRET then
-            add(def.secret_crack, x, y)
-          elseif phash(tx, ty, 3) < 18 then
+          if code ~= GridMap.SECRET and phash(tx, ty, 3) < 18 then
             add(def.vines[phash(tx, ty, 4) % 2 + 1], x, y)
           end
         end
+        -- Mur secret : fissure toujours visible (indice pour la fouille), face ou dessus
+        if code == GridMap.SECRET then add(def.secret_crack, x, y) end
       else
         if code == GridMap.DOOR then
           add(def.door_closed, x, y)
+        elseif code == GridMap.DOOR_OPEN then
+          add(def.door_open, x, y)
         elseif code == GridMap.EXIT then
           add(def.exit, x, y)
         elseif code == GridMap.ENTRANCE then

@@ -5,10 +5,11 @@ GridMap.__index = GridMap
 
 GridMap.FLOOR = 0
 GridMap.WALL = 1
-GridMap.DOOR = 2      -- porte verrouillée (solide tant qu'elle n'est pas ouverte : Mission 06)
-GridMap.SECRET = 3    -- mur secret (solide tant qu'il n'est pas révélé : Mission 06)
+GridMap.DOOR = 2      -- porte verrouillée (solide ; devient DOOR_OPEN une fois ouverte)
+GridMap.SECRET = 3    -- mur secret (solide ; devient FLOOR une fois révélé)
 GridMap.EXIT = 4
 GridMap.ENTRANCE = 5
+GridMap.DOOR_OPEN = 6 -- porte ouverte (état de jeu, jamais stocké dans la structure du temple)
 
 local SOLID = { [1] = true, [2] = true, [3] = true }
 

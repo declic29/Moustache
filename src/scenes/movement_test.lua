@@ -1,4 +1,4 @@
--- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 05).
+-- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 06).
 -- Sert au terrain de test, à l'exploration d'un temple du visualiseur (non sauvegardée) et à
 -- l'exploration du temple de la partie (mode « monde » : cases explorées et position sauvegardées).
 local display = require("src.platform.display")
@@ -14,6 +14,11 @@ local TempleRenderer = require("src.render.temple_renderer")
 local TouchControls = require("src.ui.touch_controls")
 local text = require("src.ui.text")
 local session = require("src.progression.session")
+local TempleState = require("src.game.temple_state")
+local Minimap = require("src.ui.minimap")
+local Hud = require("src.ui.hud")
+local debug_overlay = require("src.ui.debug_overlay")
+local icfg = require("data.interactions")
 
 local SAVE_INTERVAL = 30   -- s : sauvegarde périodique en mode monde (SAVE_SYSTEM.md §6)
 local EXPLORE_RADIUS = 5   -- cases découvertes autour du joueur
@@ -77,15 +82,24 @@ function MovementTest.new(options)
   local ts = self.map.tile_size
   self.player = Player.new(start.tx * ts + ts / 2, start.ty * ts + ts / 2)
   self.camera = Camera.new()
-  self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
-  self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
 
   -- Mode monde : temple de la partie, sauvegarde des cases explorées et de la position
   self.entry = options.entry
-  if self.entry then
-    self.explored = session.profile:explored_mask(self.entry, self.map.w)
+  if self.temple then
+    -- État du temple (Mission 06). Hors mode monde : état local, non sauvegardé.
+    local profile = self.entry and session.profile
+    self.state = TempleState.new(self.temple, self.map, {
+      progress = self.entry and self.entry.progress or {},
+      visit = options.resume and options.resume.visit or nil,
+      progression = profile and profile.data.progression or { gold_total = 0, relics = {} },
+      temple_key = self.entry and self.entry.key or "visualiseur",
+    })
+    self.explored = self.entry and session.profile:explored_mask(self.entry, self.map.w) or {}
     self.explored_count = 0
     for _ in pairs(self.explored) do self.explored_count = self.explored_count + 1 end
+    self.hud = Hud.new()
+  end
+  if self.entry then
     self.save_timer = SAVE_INTERVAL
     self.last_save_time = nil
     if options.resume then
@@ -94,6 +108,14 @@ function MovementTest.new(options)
       self.player.prev_x, self.player.prev_y = p.x, p.y
       log.info("Reprise du temple en (%.0f, %.0f)", p.x, p.y)
     end
+  end
+  -- Le rendu est créé après l'état : portes ouvertes et murs révélés sont déjà sur la carte
+  self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
+  self.renderer.state = self.state
+  self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
+  if self.state then
+    self.minimap = Minimap.new(self.map, self.temple, self.state)
+    self:mark_explored()
   end
   self.controls = TouchControls.new()
   self.last_action = nil
@@ -124,17 +146,74 @@ function MovementTest:input_update(dt)
 end
 
 function MovementTest:fixed_update(step)
-  self.player:update(step, actions.move_x(), actions.move_y(), self.map)
+  local p = self.player
+  p:update(step, actions.move_x(), actions.move_y(), self.map)
+
+  local st = self.state
+  if st then
+    st:update(p.x, p.y, p.hw, p.hh, p.facing)
+    -- Pas d'interaction pendant le saut de joie (le joueur garde la main juste après)
+    if actions.consume("interact") and p:jump_progress() == 0 then
+      st:interact(p.x, p.y, p.facing)
+      self.last_action, self.last_action_time = "Interaction", clock.real_time
+    end
+    self:handle_events(st:take_events())
+  end
 
   for action, name in pairs(ACTION_NAMES) do -- chaque action est indépendante : ordre sans effet
     if actions.consume(action) then
-      -- Les vraies actions arrivent en Missions 06 (interaction) et 07 (accessoires)
+      -- Les accessoires arrivent en Mission 07
       self.last_action = name
       self.last_action_time = clock.real_time
     end
   end
 
-  if self.entry then self:mark_explored() end
+  if self.explored then self:mark_explored() end
+end
+
+-- Événements de l'état du temple → messages, saut de joie, secousse, sauvegarde
+function MovementTest:handle_events(events)
+  local hud, cam = self.hud, self.camera
+  for _, e in ipairs(events) do
+    local t = e.type
+    if t == "tile_changed" then
+      self.renderer:tile_changed(e.tx, e.ty)
+      self.minimap:mark_dirty()
+    elseif t == "gold" then
+      self.gold_dirty = true
+    elseif t == "key" then
+      self.player:celebrate()
+      hud:message("Clé ancienne !")
+      self.save_soon = true
+    elseif t == "door_unlocked" then
+      hud:message("La clé ancienne ouvre la porte")
+      cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
+      self.save_soon = true
+    elseif t == "lever" then
+      cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
+      hud:message(e.opened > 0 and "Un mécanisme s'ouvre au loin…" or "Clac !")
+      self.save_soon = true
+    elseif t == "chest" then
+      hud:message(string.format("Coffre : %d pièces d'or", e.value))
+      self.save_soon = true
+    elseif t == "relic" then
+      self.player:celebrate()
+      hud:message("Une relique !")
+      self.save_soon = true
+    elseif t == "secret" then
+      cam:shake(icfg.secret_shake[1], icfg.secret_shake[2])
+      hud:message(string.format("Passage secret ! (%d/%d)", e.found, e.total))
+      self.save_soon = true
+    elseif t == "exit" then
+      hud:message(string.format("Sortie découverte ! (%d/%d)", e.found, e.total))
+      self.minimap:mark_dirty()
+      self.save_soon = true
+    elseif t == "door_locked" then
+      hud:message(e.kind == "lever" and "Un levier l'ouvre quelque part" or "Il faut la clé ancienne")
+    elseif t == "nothing" then
+      hud:message("Rien de caché ici")
+    end
+  end
 end
 
 -- Cases découvertes autour du joueur (brouillard de la future mini-carte, persistant)
@@ -152,6 +231,7 @@ function MovementTest:mark_explored()
         if not self.explored[i] then
           self.explored[i] = true
           self.explored_count = self.explored_count + 1
+          if self.minimap then self.minimap:mark_dirty() end
         end
       end
     end
@@ -166,7 +246,9 @@ function MovementTest:persist_now()
   local ok, err = profile:save()
   local p = self.player
   profile:write_suspend({ temple_key = self.entry.key, phase = "exploration",
-                          player = { x = p.x, y = p.y, facing = p.facing } })
+                          player = { x = p.x, y = p.y, facing = p.facing },
+                          visit = self.state and self.state:visit_snapshot() or nil })
+  self.save_soon, self.gold_dirty = false, false
   self.save_timer = SAVE_INTERVAL
   if ok then
     self.last_save_time = love.timer.getTime()
@@ -178,9 +260,12 @@ end
 function MovementTest:update(dt)
   self.renderer:update(dt)
   self.camera:update(dt)
+  if self.hud then self.hud:update(dt) end
+  if self.minimap then self.minimap:update(dt, self.explored) end
   if self.entry then
     self.save_timer = self.save_timer - dt
-    if self.save_timer <= 0 then self:persist_now() end
+    -- Événement important (clé, coffre, secret, sortie…) : sauvegarde immédiate
+    if self.save_timer <= 0 or self.save_soon then self:persist_now() end
   end
   if actions.consume("pause") then
     self:open_pause()
@@ -190,10 +275,19 @@ end
 function MovementTest:keypressed(key)
   if key == "f4" then
     self.controls:set_visible(not self.controls.visible)
+  elseif (key == "m" or key == "tab") and self.minimap then
+    self.minimap:toggle()
   end
 end
 
-function MovementTest:pointer_pressed(id, x, y) self.controls:pointer_pressed(id, x, y) end
+function MovementTest:pointer_pressed(id, x, y)
+  -- Appui sur la mini-carte : agrandir / réduire (le doigt n'est pas transmis aux commandes)
+  if self.minimap and self.minimap:contains(x, y) then
+    self.minimap:toggle()
+    return
+  end
+  self.controls:pointer_pressed(id, x, y)
+end
 function MovementTest:pointer_moved(id, x, y) self.controls:pointer_moved(id, x, y) end
 function MovementTest:pointer_released(id, x, y) self.controls:pointer_released(id, x, y) end
 function MovementTest:pointer_cancel_all()
@@ -243,6 +337,7 @@ end
 
 function MovementTest:exit()
   self.renderer:release()
+  if self.minimap then self.minimap:release() end
 end
 
 function MovementTest:draw()
@@ -257,8 +352,19 @@ function MovementTest:draw()
   self.renderer:draw(px, py + p.hh, p, self.camera) -- position des pieds
   display.end_world()
 
-  self:draw_panel()
+  if debug_overlay.visible or not self.hud then self:draw_panel() end
   self.controls:draw()
+  if self.hud then
+    local st = self.state
+    local target = st.target
+    self.hud:draw({
+      gold = st.progression.gold_total,
+      keys = st:key_count(),
+      prompt = target and target.label or nil,
+      controls = self.controls,
+    })
+    self.minimap:draw(self.controls, px, py)
+  end
 end
 
 return MovementTest

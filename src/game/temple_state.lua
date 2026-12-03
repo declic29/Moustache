@@ -1,0 +1,335 @@
+-- src/game/temple_state.lua — État vivant d'un temple pendant une visite (Mission 06). Lua pur.
+-- Or, clés anciennes, leviers, portes, coffres, passages secrets, découverte des sorties,
+-- et choix de la cible d'interaction (assistance de proximité, bouton contextuel).
+--
+-- Deux niveaux d'état (décision D15 : seules les portes de raccourci resteraient ouvertes entre
+-- deux visites ; il n'y en a pas encore) :
+--   progress (permanent, sauvegardé dans la partie) : or ramassé, coffres ouverts, secrets trouvés,
+--            sorties découvertes, reliques prises.
+--   visit    (une visite, sauvegardé dans l'instantané de reprise) : clés tenues, leviers tirés,
+--            portes ouvertes. Remis à zéro quand on entre à nouveau dans le temple.
+-- Toutes les listes sauvegardées sont des tableaux d'indices (codec sûr, ordre stable).
+--
+-- Le module ne dessine rien et ne touche pas à LÖVE : il modifie la carte (portes, murs secrets)
+-- et produit des événements que la scène traduit en messages, sauts de joie, secousses, sauvegardes.
+local GridMap = require("src.game.grid_map")
+local default_cfg = require("data.interactions")
+
+local TempleState = {}
+TempleState.__index = TempleState
+
+-- Directions du joueur (1=E … 8=NE) → décalage d'une case
+local FACING_DELTA = {
+  { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 },
+}
+
+local function list_to_set(list)
+  local set = {}
+  for _, v in ipairs(list) do set[v] = true end
+  return set
+end
+
+-- Ajoute v à la liste et à l'ensemble s'il n'y est pas déjà. Retourne vrai si ajouté.
+local function mark(list, set, v)
+  if set[v] then return false end
+  set[v] = true
+  list[#list + 1] = v
+  return true
+end
+
+-- options :
+--   progress    : table permanente du temple (entry.progress), complétée et modifiée sur place
+--   visit       : état de visite repris d'un instantané (facultatif)
+--   progression : table de progression de la partie (gold_total, relics), modifiée sur place
+--   temple_key  : identifiant du temple (reliques)
+--   cfg         : réglages (tests)
+function TempleState.new(temple, map, options)
+  options = options or {}
+  local self = setmetatable({}, TempleState)
+  self.temple, self.map = temple, map
+  self.cfg = options.cfg or default_cfg
+  self.temple_key = options.temple_key or "?"
+  self.progression = options.progression or { gold_total = 0, relics = {} }
+  self.progression.relics = self.progression.relics or {}
+
+  local p = options.progress or {}
+  p.gold_taken = p.gold_taken or {}
+  p.chests_opened = p.chests_opened or {}
+  p.secrets_found = p.secrets_found or {}
+  p.exits_discovered = p.exits_discovered or {}
+  p.relics_taken = p.relics_taken or {}
+  self.progress = p
+
+  local v = options.visit or {}
+  self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {} }
+
+  self.gold_taken = list_to_set(p.gold_taken)
+  self.chests_opened = list_to_set(p.chests_opened)
+  self.secrets_found = list_to_set(p.secrets_found)
+  self.exits_discovered = list_to_set(p.exits_discovered)
+  self.relics_taken = list_to_set(p.relics_taken)
+  self.keys = list_to_set(self.visit.keys)
+  self.levers = list_to_set(self.visit.levers)
+  self.doors_open = list_to_set(self.visit.doors)
+
+  -- Index par case (une case porte au plus un élément de chaque sorte)
+  local w = map.w
+  local function idx(tx, ty) return ty * w + tx + 1 end
+  self.gold_at, self.chest_at, self.lock_at, self.door_at, self.secret_at = {}, {}, {}, {}, {}
+  for i, g in ipairs(temple.gold) do self.gold_at[idx(g.tx, g.ty)] = i end
+  for i, c in ipairs(temple.chests) do self.chest_at[idx(c.tx, c.ty)] = i end
+  for i, l in ipairs(temple.locks) do self.lock_at[idx(l.tx, l.ty)] = i end
+  for i, d in ipairs(temple.doors) do self.door_at[idx(d.tx, d.ty)] = i end
+  for i, s in ipairs(temple.secrets) do self.secret_at[idx(s.wall[1], s.wall[2])] = i end
+  self.lock_by_id = {}
+  for i, l in ipairs(temple.locks) do self.lock_by_id[l.id] = i end
+
+  self.events = {}
+  self.target = nil
+  self.last_tx, self.last_ty = nil, nil
+  self:apply_to_map()
+  return self
+end
+
+-- Reporte l'état sur la carte (au chargement) : portes ouvertes, murs secrets révélés
+function TempleState:apply_to_map()
+  for i, d in ipairs(self.temple.doors) do
+    if self.doors_open[i] then self.map:set(d.tx, d.ty, GridMap.DOOR_OPEN) end
+  end
+  for i, s in ipairs(self.temple.secrets) do
+    if self.secrets_found[i] then self.map:set(s.wall[1], s.wall[2], GridMap.FLOOR) end
+  end
+end
+
+function TempleState:emit(kind, data)
+  data = data or {}
+  data.type = kind
+  self.events[#self.events + 1] = data
+end
+
+-- Retourne les événements produits depuis le dernier appel, et vide la file
+function TempleState:take_events()
+  local ev = self.events
+  self.events = {}
+  return ev
+end
+
+-- Instantané de l'état de visite (pour la reprise)
+function TempleState:visit_snapshot()
+  local function copy(t) local c = {} for i, v in ipairs(t) do c[i] = v end return c end
+  return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors) }
+end
+
+function TempleState:key_count()
+  return #self.visit.keys
+end
+
+function TempleState:lock_of_door(door_index)
+  local d = self.temple.doors[door_index]
+  local li = self.lock_by_id[d.lock]
+  return li and self.temple.locks[li] or nil
+end
+
+-- Actions élémentaires ---------------------------------------------------------
+
+function TempleState:open_door(i)
+  if not mark(self.visit.doors, self.doors_open, i) then return false end
+  local d = self.temple.doors[i]
+  self.map:set(d.tx, d.ty, GridMap.DOOR_OPEN)
+  self:emit("tile_changed", { tx = d.tx, ty = d.ty })
+  return true
+end
+
+function TempleState:take_gold(i)
+  if not mark(self.progress.gold_taken, self.gold_taken, i) then return end
+  local value = self.temple.gold[i].value or 1
+  self.progression.gold_total = (self.progression.gold_total or 0) + value
+  self:emit("gold", { value = value })
+end
+
+function TempleState:take_key(lock_index)
+  local l = self.temple.locks[lock_index]
+  if not mark(self.visit.keys, self.keys, l.id) then return end
+  self:emit("key", { lock = l.id })
+end
+
+function TempleState:pull_lever(lock_index)
+  local l = self.temple.locks[lock_index]
+  if not mark(self.visit.levers, self.levers, l.id) then return end
+  local opened = 0
+  for i, d in ipairs(self.temple.doors) do
+    if d.lock == l.id and self:open_door(i) then opened = opened + 1 end
+  end
+  self:emit("lever", { lock = l.id, opened = opened })
+end
+
+function TempleState:open_chest(i)
+  if not mark(self.progress.chests_opened, self.chests_opened, i) then return end
+  local c = self.temple.chests[i]
+  if c.content == "relic" then
+    local relic_index
+    for r, relic in ipairs(self.temple.relics) do
+      if relic.chest == i then relic_index = r end
+    end
+    if relic_index and mark(self.progress.relics_taken, self.relics_taken, relic_index) then
+      local list = self.progression.relics
+      list[#list + 1] = { temple = self.temple_key, relic = relic_index }
+    end
+    self:emit("relic", { chest = i, secret = c.secret ~= nil })
+  else
+    local value = self.cfg.chest_gold
+    self.progression.gold_total = (self.progression.gold_total or 0) + value
+    self:emit("chest", { chest = i, value = value, secret = c.secret ~= nil })
+  end
+end
+
+function TempleState:reveal_secret(i)
+  if not mark(self.progress.secrets_found, self.secrets_found, i) then return false end
+  local s = self.temple.secrets[i]
+  self.map:set(s.wall[1], s.wall[2], GridMap.FLOOR)
+  self:emit("tile_changed", { tx = s.wall[1], ty = s.wall[2] })
+  self:emit("secret", { secret = i, found = #self.progress.secrets_found, total = #self.temple.secrets })
+  return true
+end
+
+-- Ligne de vue entre deux cases (Bresenham) : les cases solides intermédiaires la bloquent
+function TempleState:line_of_sight(x0, y0, x1, y1)
+  local map = self.map
+  local dx, dy = math.abs(x1 - x0), -math.abs(y1 - y0)
+  local sx = x0 < x1 and 1 or -1
+  local sy = y0 < y1 and 1 or -1
+  local err = dx + dy
+  local x, y = x0, y0
+  while true do
+    if x == x1 and y == y1 then return true end
+    if not (x == x0 and y == y0) and map:is_solid(x, y) then return false end
+    local e2 = 2 * err
+    if e2 >= dy then err = err + dy; x = x + sx end
+    if e2 <= dx then err = err + dx; y = y + sy end
+  end
+end
+
+function TempleState:check_exits(cx, cy)
+  local r = self.cfg.exit_sight_tiles
+  for i, ex in ipairs(self.temple.exits) do
+    if not self.exits_discovered[i] then
+      local dx, dy = ex.tx - cx, ex.ty - cy
+      if dx * dx + dy * dy <= r * r and self:line_of_sight(cx, cy, ex.tx, ex.ty) then
+        mark(self.progress.exits_discovered, self.exits_discovered, i)
+        self:emit("exit", { exit = i, found = #self.progress.exits_discovered, total = #self.temple.exits })
+      end
+    end
+  end
+end
+
+-- Mise à jour à chaque pas de simulation -----------------------------------------
+-- x, y : centre de la boîte de collision du joueur ; hw, hh : demi-dimensions ; facing : 1..8
+function TempleState:update(x, y, hw, hh, facing)
+  local map, ts, w = self.map, self.map.tile_size, self.map.w
+  local floor = math.floor
+
+  -- Ramassage automatique au contact : or et clés anciennes
+  for ty = floor((y - hh) / ts), floor((y + hh - 1e-6) / ts) do
+    for tx = floor((x - hw) / ts), floor((x + hw - 1e-6) / ts) do
+      local i = ty * w + tx + 1
+      local g = self.gold_at[i]
+      if g and not self.gold_taken[g] then self:take_gold(g) end
+      local l = self.lock_at[i]
+      if l and self.temple.locks[l].kind == "key" then self:take_key(l) end
+    end
+  end
+
+  -- Porte à clé : s'ouvre au contact si la clé est tenue (clé ancienne = progression automatique)
+  local m = self.cfg.door_touch_px
+  for ty = floor((y - hh - m) / ts), floor((y + hh + m - 1e-6) / ts) do
+    for tx = floor((x - hw - m) / ts), floor((x + hw + m - 1e-6) / ts) do
+      local d = self.door_at[ty * w + tx + 1]
+      if d and not self.doors_open[d] then
+        local lock = self:lock_of_door(d)
+        if lock and lock.kind == "key" and self.keys[lock.id] then
+          self:open_door(d)
+          self:emit("door_unlocked", { door = d })
+        end
+      end
+    end
+  end
+
+  -- Découverte des sorties : seulement quand le joueur change de case
+  local cx, cy = floor(x / ts), floor(y / ts)
+  if cx ~= self.last_tx or cy ~= self.last_ty then
+    self.last_tx, self.last_ty = cx, cy
+    self:check_exits(cx, cy)
+  end
+
+  self.target = self:find_target(x, y, facing)
+end
+
+-- Assistance de proximité : élément interactif le plus proche, de préférence devant le joueur
+function TempleState:find_target(x, y, facing)
+  local ts, reach = self.map.tile_size, self.cfg.reach_px
+  local t = self.temple
+  local best, best_score
+  local fd = FACING_DELTA[facing or 3]
+  local function consider(kind, index, tx, ty, label, actionable)
+    local cx, cy = tx * ts + ts / 2, ty * ts + ts / 2
+    local dx, dy = cx - x, cy - y
+    local dist = math.sqrt(dx * dx + dy * dy)
+    if dist > reach then return end
+    local score = dist
+    if dist > 0 and (dx * fd[1] + dy * fd[2]) / dist > 0.5 then score = score - 6 end -- devant
+    if not actionable then score = score + 4 end -- une info passe après une action
+    if not best_score or score < best_score then
+      best_score = score
+      best = { kind = kind, index = index, tx = tx, ty = ty, label = label, actionable = actionable }
+    end
+  end
+  for i, l in ipairs(t.locks) do
+    if l.kind == "lever" and not self.levers[l.id] then consider("lever", i, l.tx, l.ty, "Tirer", true) end
+  end
+  for i, c in ipairs(t.chests) do
+    if not self.chests_opened[i] then consider("chest", i, c.tx, c.ty, "Ouvrir", true) end
+  end
+  for i, d in ipairs(t.doors) do
+    if not self.doors_open[i] then
+      local lock = self:lock_of_door(i)
+      local label = (lock and lock.kind == "lever") and "Mécanisme" or "Verrouillée"
+      consider("door", i, d.tx, d.ty, label, false)
+    end
+  end
+  return best
+end
+
+-- Bouton d'interaction : agit sur la cible, sinon fouille les murs autour du joueur
+function TempleState:interact(x, y, facing)
+  local target = self.target
+  if target and target.kind == "lever" then
+    self:pull_lever(target.index)
+  elseif target and target.kind == "chest" then
+    self:open_chest(target.index)
+  elseif target and target.kind == "door" then
+    local lock = self:lock_of_door(target.index)
+    self:emit("door_locked", { door = target.index, kind = lock and lock.kind or "key" })
+  else
+    self:search(x, y, facing)
+  end
+  self.target = self:find_target(x, y, facing)
+end
+
+-- Fouille : révèle un mur secret devant le joueur ou sur l'une des 4 cases voisines
+function TempleState:search(x, y, facing)
+  local ts, w = self.map.tile_size, self.map.w
+  local cx, cy = math.floor(x / ts), math.floor(y / ts)
+  local fd = FACING_DELTA[facing or 3]
+  local cells = { { cx + fd[1], cy + fd[2] }, { cx + 1, cy }, { cx - 1, cy }, { cx, cy + 1 }, { cx, cy - 1 } }
+  for _, c in ipairs(cells) do
+    local s = self.secret_at[c[2] * w + c[1] + 1]
+    if s and not self.secrets_found[s] then
+      self:reveal_secret(s)
+      return true
+    end
+  end
+  self:emit("nothing")
+  return false
+end
+
+return TempleState

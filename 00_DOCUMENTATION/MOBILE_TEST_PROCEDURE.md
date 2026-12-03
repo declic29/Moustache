@@ -153,3 +153,19 @@ Le jeu démarre sur l'**écran titre**.
 
 Dossier de sauvegarde sur PC (non fusionné) : `%APPDATA%\LOVE\laventurier\save\`.
 
+
+
+## 8. Mission 06 — Interactions et secrets
+
+Sur PC : **E** = action, **M** ou **Tab** = agrandir la carte. Sur mobile : gros bouton rond = action, appui sur la mini-carte = agrandir.
+- [ ] Les pièces disparaissent au passage et le compteur d'or (en haut) augmente.
+- [ ] Une flèche jaune apparaît au-dessus d'un levier ou d'un coffre proche, et le libellé (« Tirer », « Ouvrir ») s'affiche au-dessus du bouton d'action.
+- [ ] Levier : la porte liée s'ouvre (message « Un mécanisme s'ouvre au loin… », légère secousse).
+- [ ] Clé ancienne : le chat saute de joie, une icône de clé apparaît en haut ; la porte s'ouvre quand on la touche.
+- [ ] Près d'une porte fermée : « Verrouillée » ou « Mécanisme » ; un appui donne un indice.
+- [ ] Coffre : il s'ouvre (5 pièces, ou une relique dans la salle secrète avec saut de joie).
+- [ ] Mur fissuré : appuyer sur Action collé au mur ouvre le passage secret (« Passage secret ! »).
+- [ ] Une sortie apparaît en vert sur la carte quand on la voit (« Sortie découverte ! »).
+- [ ] La mini-carte ne montre que les zones visitées ; elle s'agrandit et se réduit.
+- [ ] Fermer l'appli de force puis **Continuer** : portes ouvertes, coffres, secrets et or sont conservés.
+- [ ] Pause → **Retour au titre**, puis **Continuer** : on reprend la même visite (tout est conservé). La remise à zéro des clés et leviers (règle D15) ne se verra qu'à partir de la Mission 08, quand on pourra quitter le temple par une sortie.

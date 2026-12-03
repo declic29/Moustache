@@ -82,15 +82,26 @@ end
 function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh)
   self.draw_count = 0
   local t, ts = self.temple, self.set.def.tile_size
+  local st = self.state -- état de visite (src/game/temple_state.lua), facultatif
   if t then
-    for _, g in ipairs(t.gold) do
-      if visible(g.tx, g.ty, ts, cam_x, cam_y, vw, vh) then self:push(g.ty * ts + 12, "coin", g.tx, g.ty) end
+    for i, g in ipairs(t.gold) do
+      if not (st and st.gold_taken[i]) and visible(g.tx, g.ty, ts, cam_x, cam_y, vw, vh) then
+        self:push(g.ty * ts + 12, "coin", g.tx, g.ty)
+      end
     end
-    for _, c in ipairs(t.chests) do
-      if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then self:push(c.ty * ts + 14, "chest", c.tx, c.ty) end
+    for i, c in ipairs(t.chests) do
+      if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then
+        self:push(c.ty * ts + 14, (st and st.chests_opened[i]) and "chest_open" or "chest", c.tx, c.ty)
+      end
     end
     for _, l in ipairs(t.locks) do
-      if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then self:push(l.ty * ts + 13, l.kind, l.tx, l.ty) end
+      if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
+        if l.kind == "key" then
+          if not (st and st.keys[l.id]) then self:push(l.ty * ts + 13, "key", l.tx, l.ty) end
+        else
+          self:push(l.ty * ts + 13, (st and st.levers[l.id]) and "lever_down" or "lever", l.tx, l.ty)
+        end
+      end
     end
     for _, e in ipairs(t.creatures) do
       if visible(e.tx, e.ty, ts, cam_x, cam_y, vw, vh) then self:push(e.ty * ts + 13, "creature", e.tx, e.ty, e.kind) end
@@ -186,8 +197,12 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.coin[f], e.a, e.b)
   elseif kind == "chest" then
     cell(def.chest_closed, e.a, e.b)
+  elseif kind == "chest_open" then
+    cell(def.chest_open, e.a, e.b)
   elseif kind == "lever" then
     cell(def.lever_up, e.a, e.b)
+  elseif kind == "lever_down" then
+    cell(def.lever_down, e.a, e.b)
   elseif kind == "key" then
     local bob = math.floor(self.time * 3) % 2
     lg.draw(set.objects, set.quad("objects", def.key[1], def.key[2]), e.a * ts - cam_x, e.b * ts - cam_y - bob)
@@ -255,6 +270,31 @@ function TempleRenderer:draw(px, py, player, camera)
   end
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)
   self.lighting:apply()
+  self:draw_target_marker(cam_x, cam_y)
+end
+
+-- Assistance de proximité : petite flèche qui sautille au-dessus de l'élément ciblé
+-- (dessinée après l'éclairage pour rester lisible dans le noir)
+function TempleRenderer:draw_target_marker(cam_x, cam_y)
+  local target = self.state and self.state.target
+  if not target then return end
+  local ts = self.set.def.tile_size
+  local lg = love.graphics
+  local bob = math.floor(self.time * 4) % 2
+  local x = math.floor(target.tx * ts + ts / 2 - cam_x)
+  local y = math.floor(target.ty * ts - cam_y - 5 - bob)
+  lg.push("all")
+  if target.actionable then lg.setColor(1.0, 0.86, 0.35, 1) else lg.setColor(0.85, 0.85, 0.85, 0.9) end
+  lg.polygon("fill", x - 3, y - 3, x + 3, y - 3, x, y + 1)
+  lg.setColor(0.15, 0.08, 0.02, 1)
+  lg.setLineWidth(1)
+  lg.polygon("line", x - 3.5, y - 3.5, x + 3.5, y - 3.5, x, y + 1.5)
+  lg.pop()
+end
+
+-- Une case a changé (porte ouverte, mur révélé) : reconstruire les blocs concernés
+function TempleRenderer:tile_changed(tx, ty)
+  self.tilemap:invalidate(tx, ty)
 end
 
 return TempleRenderer
