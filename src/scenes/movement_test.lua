@@ -561,6 +561,10 @@ function MovementTest:handle_events(events)
       self:react(dcfg.portraits.joy)
       hud:message("Trésor complet ! Toutes les pièces du temple !")
       self.save_soon = true
+    elseif t == "key_chest_open" then
+      self.renderer:key_chest_opened(e.lock)
+      hud:message("Une clé ancienne sort du coffre ! (E pour la ramasser)")
+      self.save_soon = true
     elseif t == "fragment_out" then
       self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
     elseif t == "fragment" then

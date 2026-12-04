@@ -261,7 +261,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | Élément | Comportement |
 |---|---|
 | Or | Ramassé automatiquement au contact ; ajouté à l'or de la partie ; ne réapparaît pas. |
-| Clé ancienne | Ramassée automatiquement au contact, **saut de joie** ; la porte de son verrou s'ouvre toute seule quand le joueur la touche. |
+| Clé ancienne | **Dans un coffre** (depuis le 04/12/2026) : « Ouvrir », la clé sort du coffre et flotte, « Ramasser » (E), **saut de joie** ; la porte de son verrou s'ouvre toute seule quand le joueur la touche. Le coffre se referme à chaque nouvelle visite (D15). |
 | Levier | Bouton d'action à proximité (« Tirer ») ; ouvre toutes les portes de son verrou ; légère secousse et message. |
 | Porte fermée | À proximité, le bouton indique « Verrouillée » (clé) ou « Mécanisme » (levier) ; un appui affiche un indice. |
 | Coffre | Bouton d'action (« Ouvrir ») ; 5 pièces d'or, ou une **relique** (saut de joie) dans le coffre de la salle secrète. |
@@ -335,3 +335,12 @@ But : donner un enjeu à la recherche des pièces pendant l'exploration (sans co
 | Délai | Les pièces de la salle restent **12 s** (« Pièces : 12 s » sous l'or), clignotent pendant les 4 dernières, puis s'évaporent définitivement (étincelles dorées, « Trop tard… n pièces envolées »). Le sablier ralentit ce délai. Interrompu par une fermeture forcée : repris ; par une mort : les pièces restantes sont perdues. Réglages : `vault_time`, `vault_warn` dans `data/interactions.lua`. |
 | Compteur | L'or affiché en haut est celui du temple : pièces trouvées / pièces du temple (« 12 / 50 »). Les pièces perdues comptent comme manquées dans le score (part « or »). |
 | Trésor complet | Toutes les pièces du temple : saut de joie et « Trésor complet ! » (une fois par temple). |
+
+## 18. Contenu des coffres (04/12/2026)
+
+| Coffre | Contenu |
+|---|---|
+| Coffre de clé (un par verrou à clé) | La clé ancienne, qui sort du coffre et se ramasse (E). |
+| Coffre du fragment (un par temple, coffre ordinaire tiré d'après la seed) | Le fragment de carte, qui sort du coffre et se ramasse (E). |
+| Coffre de la salle secrète | La relique. |
+| Autres coffres | Provisoirement 5 pièces d'or (`chest_gold`) ; contenus à définir plus tard. |

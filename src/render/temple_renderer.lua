@@ -51,6 +51,7 @@ function TempleRenderer.new(map, temple, biome)
   self:place_props()
   -- Coffre animé
   self.chest_opened_at = {}
+  self.key_chest_opened_at = {}
   local ca = self.set.def.chest_anim
   if ca and love.filesystem.getInfo(ca.image, "file") then
     self.chest_image = love.graphics.newImage(ca.image)
@@ -219,13 +220,13 @@ function TempleRenderer:place_waterfall()
     for x = cx - 2, cx + 2 do
       if map:get(x, y - 1) ~= 1 then ok = false end -- mur plein au-dessus (pas de couloir ni de porte)
     end
-    for x = cx - 1, cx + 1 do
+    for x = cx - 2, cx + 2 do
       for yy = y, y + 1 do
         if busy[yy * w + x + 1] or map:get(x, yy) ~= 0 then ok = false end
       end
     end
     if ok then
-      for x = cx - 1, cx + 1 do
+      for x = cx - 2, cx + 2 do
         for yy = y, y + 1 do busy[yy * w + x + 1] = true end
       end
       self.waterfall_image = love.graphics.newImage(spec.image)
@@ -246,7 +247,8 @@ function TempleRenderer:draw_waterfall(cam_x, cam_y)
   local wf, spec, ts = self.waterfall, self.set.def.waterfall, self.set.def.tile_size
   local f = math.floor(self.time / spec.frame_time) % spec.frames + 1
   local x = math.floor(wf.tx * ts + ts / 2 - wf.w / 2 - cam_x)
-  local y = math.floor((wf.ty + 1) * ts - wf.h - cam_y) -- l'écume touche le sol de la première rangée
+  -- l'écume touche le sol de la première rangée ; les rochers du bassin débordent un peu dessous
+  local y = math.floor((wf.ty + 1) * ts - (wf.h - (spec.base or 0)) - cam_y)
   love.graphics.draw(self.waterfall_image, self.waterfall_quads[f], x, y)
 end
 
@@ -401,9 +403,13 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
       local c = t.chests[st.fragment_chest]
       if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then self:push(c.ty * ts + 15, "fragment", c.tx, c.ty) end
     end
-    for _, l in ipairs(t.locks) do
+    for i_lock, l in ipairs(t.locks) do
       if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
-        if l.kind == "key" then
+        if l.kind == "key" and self.chest_image and st then
+          -- coffre de la clé (même animation que les autres coffres), puis clé qui sort et flotte
+          self:push(l.ty * ts + 14, "key_chest", l, i_lock)
+          if st:key_waiting(i_lock) then self:push(l.ty * ts + 15, "key_float", l) end
+        elseif l.kind == "key" then
           if not (st and st.keys[l.id]) then self:push(l.ty * ts + 13, "key", l.tx, l.ty) end
         elseif l.kind == "lever" then -- les dalles de verrou sont dessinées au sol (draw_plates)
           self:push(l.ty * ts + 13, (st and st.levers[l.id]) and "lever_down" or "lever", l.tx, l.ty)
@@ -560,6 +566,14 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.coin[f], e.a, e.b)
   elseif kind == "waterfall" then
     self:draw_waterfall(cam_x, cam_y)
+  elseif kind == "key_chest" then
+    local l = e.a
+    local st = self.state
+    local f = self:chest_frame_for(st.key_chests_open[l.id], self.key_chest_opened_at[l.id], l.id + 7)
+    lg.draw(self.chest_image, self.chest_quads[f], l.tx * ts - cam_x, l.ty * ts - cam_y)
+  elseif kind == "key_float" then
+    local l = e.a
+    self:draw_rising(self.key_image, l.tx, l.ty, self.key_chest_opened_at[l.id], cam_x, cam_y)
   elseif kind == "prop" then
     self:draw_prop(e.a, cam_x, cam_y)
   elseif kind == "fragment" then
@@ -926,21 +940,49 @@ function TempleRenderer:draw_target_marker(cam_x, cam_y)
   lg.pop()
 end
 
--- Image du coffre n° i : reflet de temps en temps s'il est fermé, ouverture animée puis ouvert
-function TempleRenderer:chest_frame(i)
+-- Image d'un coffre : reflet de temps en temps s'il est fermé, ouverture animée puis ouvert
+function TempleRenderer:chest_frame_for(opened, t0, phase)
   local ca = self.set.def.chest_anim
-  local st = self.state
-  if st and st.chests_opened[i] then
-    local t0 = self.chest_opened_at[i]
+  if opened then
     if t0 then
       local f = math.floor((self.time - t0) * ca.opening_fps) + 1
       if f <= #ca.opening then return ca.opening[f] end
     end
     return ca.open
   end
-  local cycle = (self.time + i * 1.37) % ca.shimmer_every
+  local cycle = (self.time + phase * 1.37) % ca.shimmer_every
   local f = math.floor(cycle * ca.shimmer_fps) + 1
   return ca.shimmer[f] or ca.closed
+end
+
+function TempleRenderer:chest_frame(i)
+  local st = self.state
+  return self:chest_frame_for(st and st.chests_opened[i], self.chest_opened_at[i], i)
+end
+
+-- Objet qui sort d'un coffre ouvert (montée de 0,7 s après le couvercle), puis flotte et luit
+function TempleRenderer:draw_rising(img, tx, ty, t0, cam_x, cam_y)
+  if not img then return end
+  local lg = love.graphics
+  local ts = self.set.def.tile_size
+  local w, h = img:getDimensions()
+  local rise = 1
+  if t0 then rise = math.max(0, math.min(1, (self.time - t0 - 0.3) / 0.7)) end
+  local ease = 1 - (1 - rise) * (1 - rise)
+  local bob = rise >= 1 and math.floor(math.sin(self.time * 3) * 1.5 + 0.5) or 0
+  local cx = tx * ts + ts / 2 - cam_x
+  local y = ty * ts + 6 - cam_y - h - math.floor(14 * ease) - bob
+  local alpha = math.min(1, rise * 3)
+  lg.setColor(1, 0.95, 0.6, 0.25 * alpha)
+  lg.ellipse("fill", cx, y + h / 2, w * 0.7, h * 0.9)
+  lg.setColor(1, 1, 1, alpha)
+  lg.draw(img, math.floor(cx - w / 2), math.floor(y))
+  lg.setColor(1, 1, 1, 1)
+end
+
+-- Un coffre de clé vient d'être ouvert
+function TempleRenderer:key_chest_opened(lock_id)
+  self.key_chest_opened_at[lock_id] = self.time
 end
 
 -- Un coffre vient d'être ouvert : lancer l'animation du couvercle

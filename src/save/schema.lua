@@ -56,7 +56,7 @@ function schema.suspend(d)
   local v = d.visit -- état de visite (Mission 06), facultatif
   if v ~= nil then
     if type(v) ~= "table" then return false, "visite" end
-    for _, name in ipairs({ "keys", "levers", "doors", "plates", "relics" }) do
+    for _, name in ipairs({ "keys", "levers", "doors", "plates", "relics", "key_chests" }) do
       local list = v[name]
       if list ~= nil then
         if type(list) ~= "table" then return false, "visite" end

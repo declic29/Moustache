@@ -116,7 +116,7 @@ Placement (`data/props.lua`) : 1 à 3 objets par salle (selon la taille), choisi
 
 ## 5 octies. Cascade animée (04/12/2026)
 
-Scène du développeur vue de côté (404×640, 5 images, 0,21 s par image). On garde le cœur de l'image (bouche de grotte, cascade, écume), réduit à 48×81 px avec une palette commune de 20 tons pour les 5 images, voûte arrondie et contour sombre (`_sources/waterfall/make_waterfall.py`). Une cascade par temple, contre le mur du haut d'une salle assez large (mur plein, sans ouverture), choisie d'après la seed : elle semble jaillir de la jungle, l'écume au pied du mur. Reflet bleuté qui ondule. Décor sans collision. Réglages : `waterfall` dans `data/tilesets/jungle.lua`.
+Scène du développeur vue de côté (404×640, 5 images, 0,21 s par image). On garde le cœur de l'image (bouche de grotte, cascade, écume), réduit à 48×81 px avec une palette commune de 20 tons pour les 5 images, voûte arrondie et contour sombre (`_sources/waterfall/make_waterfall.py`). Une cascade par temple quand une salle s'y prête (environ un temple sur deux : salle d'au moins 6 cases de large, mur du haut plein sur 5 cases), choisie d'après la seed : elle semble jaillir de la jungle, l'écume au pied du mur. Accord avec la forêt (04/12/2026) : les roches bleu nuit de la grotte prennent les tons de pierre moussue du décor, et un encadrement de rochers moussus entoure la voûte et le bassin (image finale 66×96). Reflet bleuté qui ondule. Décor sans collision. Réglages : `waterfall` dans `data/tilesets/jungle.lua`.
 
 ## 5 nonies. Compteur d'or (04/12/2026)
 

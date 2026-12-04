@@ -66,7 +66,8 @@ return {
 
   -- Cascade animée (pixel art du développeur, _sources/waterfall/) : une par temple, contre le mur
   -- du haut d'une salle, comme une cascade qui sort du mur. Décor sans collision.
-  waterfall = { image = "assets/gfx/waterfall.png", frames = 5, frame_time = 0.21, min_room_w = 5,
+  waterfall = { image = "assets/gfx/waterfall.png", frames = 5, frame_time = 0.21, min_room_w = 6,
+                base = 6, -- px de rochers du bassin qui débordent sur le sol
                 light = { radius = 60, color = { 0.55, 0.85, 1.0 } } },
 
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée

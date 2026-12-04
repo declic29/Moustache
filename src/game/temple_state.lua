@@ -67,7 +67,8 @@ function TempleState.new(temple, map, options)
 
   local v = options.visit or {}
   self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {}, plates = v.plates or {},
-                 relics = v.relics or {} } -- reliques prises pendant cette visite (D08)
+                 relics = v.relics or {}, -- reliques prises pendant cette visite (D08)
+                 key_chests = v.key_chests or {} } -- coffres des clés anciennes ouverts (verrous)
   temple.plates = temple.plates or {} -- temples générés avant la version 2 du générateur
   temple.vaults = temple.vaults or {} -- … et avant la version 4
 
@@ -86,6 +87,7 @@ function TempleState.new(temple, map, options)
   self.levers = list_to_set(self.visit.levers)
   self.doors_open = list_to_set(self.visit.doors)
   self.plates_pressed = list_to_set(self.visit.plates)
+  self.key_chests_open = list_to_set(self.visit.key_chests)
   self.artifact_taken = p.artifact_taken == true -- artefact déjà rapporté (D07 : exploration libre)
   -- Fragment de carte (D29, 04/12/2026) : dans un coffre choisi d'après la seed du temple,
   -- de préférence un coffre ordinaire (le coffre de la salle secrète garde sa relique)
@@ -171,7 +173,8 @@ function TempleState:visit_snapshot()
   for i, t in pairs(self.vault_timers) do timers[#timers + 1] = { i, t } end
   table.sort(timers, function(a, b) return a[1] < b[1] end)
   return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors),
-           plates = copy(self.visit.plates), relics = copy(self.visit.relics), vault_timers = timers }
+           plates = copy(self.visit.plates), relics = copy(self.visit.relics), vault_timers = timers,
+           key_chests = copy(self.visit.key_chests) }
 end
 
 function TempleState:key_count()
@@ -339,6 +342,18 @@ function TempleState:open_chest(i)
   end
 end
 
+-- Coffre de clé ancienne (à la place de la clé posée au sol) : s'ouvre, la clé en sort et flotte
+function TempleState:open_key_chest(lock_index)
+  local l = self.temple.locks[lock_index]
+  if not mark(self.visit.key_chests, self.key_chests_open, l.id) then return end
+  self:emit("key_chest_open", { lock = l.id, index = lock_index })
+end
+
+function TempleState:key_waiting(lock_index)
+  local l = self.temple.locks[lock_index]
+  return self.key_chests_open[l.id] and not self.keys[l.id]
+end
+
 -- Fragment sorti de son coffre (coffre ouvert, fragment pas encore ramassé)
 function TempleState:fragment_waiting()
   return self.fragment_chest ~= nil and self.chests_opened[self.fragment_chest] and not self.fragment_taken
@@ -435,14 +450,12 @@ function TempleState:update(x, y, hw, hh, facing)
   local map, ts, w = self.map, self.map.tile_size, self.map.w
   local floor = math.floor
 
-  -- Ramassage automatique au contact : or et clés anciennes
+  -- Ramassage automatique au contact : or (la clé ancienne sort de son coffre, 04/12/2026)
   for ty = floor((y - hh) / ts), floor((y + hh - 1e-6) / ts) do
     for tx = floor((x - hw) / ts), floor((x + hw - 1e-6) / ts) do
       local i = ty * w + tx + 1
       local g = self.gold_at[i]
       if g and not self.gold_taken[g] and not self.gold_lost[g] then self:take_gold(g) end
-      local l = self.lock_at[i]
-      if l and self.temple.locks[l].kind == "key" then self:take_key(l) end
     end
   end
 
@@ -503,6 +516,19 @@ function TempleState:find_target(x, y, facing)
   for i, c in ipairs(t.chests) do
     if not self.chests_opened[i] then consider("chest", i, c.tx, c.ty, "Ouvrir", true) end
   end
+  -- Clé ancienne qui flotte au-dessus de son coffre : prioritaire ; coffre fermé : « Ouvrir »
+  for i, l in ipairs(t.locks) do
+    if l.kind == "key" then
+      if self:key_waiting(i) then
+        local cx, cy = l.tx * ts + ts / 2, l.ty * ts + ts / 2
+        if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 4) ^ 2 then
+          return { kind = "key", index = i, tx = l.tx, ty = l.ty - 2, actionable = true, label = "Ramasser" }
+        end
+      elseif not self.key_chests_open[l.id] then
+        consider("key_chest", i, l.tx, l.ty, "Ouvrir", true)
+      end
+    end
+  end
   -- Fragment de carte qui flotte au-dessus de son coffre ouvert : prioritaire
   if self:fragment_waiting() then
     local c = t.chests[self.fragment_chest]
@@ -538,6 +564,10 @@ function TempleState:interact(x, y, facing)
     self:pull_lever(target.index)
   elseif target and target.kind == "chest" then
     self:open_chest(target.index)
+  elseif target and target.kind == "key_chest" then
+    self:open_key_chest(target.index)
+  elseif target and target.kind == "key" then
+    self:take_key(target.index)
   elseif target and target.kind == "fragment" then
     self:take_fragment()
   elseif target and target.kind == "artifact" then

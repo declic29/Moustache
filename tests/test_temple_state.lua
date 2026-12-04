@@ -67,7 +67,7 @@ return {
     h.eq(count(st:take_events(), "gold"), 1, "un seul événement")
     h.eq(st.progress.gold_taken[1], 1, "indice sauvegardé")
   end },
-  { name = "clé ancienne : ramassage automatique puis porte ouverte au contact", fn = function()
+  { name = "clé ancienne : coffre, la clé sort, « Ramasser », puis porte ouverte au contact", fn = function()
     local t = find_temple(function(tt) return has_lock(tt, "key") end)
     local st, map = new_state(t)
     local lock = has_lock(t, "key")
@@ -78,9 +78,23 @@ return {
     local x, y = center(d.tx, d.ty)
     st:update(x - TS + 2, y, 5, 4, 1)
     h.eq(map:get(d.tx, d.ty), GridMap.DOOR, "porte fermée sans clé")
+    -- Marcher sur le coffre ne suffit plus : il faut l'ouvrir, puis ramasser la clé qui en sort
+    local px, py = lock.tx * TS + 8, (lock.ty + 1) * TS + 8
     st:update(lock.tx * TS + 8, lock.ty * TS + 8, 5, 4, 3)
+    h.eq(st:key_count(), 0, "pas de clé au simple contact")
+    st:update(px, py, 5, 4, 7)
+    h.eq(st.target and st.target.kind, "key_chest", "coffre de la clé ciblé")
+    h.eq(st.target.label, "Ouvrir", "libellé « Ouvrir »")
+    st:interact(px, py, 7)
+    h.eq(count(st:take_events(), "key_chest_open"), 1, "coffre ouvert, la clé sort")
+    st:update(px, py, 5, 4, 7)
+    h.eq(st.target and st.target.kind, "key", "clé ciblée")
+    h.eq(st.target.label, "Ramasser", "libellé « Ramasser »")
+    st:interact(px, py, 7)
     h.eq(st:key_count(), 1, "clé tenue")
     h.eq(count(st:take_events(), "key"), 1, "événement clé (saut de joie)")
+    local snap = codec.decode(codec.encode(st:visit_snapshot()))
+    h.eq(#snap.key_chests, 1, "coffre de clé dans l'instantané")
     -- On se colle à la porte (à 2 px de sa case) : elle s'ouvre
     local touched = false
     for _, off in ipairs({ { -TS + 2, 0 }, { TS - 2, 0 }, { 0, -TS + 2 }, { 0, TS - 2 } }) do
