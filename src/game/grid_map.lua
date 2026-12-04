@@ -13,8 +13,9 @@ GridMap.DOOR_OPEN = 6 -- porte ouverte (état de jeu, jamais stocké dans la str
 GridMap.SPIKES = 7    -- pics levés (herse d'un verrou à dalle, ou piège qui se referme) : solide
 GridMap.SPIKES_DOWN = 8 -- pics baissés (état de jeu) : franchissable
 GridMap.PIT = 9       -- sol fragile effondré (état de jeu, Mission 07) : infranchissable un moment
+GridMap.RUBBLE = 10   -- éboulement de l'évasion (état de jeu, Mission 08) : infranchissable
 
-local SOLID = { [1] = true, [2] = true, [3] = true, [7] = true, [9] = true }
+local SOLID = { [1] = true, [2] = true, [3] = true, [7] = true, [9] = true, [10] = true }
 
 function GridMap.new(w, h, tile_size)
   local self = setmetatable({}, GridMap)

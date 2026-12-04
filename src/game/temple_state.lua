@@ -62,7 +62,8 @@ function TempleState.new(temple, map, options)
   self.progress = p
 
   local v = options.visit or {}
-  self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {}, plates = v.plates or {} }
+  self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {}, plates = v.plates or {},
+                 relics = v.relics or {} } -- reliques prises pendant cette visite (D08)
   temple.plates = temple.plates or {} -- temples générés avant la version 2 du générateur
 
   self.gold_taken = list_to_set(p.gold_taken)
@@ -74,6 +75,8 @@ function TempleState.new(temple, map, options)
   self.levers = list_to_set(self.visit.levers)
   self.doors_open = list_to_set(self.visit.doors)
   self.plates_pressed = list_to_set(self.visit.plates)
+  self.artifact_taken = p.artifact_taken == true -- artefact déjà rapporté (D07 : exploration libre)
+  self.carrying = false                         -- vrai pendant l'évasion
 
   -- Index par case (une case porte au plus un élément de chaque sorte)
   local w = map.w
@@ -132,7 +135,7 @@ end
 function TempleState:visit_snapshot()
   local function copy(t) local c = {} for i, v in ipairs(t) do c[i] = v end return c end
   return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors),
-           plates = copy(self.visit.plates) }
+           plates = copy(self.visit.plates), relics = copy(self.visit.relics) }
 end
 
 function TempleState:key_count()
@@ -218,6 +221,8 @@ function TempleState:open_chest(i)
     if relic_index and mark(self.progress.relics_taken, self.relics_taken, relic_index) then
       local list = self.progression.relics
       list[#list + 1] = { temple = self.temple_key, relic = relic_index }
+      local vr = self.visit.relics
+      vr[#vr + 1] = relic_index
     end
     self:emit("relic", { chest = i, secret = c.secret ~= nil })
   else
@@ -234,6 +239,38 @@ function TempleState:reveal_secret(i)
   self:emit("tile_changed", { tx = s.wall[1], ty = s.wall[2] })
   self:emit("secret", { secret = i, found = #self.progress.secrets_found, total = #self.temple.secrets })
   return true
+end
+
+-- D08 : les reliques de la visite ne sont acquises qu'à la réussite de l'évasion
+function TempleState:commit_run_relics()
+  self.visit.relics = {}
+end
+
+-- Échec (mort, compte à rebours écoulé) : les reliques de la visite retournent dans leur coffre
+function TempleState:revert_run_relics()
+  local back = list_to_set(self.visit.relics)
+  if next(back) == nil then return 0 end
+  local function filter(list, keep)
+    for i = #list, 1, -1 do
+      if not keep(list[i]) then table.remove(list, i) end
+    end
+  end
+  local relics = self.temple.relics
+  local chests = {}
+  for r in pairs(back) do
+    self.relics_taken[r] = nil
+    if relics[r] and relics[r].chest then
+      chests[relics[r].chest] = true
+      self.chests_opened[relics[r].chest] = nil
+    end
+  end
+  filter(self.progress.relics_taken, function(r) return not back[r] end)
+  filter(self.progress.chests_opened, function(c) return not chests[c] end)
+  local key = self.temple_key
+  filter(self.progression.relics, function(e) return not (e.temple == key and back[e.relic]) end)
+  local n = #self.visit.relics
+  self.visit.relics = {}
+  return n
 end
 
 -- Ligne de vue entre deux cases (Bresenham) : les cases solides intermédiaires la bloquent
@@ -340,6 +377,16 @@ function TempleState:find_target(x, y, facing)
   for i, c in ipairs(t.chests) do
     if not self.chests_opened[i] then consider("chest", i, c.tx, c.ty, "Ouvrir", true) end
   end
+  -- Artefact (statue haute : on peut l'atteindre d'un peu plus loin). D13 : pas de confirmation.
+  if not self.carrying and t.treasure then
+    local tr = t.treasure
+    local cx, cy = tr.tx * ts + ts / 2, tr.ty * ts + ts / 2
+    if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 8) ^ 2 then
+      best = { kind = "artifact", tx = tr.tx, ty = tr.ty, actionable = true,
+               label = self.artifact_taken and "Rejouer l'évasion" or "Prendre" }
+      best_score = -100
+    end
+  end
   for i, d in ipairs(t.doors) do
     if not self.doors_open[i] then
       local lock = self:lock_of_door(i)
@@ -357,6 +404,8 @@ function TempleState:interact(x, y, facing)
     self:pull_lever(target.index)
   elseif target and target.kind == "chest" then
     self:open_chest(target.index)
+  elseif target and target.kind == "artifact" then
+    self:emit("artifact", { replay = self.artifact_taken })
   elseif target and target.kind == "door" then
     local lock = self:lock_of_door(target.index)
     self:emit("door_locked", { door = target.index, kind = lock and lock.kind or "key" })

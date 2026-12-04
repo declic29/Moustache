@@ -155,9 +155,11 @@ function Hud:draw_death(dying, duration)
   lg.setColor(0, 0, 0, 0.6 * a)
   lg.rectangle("fill", 0, 0, lg.getDimensions())
   local title = dying.lives_left > 0 and "Une vie perdue…" or "Plus de vies !"
+  if dying.reason == "timeout" then title = "Le temple s'est effondré !" end
   local line = dying.lives_left > 0 and string.format("Il reste %d vie%s : retour à l'entrée du temple.",
     dying.lives_left, dying.lives_left > 1 and "s" or "")
     or "Retour à la carte : le temple est à refaire. Les 9 vies reviennent."
+  if (dying.relics_lost or 0) > 0 then line = line .. "\nLa relique retourne dans son coffre." end
   lg.setFont(font)
   lg.setColor(1, 0.85, 0.5, a)
   lg.printf(title, safe.x, safe.y + safe.h * 0.36, safe.w, "center")
@@ -213,6 +215,26 @@ function Hud:draw(info)
   shadowed(parts, x + icon_w, y)
   for k = 1, info.keys or 0 do
     key_icon(x + w + mm(2) + (k - 1) * key_step, y, fh)
+  end
+
+  -- Compte à rebours de l'évasion : gros chiffres sous l'or, rouges et clignotants sous 10 s
+  if info.countdown then
+    local big = text.get("title")
+    lg.setFont(big)
+    local tl = info.countdown
+    local label = string.format("%d:%02d", math.floor(tl / 60), math.floor(tl % 60))
+    local bw = big:getWidth(label)
+    local bx = math.floor(safe.x + (safe.w - bw) / 2)
+    local by = math.floor(y + fh + mm(2))
+    lg.setColor(0, 0, 0, 0.5)
+    lg.rectangle("fill", bx - mm(2), by - mm(0.5), bw + mm(4), big:getHeight() + mm(1), mm(1))
+    local urgent = tl < 10
+    if urgent and math.floor(tl * 4) % 2 == 0 then lg.setColor(1, 0.25, 0.15, 1)
+    elseif urgent then lg.setColor(1, 0.6, 0.4, 1)
+    else lg.setColor(1, 0.92, 0.6, 1) end
+    shadowed(label, bx, by)
+    lg.setFont(font)
+    y = by + big:getHeight() - fh -- les messages passent sous le chrono
   end
 
   -- Accessoires au clavier (sur mobile, les charges sont sur les boutons)

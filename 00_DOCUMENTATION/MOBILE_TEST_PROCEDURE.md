@@ -186,3 +186,15 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 - [ ] Antidote : soigne le poison ; sablier : voile bleu, les dangers ralentissent, pas le chat ; torche : grande lumière et étincelles près d'un mur secret.
 - [ ] Perdre ses 3 cœurs : « Une vie perdue… », retour à l'entrée avec ×8 ; la carte et les secrets sont conservés.
 - [ ] Fermer l'appli de force puis **Continuer** : cœurs, poison et charges sont repris.
+
+
+## 10. Mission 08 — Artefact et évasion
+
+- [ ] En approchant de la statue d'ange : message d'aide, puis « Prendre » sur le bouton d'action (« E : Prendre » au clavier).
+- [ ] Prise : saut de joie, écran qui pulse en rouge, « Le temple s'effondre ! », chrono en gros sous l'or.
+- [ ] Avant chaque éboulement : grondement, secousse, poussière sur les cases ; ensuite, des gravats bloquent le passage.
+- [ ] Le chrono devient rouge et clignote sous 10 s ; le sablier le ralentit.
+- [ ] Atteindre une sortie (ou l'entrée si elle n'est pas bouchée) : écran « Évasion réussie ! » avec score, médaille, records ; « Continuer » ramène au titre.
+- [ ] Laisser le chrono s'écouler : « Le temple s'est effondré ! », une vie perdue, retour à l'entrée, la statue est de nouveau là.
+- [ ] Fermer l'appli de force pendant l'évasion puis **Continuer** : l'évasion reprend au même temps restant.
+- [ ] Revenir dans un temple réussi : statue translucide, « Rejouer l'évasion » ; une sortie prise sans rejouer ramène au titre sans résultat.

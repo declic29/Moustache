@@ -227,27 +227,27 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 |---|---|---|---|
 | D01 | Système de santé (cœurs, valeur) | **Appliqué (M07)** : 3 cœurs par temple + 9 vies par monde (D28) | Mission 07 |
 | D02 | Acquisition des accessoires | **Appliqué (M07)** : option A, charges rechargées à chaque visite (sablier 2, torche 2, antidote 2) | Mission 07 |
-| D03 | Le sablier ralentit-il le compte à rebours ? | Oui, à tester | Mission 08 |
+| D03 | Le sablier ralentit-il le compte à rebours ? | **Appliqué (M08)** : oui (réglable : `hourglass_slows_countdown`) | Mission 08 |
 | D04 | Durée des temples / taille des grilles | **Décidé** : < 10 min, 40×40 → 72×72 | Mission 03 |
 | D05 | Sortie « découverte » : vue ou atteinte ? | **Décidé** : vue (à 7 cases au plus, sans mur entre le joueur et la sortie) | Mission 06 |
 | D06 | L'entrée compte-t-elle comme sortie en évasion ? | **Décidé** : oui, mais elle peut être bouchée par un éboulement | Mission 08 |
-| D07 | Revisite d'un temple déjà pillé | Option C | Mission 08–09 |
-| D08 | Reliques en cas d'échec | Perdues (restent dans le temple) | Mission 08 |
-| D09 | Formule de score, seuils des médailles | Composite, seuils après tests | Mission 08 |
+| D07 | Revisite d'un temple déjà pillé | **Appliqué (M08)** : option C — exploration libre (sorties sans chrono, sans rang), statue fantôme : « Rejouer l'évasion » pour améliorer rang et records | Mission 08–09 |
+| D08 | Reliques en cas d'échec | **Appliqué (M08)** : perdues en cas de mort ou de chrono écoulé (elles retournent dans leur coffre) ; acquises à la sortie | Mission 08 |
+| D09 | Formule de score, seuils des médailles | **Appliqué (M08)** : score sur 1000 (temps 400, or 200, secrets 200, reliques 100, cœurs 100) ; Bronze = réussite, Argent ≥ 550, Or ≥ 800 — seuils à ajuster après parties | Mission 08 |
 | D10 | Or : réapparition à la revisite ? autre usage ? | Non / aucun | Mission 09 |
 | D11 | Catalogue de reliques fini ou procédural | Fini | Mission 09 |
 | D12 | Monde fini ou infini, voyage libre | Fini, voyage libre | Mission 09 |
-| D13 | Confirmation avant prise de l'artefact | Non, aide au 1er temple | Mission 08 |
+| D13 | Confirmation avant prise de l'artefact | **Appliqué (M08)** : non ; bouton « Prendre » à côté de la statue et message d'aide à l'approche | Mission 08 |
 | D14 | Moyen minimal de repousser une créature | **Appliqué (M07)** : aucun (on les évite ; le sablier aide) | Mission 07 |
 | D15 | Mécanismes restant ouverts entre deux visites | **Appliqué (M06)** : portes de raccourci uniquement (aucune pour l'instant). Clés, leviers et portes reviennent à zéro à chaque nouvelle visite ; coffres, or, secrets, sorties et reliques restent acquis. Une reprise après interruption garde tout. | Mission 06 |
 | D16 | Exposer la seed au joueur | Non au lancement | — |
-| D17 | Abandon en exploration : or conservé ? | Oui | Mission 08 |
+| D17 | Abandon en exploration : or conservé ? | **Appliqué** : oui (l'or est acquis dès qu'il est ramassé) | Mission 08 |
 | D18 | Nombre de biomes au lancement | 1 pour le prototype, 3 cible | Mission 04 |
 | D19 | Langues au lancement | Français, textes externalisés | Mission 11 |
 | D20 | Nom du personnage | — | Art |
-| D21 | Comportement si l'artefact est pris sans sortie découverte | Sorties restent découvrables ; garantie de chemin | Mission 08 |
+| D21 | Comportement si l'artefact est pris sans sortie découverte | **Appliqué** : les sorties restent découvrables ; un chemin vers une sortie est garanti (V8) | Mission 08 |
 | D23 | Durée du compte à rebours d'évasion : actuellement ~30 s (minimum) pour un trajet minimal de 9 à 18 s | À calibrer par des parties réelles | Mission 08 |
-| D24 | Évasion par l'entrée : destination et rang | Retour au nœud d'origine | Mission 08–09 |
+| D24 | Évasion par l'entrée : destination et rang | Rang et records comme une sortie (M08) ; destination : retour au nœud d'origine (Mission 09) | Mission 08–09 |
 | D25 | Oxygène dans le monde sous-marin | **Hypothèse retenue** : jauge qui baisse doucement, poches d'air et bouteilles pour la remplir | Mission 16 |
 | D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
 | D27 | Brouillard dans le temple | **Hypothèse retenue** : jamais vu = noir, déjà visité = assombri, autour du chat = net | Mission 09 |
@@ -301,3 +301,20 @@ Les créatures restent dans leur salle ; pièges et créatures reprennent leur �
 **Clé ancienne** : pixel art du développeur (`assets/gfx/key_ancient.png`), réduite à 30 px au sol (`key_ancient_small.png`) où elle flotte et scintille ; taille d'origine dans le compteur de clés.
 
 **Portrait du chat** (en haut à gauche, dans un cadre décoratif) : la tête change à chaque vie perdue — 9 tire la langue, 8 rit, 7 neutre, 6 surpris, 5 et 4 fâché, 3 se cache le visage, 2 et 1 implore. Brèves réactions (1 s) : surpris quand il est touché, rieur quand il trouve une clé ou une relique (désactivables). Le portrait verdit sous l'effet du poison.
+
+## 15. Artefact et évasion (Mission 08) [IMPLÉMENTÉ, valeurs dans `data/escape.lua`]
+
+| Étape | Comportement |
+|---|---|
+| Approche | Message d'aide à 5 cases : « L'artefact ! Le prendre fera s'effondrer le temple. » ; bouton « Prendre » à côté de la statue. |
+| Prise | Saut de joie, portrait rieur, alarme (secousse et pulsations rouges), message « Le temple s'effondre ! Trouve une sortie ! ». La statue est emportée. |
+| Compte à rebours | Durée fixée par le plan d'effondrement du temple (au moins 30 s, ≥ 1,4 × le trajet minimal). Gros chiffres sous l'or, rouges et clignotants sous 10 s. Le sablier le ralentit (D03). |
+| Éboulements | Planifiés à la génération, entre 20 % et 80 % du temps. Annoncés 1,5 s avant (grondement, secousse, poussière et pierres qui tombent sur les cases). Les cases deviennent des gravats infranchissables. Pris dessous : un cœur, retour sur la dernière case sûre. L'entrée peut être bouchée (D06) ; une sortie reste toujours atteignable (V8). |
+| Pièges | Tournent 1,3 fois plus vite pendant l'évasion (toujours annoncés). |
+| Victoire | Atteindre une sortie ou l'entrée : écran de résultat (temps, or, secrets, reliques, cœurs, score, médaille, records battus). L'artefact est rapporté ; les reliques de la visite sont acquises (D08). |
+| Échec | Plus de cœurs ou chrono écoulé (« Le temple s'est effondré ! ») : une vie perdue (D28), retour à l'entrée, l'artefact reste dans le temple, les reliques de la visite retournent dans leur coffre. |
+| Reprise | Une évasion interrompue (appel, fermeture forcée) reprend au même instant, éboulements passés compris. |
+| Revisite (D07) | Statue fantôme translucide : « Rejouer l'évasion ». Sans la rejouer, les sorties se prennent librement, sans rang. |
+| Records | Par temple : meilleur score, meilleur temps, meilleure médaille, nombre d'évasions ; meilleur temps par sortie (et par l'entrée). |
+
+Après l'écran de résultat : retour au titre en attendant la carte du monde (Mission 09).

@@ -14,6 +14,7 @@ local suites = {
   "tests.test_profile",
   "tests.test_temple_state",
   "tests.test_dangers",
+  "tests.test_escape",
 }
 
 local passed, failed = 0, 0

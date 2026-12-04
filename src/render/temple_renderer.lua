@@ -288,7 +288,8 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
-    if visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
+    -- Artefact : emporté pendant l'évasion ; fantôme translucide s'il a déjà été rapporté (D07)
+    if not (st and st.carrying) and visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
       self:push(t.treasure.ty * ts + 14, "treasure", t.treasure.tx, t.treasure.ty)
     end
   end
@@ -435,8 +436,9 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     lg.ellipse("fill", cx, by - h * 0.55, w * 0.75, h * 0.6)
     lg.setColor(0, 0, 0, 0.35)
     lg.ellipse("fill", cx, by - 1, w * 0.45, 3)
-    lg.setColor(1, 1, 1, 1)
+    lg.setColor(1, 1, 1, (self.state and self.state.artifact_taken) and 0.4 or 1)
     lg.draw(img, math.floor(cx - w / 2), math.floor(by - h))
+    lg.setColor(1, 1, 1, 1)
     local k = math.floor(self.time * 4) % 8
     if k < 3 then
       local pts = { { -14, -50 }, { 12, -40 }, { -4, -60 } }
@@ -534,6 +536,30 @@ function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
   end
 end
 
+-- Éboulement imminent : poussière et petites pierres qui tombent sur les cases concernées
+function TempleRenderer:draw_collapse_warnings(cam_x, cam_y)
+  local esc = self.escape
+  if not esc then return end
+  local ts = self.set.def.tile_size
+  local lg = love.graphics
+  lg.push("all")
+  for _, ev in ipairs(esc:warnings()) do
+    for _, t in ipairs(ev.tiles) do
+      local x0, y0 = t[1] * ts - cam_x, t[2] * ts - cam_y
+      lg.setColor(0.55, 0.45, 0.35, 0.35)
+      lg.rectangle("fill", x0, y0, ts, ts)
+      for k = 0, 5 do
+        local phase = (self.time * 1.6 + k * 0.37) % 1
+        local px = x0 + (k * 5 + t[1] * 3) % ts
+        local py = y0 - 12 + phase * (ts + 12)
+        lg.setColor(0.45, 0.35, 0.25, 1 - phase * 0.5)
+        lg.rectangle("fill", math.floor(px), math.floor(py), k % 2 + 1, k % 2 + 1)
+      end
+    end
+  end
+  lg.pop()
+end
+
 -- Torche : petites étincelles sur les murs secrets proches (révélation)
 function TempleRenderer:draw_torch_reveal(px, py, cam_x, cam_y)
   local items, st, t = self.items, self.state, self.temple
@@ -600,6 +626,7 @@ function TempleRenderer:draw(px, py, player, camera)
   end
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)
   self.lighting:apply()
+  self:draw_collapse_warnings(cam_x, cam_y)
   self:draw_target_marker(cam_x, cam_y)
   self:draw_torch_reveal(px, py, cam_x, cam_y)
 end

@@ -1,4 +1,4 @@
--- src/scenes/movement_test.lua — Scène d'exploration (Missions 02 à 07).
+-- src/scenes/movement_test.lua — Scène d'exploration et d'évasion (Missions 02 à 08).
 -- Sert au terrain de test, à l'exploration d'un temple du visualiseur (non sauvegardée) et à
 -- l'exploration du temple de la partie (mode « monde » : cases explorées et position sauvegardées).
 local display = require("src.platform.display")
@@ -23,6 +23,10 @@ local dcfg = require("data.dangers")
 local Health = require("src.game.health")
 local Items = require("src.game.items")
 local Dangers = require("src.game.dangers")
+local Escape = require("src.game.escape")
+local scoring = require("src.game.scoring")
+local ecfg = require("data.escape")
+local GridMap = require("src.game.grid_map")
 
 local WORLD = "jungle" -- monde courant (plusieurs mondes en Mission 09)
 
@@ -132,6 +136,10 @@ function MovementTest.new(options)
   if self.state then
     self.minimap = Minimap.new(self.map, self.temple, self.state)
     self:mark_explored()
+    self.gold_at_start = self.state.progression.gold_total or 0
+    -- Reprise pendant une évasion : même temps écoulé, éboulements passés réappliqués
+    local r = options.resume
+    if r and r.phase == "escape" and r.escape then self:start_escape(r.escape.elapsed or 0) end
   end
   self.controls = TouchControls.new()
   self.last_action = nil
@@ -168,8 +176,10 @@ function MovementTest:lives()
 end
 
 -- Plus de cœurs : une vie perdue (D28), message, puis retour à l'entrée ou à la carte
-function MovementTest:start_dying()
+function MovementTest:start_dying(reason)
   local left
+  -- D08 : les reliques prises pendant cette visite retournent dans leur coffre
+  local reverted = self.state and self.state:revert_run_relics() or 0
   if self.entry then
     left = session.profile:lose_life(WORLD, dcfg.health.lives_per_world)
     session.profile:store_explored(self.entry, self.explored, self.map.w) -- la carte reste acquise
@@ -180,8 +190,125 @@ function MovementTest:start_dying()
     left = self.local_lives
     if left <= 0 then self.local_lives = dcfg.health.lives_per_world end
   end
-  self.dying = { timer = dcfg.death.duration, lives_left = left }
+  self.dying = { timer = dcfg.death.duration, lives_left = left, reason = reason, relics_lost = reverted }
   actions.reset()
+end
+
+-- Évasion (Mission 08) -------------------------------------------------------------
+
+-- Prise de l'artefact (ou « rejouer l'évasion » dans un temple déjà réussi, D07) : alarme et chrono
+function MovementTest:start_escape(elapsed)
+  local resumed = elapsed and elapsed > 0
+  self.escape = Escape.new(self.temple, self.map, { elapsed = elapsed })
+  self.renderer.escape = self.escape
+  self.state.carrying = true
+  self.escape_started_gold = self.state.progression.gold_total or 0
+  -- Éboulements déjà passés (reprise) : gravats à l'écran
+  for _, ev in ipairs(self.escape.events) do
+    if ev.done then
+      for _, t in ipairs(ev.tiles) do self.renderer.tilemap:set_rubble(t[1], t[2]) end
+    end
+  end
+  self.minimap:mark_dirty()
+  if not resumed then
+    self.player:celebrate()
+    self:react(dcfg.portraits.joy)
+    self.camera:shake(ecfg.alarm_shake[1], ecfg.alarm_shake[2])
+    self.alarm_flash = 1.0
+    self.hud:message("Le temple s'effondre ! Trouve une sortie !")
+    self.save_soon = true
+  end
+end
+
+-- Code d'une case sous le centre du joueur, et clé de sortie si c'en est une
+function MovementTest:exit_under_player()
+  local ts = self.map.tile_size
+  local tx, ty = math.floor(self.player.x / ts), math.floor(self.player.y / ts)
+  local code = self.map:get(tx, ty)
+  if code == GridMap.ENTRANCE then return "entrance", "l'entrée" end
+  if code == GridMap.EXIT then
+    for i, ex in ipairs(self.temple.exits) do
+      if ex.tx == tx and ex.ty == ty then return "e" .. i, "sortie " .. i end
+    end
+    return "e?", "sortie"
+  end
+  return nil
+end
+
+function MovementTest:handle_escape_events(events)
+  for _, e in ipairs(events) do
+    local t = e.type
+    if t == "collapse_warn" then
+      self.camera:shake(1.5, ecfg.warn_time)
+      self.hud:message("Grondement… le plafond va céder !")
+    elseif t == "tile_changed" then
+      self.renderer:tile_changed(e.tx, e.ty)
+      self.renderer.tilemap:set_rubble(e.tx, e.ty)
+      self.minimap:mark_dirty()
+    elseif t == "collapse" then
+      self.camera:shake(ecfg.collapse_shake[1], ecfg.collapse_shake[2])
+      if e.crushed then
+        -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
+        self.health.invulnerable = 0
+        self.health:hit(1)
+        local sx, sy = self.dangers.last_safe_x, self.dangers.last_safe_y
+        if sx then
+          self.player.x, self.player.y, self.player.prev_x, self.player.prev_y = sx, sy, sx, sy
+        end
+      end
+    elseif t == "timeout" then
+      self:start_dying("timeout")
+      return
+    end
+  end
+end
+
+-- Sortie atteinte pendant l'évasion : score, médaille, records, sauvegarde, écran de résultat
+function MovementTest:escape_success(exit_key, exit_label)
+  local st, t = self.state, self.temple
+  local escape_time = self.escape.elapsed
+  local gold_total, gold_taken = 0, 0
+  for i, g in ipairs(t.gold) do
+    gold_total = gold_total + (g.value or 1)
+    if st.gold_taken[i] then gold_taken = gold_taken + (g.value or 1) end
+  end
+  local secrets_found = #st.progress.secrets_found
+  local relics_taken = #st.progress.relics_taken
+  local result = scoring.compute({
+    time_left = self.escape:time_left(), countdown = self.escape.countdown,
+    gold_taken = gold_taken, gold_total = gold_total,
+    secrets_found = secrets_found, secrets_total = #t.secrets,
+    relics_taken = relics_taken, relics_total = #t.relics,
+    hearts = self.health.hearts, max_hearts = self.health.max,
+  })
+  st:commit_run_relics()
+  local results = self.entry and self.entry.results or self.local_results or {}
+  local first = not st.artifact_taken
+  local beaten = scoring.update_records(results, result, escape_time, exit_key)
+  if self.entry then
+    self.entry.results = results
+    self.entry.progress.artifact_taken = true
+    local prog = session.profile.data.progression
+    prog.stats = prog.stats or {}
+    prog.stats.escapes = (prog.stats.escapes or 0) + 1
+    session.profile:store_explored(self.entry, self.explored, self.map.w)
+    session.profile:invalidate_suspend()
+    session.profile:save()
+  else
+    self.local_results = results
+  end
+  local o = self.options
+  local data = {
+    score = result.score, medal = result.medal, points = result.points,
+    escape_time = escape_time, countdown = self.escape.countdown, exit_label = exit_label,
+    gold = { gold_taken, gold_total }, secrets = { secrets_found, #t.secrets },
+    relics = { relics_taken, #t.relics }, hearts = { self.health.hearts, self.health.max },
+    beaten = first and {} or beaten, first_escape = first,
+  }
+  local back = o.on_exit or function()
+    scenes.switch(MovementTest.new({ temple = o.temple, entry = o.entry, exit_label = o.exit_label }))
+  end
+  scenes.switch(require("src.scenes.result").new(data, back))
 end
 
 function MovementTest:finish_dying()
@@ -220,12 +347,42 @@ function MovementTest:fixed_update(step)
       if actions.consume("item_" .. i) then self:use_item(i) end
     end
     -- Dangers : temps du temple ralenti par le sablier ; le chat et son poison ne le sont pas
-    self.dangers:update(step * self.items:time_scale(), p, self.health)
+    local scale = self.items:time_scale()
+    self.dangers:update(step * scale * (self.escape and ecfg.trap_speedup or 1), p, self.health)
     self.health:update(step)
     self.items:update(step)
     self:handle_danger_events(self.dangers:take_events())
     self:handle_danger_events(self.health:take_events())
-    if self.health:dead() then self:start_dying() end
+    if self.escape and not self.dying then
+      local cscale = ecfg.hourglass_slows_countdown and scale or 1 -- D03
+      self.escape:update(step * cscale, p)
+      self:handle_escape_events(self.escape:take_events())
+    end
+    if self.health:dead() and not self.dying then self:start_dying() end
+    if self.dying then return end
+
+    -- Sorties : pendant l'évasion, victoire ; dans un temple déjà réussi, départ libre (D07)
+    local exit_key, exit_label = self:exit_under_player()
+    if exit_key and self.escape then
+      self:escape_success(exit_key, exit_label)
+      return
+    elseif exit_key and st.artifact_taken and exit_key ~= "entrance" then
+      self.hud:message("Tu quittes le temple")
+      self:persist_now()
+      if self.on_exit then self.on_exit() end
+      return
+    end
+
+    -- D13 : message d'aide la première fois que le chat approche de l'artefact
+    if not self.artifact_hint and not self.escape and not st.artifact_taken then
+      local tr, ts = self.temple.treasure, self.map.tile_size
+      local dx, dy = (tr.tx + 0.5) * ts - p.x, (tr.ty + 0.5) * ts - p.y
+      local r = ecfg.hint_tiles * ts
+      if dx * dx + dy * dy < r * r then
+        self.artifact_hint = true
+        self.hud:message("L'artefact ! Le prendre fera s'effondrer le temple.")
+      end
+    end
   end
 
   for action, name in pairs(ACTION_NAMES) do -- chaque action est indépendante : ordre sans effet
@@ -309,6 +466,8 @@ function MovementTest:handle_events(events)
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       hud:message(e.opened > 0 and "Un mécanisme s'ouvre au loin…" or "Clac !")
       self.save_soon = true
+    elseif t == "artifact" then
+      if not self.escape then self:start_escape(0) end
     elseif t == "plate" then
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       hud:message(e.opened > 0 and "Clic ! Des pics se baissent…" or "Clic !")
@@ -376,7 +535,8 @@ function MovementTest:persist_now()
   profile:store_explored(self.entry, self.explored, self.map.w)
   local ok, err = profile:save()
   local p = self.player
-  profile:write_suspend({ temple_key = self.entry.key, phase = "exploration",
+  profile:write_suspend({ temple_key = self.entry.key, phase = self.escape and "escape" or "exploration",
+                          escape = self.escape and { elapsed = self.escape.elapsed } or nil,
                           player = { x = p.x, y = p.y, facing = p.facing },
                           visit = self.state and self.state:visit_snapshot() or nil,
                           run = self.health and { health = self.health:snapshot(), items = self.items:snapshot() } or nil })
@@ -394,6 +554,7 @@ function MovementTest:update(dt)
   self.camera:update(dt)
   if self.hud then self.hud:update(dt) end
   if self.hurt_flash then self.hurt_flash = math.max(0, self.hurt_flash - dt) end
+  if self.alarm_flash then self.alarm_flash = math.max(0, self.alarm_flash - dt) end
   if self.reaction then
     self.reaction.timer = self.reaction.timer - dt
     if self.reaction.timer <= 0 then self.reaction = nil end
@@ -495,6 +656,12 @@ function MovementTest:draw()
   if self.hud then
     local lg = love.graphics
     -- Sablier : léger voile bleu ; coup reçu : bref voile rouge
+    if (self.alarm_flash or 0) > 0 then -- alarme : pulsations rouges
+      lg.push("all"); lg.origin()
+      lg.setColor(1, 0.15, 0.05, 0.25 * self.alarm_flash * (0.5 + 0.5 * math.sin(self.alarm_flash * 30)))
+      lg.rectangle("fill", 0, 0, lg.getDimensions())
+      lg.pop()
+    end
     if self.items:time_scale() < 1 or (self.hurt_flash or 0) > 0 then
       lg.push("all")
       lg.origin()
@@ -509,6 +676,7 @@ function MovementTest:draw()
       keys = st:key_count(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
       lives = self:lives(),
+      countdown = self.escape and self.escape:time_left() or nil,
       portrait = self.reaction and self.reaction.name or nil,
       items = self.items,
       prompt = (not self.dying and target) and target.label or nil,
