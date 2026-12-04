@@ -252,7 +252,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
 | D27 | Brouillard dans le temple | **Hypothèse retenue** : jamais vu = noir, déjà visité = assombri, autour du chat = net | Mission 09 |
 | D28 | Les 9 vies : santé dans un temple et conséquence à 0 vie | Proposition : 3 cœurs dans un temple ; perdre tous ses cœurs = 1 vie perdue et retour à l'entrée du temple (carte et secrets conservés) ; à 0 vie, retour sur la carte, le temple est à refaire et les vies remontent à 9, mais le badge « 9 vies » de ce monde est perdu | Mission 07 |
-| D29 | Fragments de carte | Proposition : le fragment est dans le coffre de la salle secrète (chaque temple en garantit une) ; le temple caché se débloque à 5 fragments | Mission 09 |
+| D29 | Fragments de carte | **Appliqué (04/12/2026)** : un fragment par temple, dans un coffre choisi d'après la seed du temple (de préférence un coffre ordinaire ; le coffre de la salle secrète garde sa relique). À l'ouverture, la carte sort du coffre et flotte ; E (« Ramasser ») la prend. Acquis définitivement. Temple caché à 5 fragments : Mission 09 | Mission 06–09 |
 | D30 | Tenues du chat | Proposition : une tenue par monde (relique du temple caché) + quelques tenues pour des paliers de reliques ; dessinées par-dessus le chat dans les 4 directions | Mission 09 (gain) et 11 (menu) |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
 
@@ -281,8 +281,8 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 
 | Élément | Comportement |
 |---|---|
-| Cœurs | 3 par temple. Un coup = 1 cœur, puis 1,2 s d'invulnérabilité (le chat clignote). |
-| Vies (D28) | 9 par monde. Plus de cœurs : une vie perdue, message, retour à l'entrée du temple (cases explorées, secrets, coffres, or conservés ; clés, leviers, dangers, cœurs et accessoires remis à zéro). À 0 vie : retour à la carte (pour l'instant le titre), les vies reviennent à 9, le badge « 9 vies » du monde est perdu. |
+| Santé (pattes) | 3 pattes de chat par temple (affichées sous les vies). Un coup = 1 patte, puis 1,2 s d'invulnérabilité (le chat clignote). |
+| Vies (D28) | 9 par monde, affichées en 9 cœurs à côté du portrait ; un cœur perdu s'efface en fondu (éclat blanc, monte et rétrécit), aussi en grand sur l'écran « Une vie perdue ». Plus de pattes : une vie perdue, message, retour à l'entrée du temple (cases explorées, secrets, coffres, or conservés ; clés, leviers, dangers, cœurs et accessoires remis à zéro). À 0 vie : retour à la carte (pour l'instant le titre), les vies reviennent à 9, le badge « 9 vies » du monde est perdu. |
 | Poison | Serpent. Le chat devient vert ; 1 cœur perdu toutes les 6 s pendant 13 s ; l'antidote le soigne. |
 | Pics | Sortent du sol en cycle : rentrés → à moitié (annonce 0,6 s) → sortis (dangereux 0,9 s). |
 | Flammes | Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
@@ -311,6 +311,7 @@ Les créatures restent dans leur salle ; pièges et créatures reprennent leur �
 | Compte à rebours | Durée fixée par le plan d'effondrement du temple (au moins 30 s, ≥ 1,4 × le trajet minimal). Gros chiffres sous l'or, rouges et clignotants sous 10 s. Le sablier le ralentit (D03). |
 | Éboulements | Planifiés à la génération, entre 20 % et 80 % du temps. Annoncés 1,5 s avant (grondement, secousse, poussière et pierres qui tombent sur les cases). Les cases deviennent des gravats infranchissables. Pris dessous : un cœur, retour sur la dernière case sûre. L'entrée peut être bouchée (D06) ; une sortie reste toujours atteignable (V8). |
 | Pièges | Tournent 1,3 fois plus vite pendant l'évasion (toujours annoncés). |
+| Urgence (04/12/2026) | Pendant toute l'évasion : secousses d'écran par intermittence avec petits flashs rouges, de plus en plus rapprochées (toutes les 2–4 s au début, 0,7–1,6 s à la fin) ; bord rouge de l'écran qui pulse de plus en plus fort et vite. Éboulement : forte secousse, flash rouge, voile de poussière et nuage de pierres projetées. Réglages : `urgency` dans `data/escape.lua`. |
 | Victoire | Atteindre une sortie ou l'entrée : écran de résultat (temps, or, secrets, reliques, cœurs, score, médaille, records battus). L'artefact est rapporté ; les reliques de la visite sont acquises (D08). |
 | Échec | Plus de cœurs ou chrono écoulé (« Le temple s'est effondré ! ») : une vie perdue (D28), retour à l'entrée, l'artefact reste dans le temple, les reliques de la visite retournent dans leur coffre. |
 | Reprise | Une évasion interrompue (appel, fermeture forcée) reprend au même instant, éboulements passés compris. |
@@ -318,3 +319,7 @@ Les créatures restent dans leur salle ; pièges et créatures reprennent leur �
 | Records | Par temple : meilleur score, meilleur temps, meilleure médaille, nombre d'évasions ; meilleur temps par sortie (et par l'entrée). |
 
 Après l'écran de résultat : retour au titre en attendant la carte du monde (Mission 09).
+
+## 16. Fragments de carte (04/12/2026) [IMPLÉMENTÉ dans le temple]
+
+Un fragment par temple, caché dans un coffre (D29). Quand ce coffre s'ouvre, la carte sort du coffre (montée de 0,7 s après l'ouverture du couvercle) et flotte au-dessus ; « Ramasser » (E) la prend : saut de joie, message « Fragment de carte ! (n/5) ». Le fragment est acquis immédiatement et définitivement (il ne retourne pas dans le coffre en cas d'échec, contrairement aux reliques). Un coffre ouvert mais dont la carte n'a pas été ramassée la garde au-dessus de lui jusqu'à la visite suivante. Compte par monde ; le temple caché qui s'ouvre à 5 fragments arrive en Mission 09.

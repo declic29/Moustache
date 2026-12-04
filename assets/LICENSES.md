@@ -11,6 +11,7 @@
 | Clé ancienne | `_sources/items/key_2.png` → `assets/gfx/key_ancient.png` (original) et `key_ancient_small.png` (sol) | Création personnelle du développeur (03/12/2026) | Propriété du projet | Version réduite par `_sources/items/make_key.py`. |
 | Artefact : statue d'ange dorée (monde jungle) | `_sources/artifacts/statue_of_angel.png` → `assets/gfx/artifact_angel.png` | Création personnelle du développeur (03/12/2026) | Propriété du projet | Taille d'origine (42×65). |
 | Coffre en bois animé (20 images, 16 px) | `_sources/items/wooden-chest_16px_scroller_outline_lit.png` → `assets/gfx/chest_wooden.png` | Fourni par le développeur le 04/12/2026. **Source et licence à confirmer** (le nom du fichier évoque un pack) | **À confirmer** | Utilisé tel quel. |
+| Fragment de carte | `_sources/items/19-Lost.png` → `assets/gfx/map_fragment.png` | Fourni par le développeur le 04/12/2026. **Source et licence à confirmer** | **À confirmer** | Recadré (28×25). |
 | Tuiles, objets, créatures, héros 8 directions provisoires | `assets/gfx/placeholder_jungle_*.png` | Générés par le code du projet (`src/render/placeholder_art.lua`) | Propriété du projet | Graphismes provisoires. |
 
 Tout nouvel asset tiers doit être ajouté ici **avant** son intégration (CLAUDE.md §8).

@@ -191,6 +191,7 @@ function MovementTest:start_dying(reason)
     if left <= 0 then self.local_lives = dcfg.health.lives_per_world end
   end
   self.dying = { timer = dcfg.death.duration, lives_left = left, reason = reason, relics_lost = reverted }
+  self.hud:lose_life(left + 1) -- le cœur perdu s'efface en fondu
   actions.reset()
 end
 
@@ -220,6 +221,65 @@ function MovementTest:start_escape(elapsed)
   end
 end
 
+-- Ambiance d'urgence (visuelle) : secousses par intermittence et petits flashs rouges,
+-- de plus en plus rapprochés à mesure que le compte à rebours s'écoule
+local function lerp(a, b, t) return a + (b - a) * t end
+
+function MovementTest:urgency_level()
+  if not self.escape then return 0 end
+  return 1 - self.escape:time_left() / math.max(1, self.escape.countdown)
+end
+
+function MovementTest:update_urgency(dt)
+  if not self.escape or self.dying then return end
+  local u = ecfg.urgency
+  local k = self:urgency_level()
+  self.rumble_timer = (self.rumble_timer or 1.0) - dt
+  if self.rumble_timer <= 0 then
+    local lo = lerp(u.rumble_every[1], u.rumble_every_end[1], k)
+    local hi = lerp(u.rumble_every[2], u.rumble_every_end[2], k)
+    self.rumble_timer = lo + love.math.random() * (hi - lo)
+    self.camera:shake(u.rumble_shake[1] * (1 + k), u.rumble_shake[2])
+    self.red_flash = u.flash[2]
+  end
+end
+
+-- Bord rouge qui pulse + flashs (dessinés par-dessus le temple, sous l'interface)
+function MovementTest:draw_urgency()
+  local lg = love.graphics
+  local u = ecfg.urgency
+  local w, h = lg.getDimensions()
+  lg.push("all")
+  lg.origin()
+  if self.escape and not self.dying then
+    local k = self:urgency_level()
+    local hz = lerp(u.pulse_hz[1], u.pulse_hz[2], k)
+    local pulse = 0.6 + 0.4 * math.sin(clock.real_time * hz * 2 * math.pi)
+    local a = lerp(u.vignette[1], u.vignette[2], k) * pulse
+    local band = math.floor(math.min(w, h) * 0.12)
+    local steps = 8
+    local s = math.max(1, math.ceil(band / steps))
+    for i = 0, steps - 1 do -- bandes de plus en plus transparentes vers le centre
+      local f = 1 - i / steps
+      lg.setColor(0.9, 0.05, 0.02, a * f * f / 2)
+      local d = i * s
+      lg.rectangle("fill", d, d, w - 2 * d, s)
+      lg.rectangle("fill", d, h - d - s, w - 2 * d, s)
+      lg.rectangle("fill", d, d + s, s, h - 2 * d - 2 * s)
+      lg.rectangle("fill", w - d - s, d + s, s, h - 2 * d - 2 * s)
+    end
+  end
+  if (self.red_flash or 0) > 0 then
+    lg.setColor(1, 0.1, 0.05, u.flash[1] * math.min(1, self.red_flash / u.flash[2]))
+    lg.rectangle("fill", 0, 0, w, h)
+  end
+  if (self.dust_flash or 0) > 0 then
+    lg.setColor(0.85, 0.75, 0.6, 0.35 * self.dust_flash / 0.35)
+    lg.rectangle("fill", 0, 0, w, h)
+  end
+  lg.pop()
+end
+
 -- Code d'une case sous le centre du joueur, et clé de sortie si c'en est une
 function MovementTest:exit_under_player()
   local ts = self.map.tile_size
@@ -239,7 +299,8 @@ function MovementTest:handle_escape_events(events)
   for _, e in ipairs(events) do
     local t = e.type
     if t == "collapse_warn" then
-      self.camera:shake(1.5, ecfg.warn_time)
+      self.camera:shake(ecfg.warn_shake, ecfg.warn_time)
+      self.red_flash = ecfg.urgency.flash[2]
       self.hud:message("Grondement… le plafond va céder !")
     elseif t == "tile_changed" then
       self.renderer:tile_changed(e.tx, e.ty)
@@ -247,6 +308,9 @@ function MovementTest:handle_escape_events(events)
       self.minimap:mark_dirty()
     elseif t == "collapse" then
       self.camera:shake(ecfg.collapse_shake[1], ecfg.collapse_shake[2])
+      self.red_flash = ecfg.urgency.flash[2] * 2
+      self.dust_flash = 0.35
+      self.renderer:dust_burst(e.tiles)
       if e.crushed then
         -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
         self.health.invulnerable = 0
@@ -479,9 +543,16 @@ function MovementTest:handle_events(events)
     elseif t == "plate_click" then
       hud:message("Clic !")
       self.save_soon = true
+    elseif t == "fragment_out" then
+      self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
+    elseif t == "fragment" then
+      self.player:celebrate()
+      self:react(dcfg.portraits.joy)
+      self.hud:message(string.format("Fragment de carte ! (%d/5)", e.count))
+      self.save_soon = true
     elseif t == "chest" then
       self.renderer:chest_opened(e.chest)
-      hud:message(string.format("Coffre : %d pièces d'or", e.value))
+      if e.value > 0 then hud:message(string.format("Coffre : %d pièces d'or", e.value)) end
       self.save_soon = true
     elseif t == "relic" then
       self.renderer:chest_opened(e.chest)
@@ -555,6 +626,9 @@ function MovementTest:update(dt)
   if self.hud then self.hud:update(dt) end
   if self.hurt_flash then self.hurt_flash = math.max(0, self.hurt_flash - dt) end
   if self.alarm_flash then self.alarm_flash = math.max(0, self.alarm_flash - dt) end
+  if self.red_flash then self.red_flash = math.max(0, self.red_flash - dt) end
+  if self.dust_flash then self.dust_flash = math.max(0, self.dust_flash - dt) end
+  self:update_urgency(dt)
   if self.reaction then
     self.reaction.timer = self.reaction.timer - dt
     if self.reaction.timer <= 0 then self.reaction = nil end
@@ -656,6 +730,7 @@ function MovementTest:draw()
   if self.hud then
     local lg = love.graphics
     -- Sablier : léger voile bleu ; coup reçu : bref voile rouge
+    self:draw_urgency()
     if (self.alarm_flash or 0) > 0 then -- alarme : pulsations rouges
       lg.push("all"); lg.origin()
       lg.setColor(1, 0.15, 0.05, 0.25 * self.alarm_flash * (0.5 + 0.5 * math.sin(self.alarm_flash * 30)))
@@ -675,7 +750,7 @@ function MovementTest:draw()
       gold = st.progression.gold_total,
       keys = st:key_count(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
-      lives = self:lives(),
+      lives = self.dying and self.dying.lives_left or self:lives(),
       countdown = self.escape and self.escape:time_left() or nil,
       portrait = self.reaction and self.reaction.name or nil,
       items = self.items,

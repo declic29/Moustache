@@ -158,4 +158,37 @@ return {
     st2:update(tr.tx * TS + 8, (tr.ty + 1) * TS + 8, 5, 4, 7)
     eq(st2.target.label, "Rejouer l'évasion", "D07 : rejouer")
   end },
+  { name = "fragment de carte : sort du coffre choisi, se ramasse avec E, permanent", fn = function()
+    local t
+    for seed = 1, 500 do
+      local c = generator.generate(seed, 3)
+      if #c.chests >= 2 then t = c break end
+    end
+    local map = GridMap.from_temple(t, TS)
+    local progress, prog = {}, { gold_total = 0, relics = {} }
+    local st = TempleState.new(t, map, { progress = progress, progression = prog, temple_key = "n1" })
+    local fc = st.fragment_chest
+    h.is_true(fc ~= nil, "un coffre porte le fragment")
+    h.is_true(t.chests[fc].content ~= "relic", "pas le coffre de la relique")
+    -- toujours le même coffre pour ce temple
+    local again = TempleState.new(t, GridMap.from_temple(t, TS), {})
+    eq(again.fragment_chest, fc, "coffre déterministe")
+    st:open_chest(fc)
+    local out = false
+    for _, e in ipairs(st:take_events()) do if e.type == "fragment_out" then out = true end end
+    h.is_true(out, "la carte sort du coffre")
+    eq(prog.gold_total, 0, "pas d'or dans ce coffre")
+    local c = t.chests[fc]
+    st:update(c.tx * TS + 8, (c.ty + 1) * TS + 8, 5, 4, 7)
+    h.is_true(st.target and st.target.kind == "fragment", "fragment ciblé")
+    eq(st.target.label, "Ramasser", "libellé")
+    st:interact(c.tx * TS + 8, (c.ty + 1) * TS + 8, 7)
+    local got
+    for _, e in ipairs(st:take_events()) do if e.type == "fragment" then got = e end end
+    h.is_true(got and got.count == 1, "fragment 1/5")
+    h.is_true(progress.fragment_taken, "sauvegardé dans le temple")
+    eq(prog.fragments.jungle[1], "n1", "ajouté aux fragments du monde")
+    local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)) })
+    h.is_true(not st2:fragment_waiting(), "plus de fragment à la visite suivante")
+  end },
 }

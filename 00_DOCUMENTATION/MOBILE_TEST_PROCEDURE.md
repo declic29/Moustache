@@ -198,3 +198,6 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 - [ ] Laisser le chrono s'écouler : « Le temple s'est effondré ! », une vie perdue, retour à l'entrée, la statue est de nouveau là.
 - [ ] Fermer l'appli de force pendant l'évasion puis **Continuer** : l'évasion reprend au même temps restant.
 - [ ] Revenir dans un temple réussi : statue translucide, « Rejouer l'évasion » ; une sortie prise sans rejouer ramène au titre sans résultat.
+
+- [ ] En haut à gauche : 9 cœurs (vies) et 3 pattes (santé). Perdre ses 3 pattes : un cœur s'efface en fondu (en haut et en grand sur l'écran « Une vie perdue »).
+- [ ] Un des coffres contient une carte : à l'ouverture, elle sort du coffre et flotte ; « Ramasser » (E) : saut de joie, « Fragment de carte ! (1/5) ».

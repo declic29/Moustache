@@ -5,8 +5,20 @@
 return {
   warn_time = 1.5,          -- s : poussière et grondement avant chaque éboulement (au moins 1,5 s)
   trap_speedup = 1.3,       -- pendant l'évasion, les pièges tournent 1,3 fois plus vite (toujours annoncés)
-  alarm_shake = { 4, 0.8 }, -- secousse à la prise de l'artefact
-  collapse_shake = { 3, 0.4 },
+  alarm_shake = { 5, 1.0 }, -- secousse à la prise de l'artefact
+  collapse_shake = { 6, 0.7 },  -- éboulement : forte secousse, flash et nuage de poussière
+  warn_shake = 2.5,             -- grondement pendant l'annonce d'un éboulement
+
+  -- Ambiance d'urgence pendant l'évasion (effets visuels, retour du développeur le 04/12/2026) :
+  -- secousses par intermittence avec petits flashs rouges, bord rouge qui pulse, de plus en plus fort
+  urgency = {
+    rumble_every = { 1.8, 4.0 },  -- s entre deux secousses au début de l'évasion…
+    rumble_every_end = { 0.7, 1.6 }, -- … et à la fin du compte à rebours
+    rumble_shake = { 2.5, 0.45 }, -- amplitude (px) et durée de chaque secousse
+    flash = { 0.28, 0.2 },        -- petit flash rouge : opacité maximale et durée
+    vignette = { 0.12, 0.45 },    -- bord rouge : opacité au début et à la fin
+    pulse_hz = { 1.2, 3.0 },      -- vitesse des pulsations du bord rouge (début, fin)
+  },
   hint_tiles = 5,           -- message d'aide quand le chat s'approche de l'artefact
   hourglass_slows_countdown = true, -- D03
 

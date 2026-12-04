@@ -14,6 +14,7 @@
 -- Le module ne dessine rien et ne touche pas à LÖVE : il modifie la carte (portes, murs secrets)
 -- et produit des événements que la scène traduit en messages, sauts de joie, secousses, sauvegardes.
 local GridMap = require("src.game.grid_map")
+local rng = require("src.core.rng")
 local default_cfg = require("data.interactions")
 
 local TempleState = {}
@@ -76,6 +77,18 @@ function TempleState.new(temple, map, options)
   self.doors_open = list_to_set(self.visit.doors)
   self.plates_pressed = list_to_set(self.visit.plates)
   self.artifact_taken = p.artifact_taken == true -- artefact déjà rapporté (D07 : exploration libre)
+  -- Fragment de carte (D29, 04/12/2026) : dans un coffre choisi d'après la seed du temple,
+  -- de préférence un coffre ordinaire (le coffre de la salle secrète garde sa relique)
+  self.world = options.world or "jungle"
+  self.fragment_taken = p.fragment_taken == true
+  local candidates = {}
+  for i, c in ipairs(temple.chests) do
+    if c.content ~= "relic" then candidates[#candidates + 1] = i end
+  end
+  if #candidates == 0 then for i = 1, #temple.chests do candidates[i] = i end end
+  if #candidates > 0 then
+    self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
+  end
   self.carrying = false                         -- vrai pendant l'évasion
 
   -- Index par case (une case porte au plus un élément de chaque sorte)
@@ -225,11 +238,35 @@ function TempleState:open_chest(i)
       vr[#vr + 1] = relic_index
     end
     self:emit("relic", { chest = i, secret = c.secret ~= nil })
+  elseif i == self.fragment_chest then
+    self:emit("chest", { chest = i, value = 0, secret = c.secret ~= nil })
   else
     local value = self.cfg.chest_gold
     self.progression.gold_total = (self.progression.gold_total or 0) + value
     self:emit("chest", { chest = i, value = value, secret = c.secret ~= nil })
   end
+  if i == self.fragment_chest and not self.fragment_taken then
+    self:emit("fragment_out", { chest = i })
+  end
+end
+
+-- Fragment sorti de son coffre (coffre ouvert, fragment pas encore ramassé)
+function TempleState:fragment_waiting()
+  return self.fragment_chest ~= nil and self.chests_opened[self.fragment_chest] and not self.fragment_taken
+end
+
+function TempleState:take_fragment()
+  if not self:fragment_waiting() then return end
+  self.fragment_taken = true
+  self.progress.fragment_taken = true
+  local prog = self.progression
+  prog.fragments = prog.fragments or {}
+  prog.fragments[self.world] = prog.fragments[self.world] or {}
+  local list = prog.fragments[self.world]
+  local known = false
+  for _, k in ipairs(list) do if k == self.temple_key then known = true end end
+  if not known then list[#list + 1] = self.temple_key end
+  self:emit("fragment", { count = #list })
 end
 
 function TempleState:reveal_secret(i)
@@ -377,6 +414,14 @@ function TempleState:find_target(x, y, facing)
   for i, c in ipairs(t.chests) do
     if not self.chests_opened[i] then consider("chest", i, c.tx, c.ty, "Ouvrir", true) end
   end
+  -- Fragment de carte qui flotte au-dessus de son coffre ouvert : prioritaire
+  if self:fragment_waiting() then
+    local c = t.chests[self.fragment_chest]
+    local cx, cy = c.tx * ts + ts / 2, c.ty * ts + ts / 2
+    if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 4) ^ 2 then
+      return { kind = "fragment", tx = c.tx, ty = c.ty - 2, actionable = true, label = "Ramasser" }
+    end
+  end
   -- Artefact (statue haute : on peut l'atteindre d'un peu plus loin). D13 : pas de confirmation.
   if not self.carrying and t.treasure then
     local tr = t.treasure
@@ -404,6 +449,8 @@ function TempleState:interact(x, y, facing)
     self:pull_lever(target.index)
   elseif target and target.kind == "chest" then
     self:open_chest(target.index)
+  elseif target and target.kind == "fragment" then
+    self:take_fragment()
   elseif target and target.kind == "artifact" then
     self:emit("artifact", { replay = self.artifact_taken })
   elseif target and target.kind == "door" then

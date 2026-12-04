@@ -60,6 +60,10 @@ function TempleRenderer.new(map, temple, biome)
       self.chest_quads[i] = love.graphics.newQuad(col * ca.cell, row * ca.cell, ca.cell, ca.cell, iw, ih)
     end
   end
+  if love.filesystem.getInfo("assets/gfx/map_fragment.png", "file") then
+    self.fragment_image = love.graphics.newImage("assets/gfx/map_fragment.png")
+    self.fragment_image:setFilter("nearest", "nearest")
+  end
   local art = self.set.def.artifact
   if art and love.filesystem.getInfo(art.image, "file") then
     self.artifact_image = love.graphics.newImage(art.image)
@@ -237,6 +241,11 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
+    -- Fragment de carte : sort du coffre qui vient de s'ouvrir et flotte au-dessus
+    if st and self.fragment_image and st.fragment_waiting and st:fragment_waiting() then
+      local c = t.chests[st.fragment_chest]
+      if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then self:push(c.ty * ts + 15, "fragment", c.tx, c.ty) end
+    end
     for _, l in ipairs(t.locks) do
       if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
         if l.kind == "key" then
@@ -383,6 +392,24 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   elseif kind == "coin" then
     local f = (math.floor(self.time * 8) + e.a + e.b) % 4 + 1
     cell(def.coin[f], e.a, e.b)
+  elseif kind == "fragment" then
+    -- montée de 0,7 s depuis le coffre (après l'ouverture du couvercle), puis flottement et éclat
+    local img = self.fragment_image
+    local w, h = img:getDimensions()
+    local t0 = self.chest_opened_at[self.state.fragment_chest]
+    local rise = 1
+    if t0 then rise = math.max(0, math.min(1, (self.time - t0 - 0.3) / 0.7)) end
+    local ease = 1 - (1 - rise) * (1 - rise)
+    local bob = rise >= 1 and math.floor(math.sin(self.time * 3) * 1.5 + 0.5) or 0
+    local cx = e.a * ts + ts / 2 - cam_x
+    local base = e.b * ts + 6 - cam_y           -- intérieur du coffre
+    local y = base - h - math.floor(14 * ease) - bob
+    local alpha = math.min(1, rise * 3)
+    lg.setColor(1, 0.95, 0.6, 0.25 * alpha)
+    lg.ellipse("fill", cx, y + h / 2, w * 0.7, h * 0.6)
+    lg.setColor(1, 1, 1, alpha)
+    lg.draw(img, math.floor(cx - w / 2), math.floor(y))
+    lg.setColor(1, 1, 1, 1)
   elseif kind == "chest_anim" then
     lg.draw(self.chest_image, self.chest_quads[self:chest_frame(e.c)], e.a * ts - cam_x, e.b * ts - cam_y)
   elseif kind == "chest" then
@@ -536,6 +563,48 @@ function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
   end
 end
 
+-- Éboulement : nuage de poussière et pierres projetées autour des cases (effet visuel, 1,2 s)
+function TempleRenderer:dust_burst(tiles)
+  self.bursts = self.bursts or {}
+  local ts = self.set.def.tile_size
+  for _, t in ipairs(tiles) do
+    local parts = {}
+    for k = 1, 22 do
+      local angle = love.math.random() * math.pi * 2
+      local speed = 15 + love.math.random() * 45
+      parts[k] = { x = t[1] * ts + ts / 2, y = t[2] * ts + ts / 2, vx = math.cos(angle) * speed,
+                   vy = math.sin(angle) * speed - 20, size = love.math.random(1, 3), rock = k % 3 == 0 }
+    end
+    self.bursts[#self.bursts + 1] = { t0 = self.time, parts = parts }
+  end
+end
+
+function TempleRenderer:draw_bursts(cam_x, cam_y)
+  if not self.bursts then return end
+  local lg = love.graphics
+  lg.push("all")
+  for i = #self.bursts, 1, -1 do
+    local b = self.bursts[i]
+    local age = self.time - b.t0
+    if age > 1.2 then
+      table.remove(self.bursts, i)
+    else
+      for _, p in ipairs(b.parts) do
+        local x = p.x + p.vx * age
+        local y = p.y + p.vy * age + 60 * age * age -- retombe
+        if p.rock then
+          lg.setColor(0.35, 0.28, 0.22, 1 - age / 1.2)
+          lg.rectangle("fill", math.floor(x - cam_x), math.floor(y - cam_y), p.size + 1, p.size + 1)
+        else
+          lg.setColor(0.72, 0.64, 0.52, 0.55 * (1 - age / 1.2))
+          lg.circle("fill", x - cam_x, y - cam_y, p.size + age * 6)
+        end
+      end
+    end
+  end
+  lg.pop()
+end
+
 -- Éboulement imminent : poussière et petites pierres qui tombent sur les cases concernées
 function TempleRenderer:draw_collapse_warnings(cam_x, cam_y)
   local esc = self.escape
@@ -627,6 +696,7 @@ function TempleRenderer:draw(px, py, player, camera)
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)
   self.lighting:apply()
   self:draw_collapse_warnings(cam_x, cam_y)
+  self:draw_bursts(cam_x, cam_y)
   self:draw_target_marker(cam_x, cam_y)
   self:draw_torch_reveal(px, py, cam_x, cam_y)
 end

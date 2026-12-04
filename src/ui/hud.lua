@@ -5,6 +5,8 @@ local display = require("src.platform.display")
 local text = require("src.ui.text")
 local cfg = require("data.interactions")
 local pcfg = require("data.dangers").portraits
+local MAX_LIVES = require("data.dangers").health.lives_per_world
+local FADE = 1.2 -- s : fondu d'un cœur de vie perdu
 
 local Hud = {}
 Hud.__index = Hud
@@ -46,23 +48,81 @@ function Hud:draw_portrait(info, font)
     if info.poisoned then lg.setColor(0.75, 1, 0.65, 1) else lg.setColor(1, 1, 1, 1) end
     lg.draw(self.portraits, q, x + pcfg.border * k, y + pcfg.border * k, 0, k, k)
   end
-  -- Cœurs et vies à droite du cadre
+  -- À droite du cadre : 9 cœurs de vies (04/12/2026), puis les pattes de santé du temple
   local fh = font:getHeight()
   local hx = x + fw * k + mm(2)
-  if info.max_hearts then
-    for i = 1, info.max_hearts do
-      self.heart(hx + (i - 1) * fh * 1.15, y + mm(0.5), fh * 1.05, i <= info.hearts, info.poisoned)
+  if info.lives then
+    local s = fh * 0.95
+    lg.setColor(0, 0, 0, 0.35)
+    lg.rectangle("fill", hx - mm(0.8), y - mm(0.3), MAX_LIVES * s * 1.08 + mm(1), s + mm(0.8), mm(0.8))
+    for i = 1, MAX_LIVES do
+      self:draw_life_heart(i, info.lives, hx + (i - 1) * s * 1.08, y, s)
     end
   end
-  if info.lives then
-    local t = string.format("×%d vie%s", info.lives, info.lives > 1 and "s" or "")
-    lg.setColor(0, 0, 0, 0.45)
-    lg.rectangle("fill", hx - mm(0.8), y + fh * 1.35, font:getWidth(t) + mm(1.6), fh + mm(0.6), mm(0.8))
-    lg.setColor(1, 0.92, 0.75, 1)
-    self.shadowed(t, hx, y + fh * 1.35 + mm(0.3))
+  if info.max_hearts then
+    local s = fh * 1.05
+    local py = y + fh * 1.3
+    lg.setColor(0, 0, 0, 0.35)
+    lg.rectangle("fill", hx - mm(0.8), py - mm(0.3), info.max_hearts * s * 1.15 + mm(1), s + mm(0.8), mm(0.8))
+    for i = 1, info.max_hearts do
+      self.paw(hx + (i - 1) * s * 1.15, py, s, i <= info.hearts, info.poisoned)
+    end
   end
   self.portrait_bottom = y + fw * k
   return self.portrait_bottom
+end
+
+-- Une vie vient d'être perdue : le cœur n° index s'efface en fondu (en montant et en rétrécissant)
+function Hud:lose_life(index)
+  self.fade = { index = index, t0 = love.timer.getTime() }
+end
+
+-- Cœur de vie n° i (lives = vies restantes) : plein, en fondu, ou absent
+function Hud:draw_life_heart(i, lives, x, y, s)
+  if i <= lives then
+    self.heart(x, y, s, true, false)
+    return
+  end
+  local f = self.fade
+  if f and f.index == i then
+    local age = love.timer.getTime() - f.t0
+    if age < FADE then
+      local p = age / FADE
+      local lg = love.graphics
+      local sc = 1 - 0.4 * p
+      local cx, cy = x + s / 2, y + s / 2 - p * s * 0.8
+      lg.push()
+      lg.translate(cx, cy)
+      lg.scale(sc, sc)
+      lg.translate(-s / 2, -s / 2)
+      local r, g, b = 0.92, 0.18, 0.20
+      local alpha = 1 - p
+      -- éclat blanc au début du fondu
+      if p < 0.25 then r, g, b = 1, 0.6 + p, 0.6 + p end
+      self.heart(0, 0, s, true, false, { r, g, b, alpha })
+      lg.pop()
+    end
+  end
+end
+
+-- Patte de chat (santé dans le temple) : coussinet et quatre doigts
+function Hud.paw(x, y, s, full, poisoned)
+  local lg = love.graphics
+  if full then
+    if poisoned then lg.setColor(0.45, 0.85, 0.30, 1) else lg.setColor(1.0, 0.72, 0.30, 1) end
+  else
+    lg.setColor(0.15, 0.10, 0.10, 0.8)
+  end
+  lg.ellipse("fill", x + s * 0.5, y + s * 0.66, s * 0.27, s * 0.22)
+  lg.circle("fill", x + s * 0.2, y + s * 0.38, s * 0.11)
+  lg.circle("fill", x + s * 0.38, y + s * 0.2, s * 0.11)
+  lg.circle("fill", x + s * 0.62, y + s * 0.2, s * 0.11)
+  lg.circle("fill", x + s * 0.8, y + s * 0.38, s * 0.11)
+  if full then
+    lg.setColor(0.4, 0.2, 0.08, 0.9)
+    lg.setLineWidth(math.max(1, s * 0.06))
+    lg.ellipse("line", x + s * 0.5, y + s * 0.66, s * 0.27, s * 0.22)
+  end
 end
 
 function Hud:message(str)
@@ -114,7 +174,7 @@ local function key_icon(x, y, s)
   lg.rectangle("fill", x + s * 0.82, y + s * 0.5, s * 0.12, s * 0.25)
 end
 
-function Hud.heart(x, y, s, full, poisoned)
+function Hud.heart(x, y, s, full, poisoned, color)
   local lg = love.graphics
   local r = s * 0.27
   local function shape(mode)
@@ -122,7 +182,9 @@ function Hud.heart(x, y, s, full, poisoned)
     lg.circle(mode, x + s * 0.7, y + s * 0.35, r)
     lg.polygon(mode, x + s * 0.06, y + s * 0.45, x + s * 0.94, y + s * 0.45, x + s * 0.5, y + s * 0.92)
   end
-  if full then
+  if color then
+    lg.setColor(color)
+  elseif full then
     if poisoned then lg.setColor(0.45, 0.85, 0.30, 1) else lg.setColor(0.92, 0.18, 0.20, 1) end
   else
     lg.setColor(0.15, 0.10, 0.10, 0.8)
@@ -166,6 +228,32 @@ function Hud:draw_death(dying, duration)
   lg.setFont(small)
   lg.setColor(1, 1, 1, a)
   lg.printf(line, safe.x, safe.y + safe.h * 0.36 + font:getHeight() + display.mm(3), safe.w, "center")
+  -- Les 9 cœurs, en grand : celui qui vient d'être perdu s'efface
+  local s = display.mm(7)
+  local total = MAX_LIVES * s * 1.15
+  local hx0 = safe.x + (safe.w - total) / 2
+  local hy = safe.y + safe.h * 0.36 - s - display.mm(5)
+  local left = dying.lives_left
+  local lost = left + 1
+  local age = (duration - dying.timer) - 0.3
+  for i = 1, MAX_LIVES do
+    local hx = hx0 + (i - 1) * s * 1.15
+    if i < lost then
+      self.heart(hx, hy, s, true, false, { 0.92, 0.18, 0.20, a })
+    elseif i == lost then
+      local p = math.max(0, math.min(1, age / FADE))
+      local sc = 1 - 0.4 * p
+      lg.push()
+      lg.translate(hx + s / 2, hy + s / 2 - p * s)
+      lg.scale(sc, sc)
+      lg.translate(-s / 2, -s / 2)
+      local c = p < 0.25 and { 1, 0.6 + p, 0.6 + p, a * (1 - p) } or { 0.92, 0.18, 0.20, a * (1 - p) }
+      self.heart(0, 0, s, true, false, c)
+      lg.pop()
+    else
+      self.heart(hx, hy, s, false, false, { 0.25, 0.15, 0.15, 0.5 * a })
+    end
+  end
   lg.pop()
 end
 
