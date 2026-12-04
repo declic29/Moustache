@@ -1,5 +1,7 @@
 # Licences des assets
 
+> Le développeur a déclaré le 04/12/2026 que tous les sprites qu'il a fournis sont de sa propre création (seule exception : l'aventurier humain d'origine, sous licence CC0).
+
 | Asset | Fichiers | Auteur / source | Licence | Remarques |
 |---|---|---|---|---|
 | Personnage principal (profil : statique, course, saut) | `_sources/hero/idle.gif`, `run.gif`, `jump.png` → `assets/gfx/hero_idle.png`, `hero_run.png`, `hero_jump.png` | **À compléter** (nom du pack, auteur, lien) | CC0 (déclarée par le développeur le 03/12/2026) | Aucune obligation de crédit ; créditer l'auteur reste une bonne pratique. |
@@ -10,8 +12,9 @@
 | Portraits du chat (7 expressions) et cadre | `_sources/portraits/*.png` → `assets/gfx/cat_portraits.png` ; cadre `assets/gfx/portrait_frame.png` | Portraits : création personnelle du développeur (03/12/2026) ; cadre dessiné pour le projet (`_sources/portraits/make_portraits.py`) | Propriété du projet | Convertis en pixel art 48×48. |
 | Clé ancienne | `_sources/items/key_2.png` → `assets/gfx/key_ancient.png` (original) et `key_ancient_small.png` (sol) | Création personnelle du développeur (03/12/2026) | Propriété du projet | Version réduite par `_sources/items/make_key.py`. |
 | Artefact : statue d'ange dorée (monde jungle) | `_sources/artifacts/statue_of_angel.png` → `assets/gfx/artifact_angel.png` | Création personnelle du développeur (03/12/2026) | Propriété du projet | Taille d'origine (42×65). |
-| Coffre en bois animé (20 images, 16 px) | `_sources/items/wooden-chest_16px_scroller_outline_lit.png` → `assets/gfx/chest_wooden.png` | Fourni par le développeur le 04/12/2026. **Source et licence à confirmer** (le nom du fichier évoque un pack) | **À confirmer** | Utilisé tel quel. |
-| Fragment de carte | `_sources/items/19-Lost.png` → `assets/gfx/map_fragment.png` | Fourni par le développeur le 04/12/2026. **Source et licence à confirmer** | **À confirmer** | Recadré (28×25). |
+| Coffre en bois animé (20 images, 16 px) | `_sources/items/wooden-chest_16px_scroller_outline_lit.png` → `assets/gfx/chest_wooden.png` | Création personnelle du développeur (déclarée le 04/12/2026) | Propriété du projet | Utilisé tel quel. |
+| Fragment de carte | `_sources/items/19-Lost.png` → `assets/gfx/map_fragment.png` | Création personnelle du développeur (déclarée le 04/12/2026) | Propriété du projet | Recadré (28×25). |
+| Éléments de décor (25 objets : lanternes, foyers, mobilier, portes, plantes) | `_sources/props/Megaprops_furniture_7.png` → `assets/gfx/props_jungle.png` | Création personnelle du développeur (fournie le 04/12/2026) | Propriété du projet | Découpés et convertis en pixel art par `_sources/props/make_props.py`. |
 | Tuiles, objets, créatures, héros 8 directions provisoires | `assets/gfx/placeholder_jungle_*.png` | Générés par le code du projet (`src/render/placeholder_art.lua`) | Propriété du projet | Graphismes provisoires. |
 
 Tout nouvel asset tiers doit être ajouté ici **avant** son intégration (CLAUDE.md §8).

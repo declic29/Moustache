@@ -61,13 +61,13 @@ function locks.place(r, L, count, kinds)
     -- Salles où placer la clé/le levier : S_i sans S_(i-1) (zone nouvellement accessible)
     local candidates = {}
     for k = 1, #rooms do
-      if side[k] and rooms[k].role ~= "secret" and (not previous_side or not previous_side[k]) then
+      if side[k] and rooms[k].role ~= "secret" and rooms[k].role ~= "vault" and (not previous_side or not previous_side[k]) then
         candidates[#candidates + 1] = k
       end
     end
     if #candidates == 0 then
       for k = 1, #rooms do
-        if side[k] and rooms[k].role ~= "secret" then candidates[#candidates + 1] = k end
+        if side[k] and rooms[k].role ~= "secret" and rooms[k].role ~= "vault" then candidates[#candidates + 1] = k end
       end
     end
     -- Éviter l'entrée si possible (la première clé ne doit pas être sous les pieds du joueur)

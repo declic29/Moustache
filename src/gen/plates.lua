@@ -14,7 +14,7 @@ local function main_rooms_connected(L, removed)
   local adj = layout.adjacency(L.rooms, L.edges, function(e) return not removed[e.id] end)
   local dist = layout.graph_bfs(adj, L.entrance.room)
   for i, room in ipairs(L.rooms) do
-    if room.role ~= "secret" and dist[i] == nil then return false end
+    if not layout.is_hidden_room(room) and dist[i] == nil then return false end
   end
   return true
 end
@@ -107,6 +107,21 @@ function plates.place(r, L, cfg)
         break
       end
     end
+  end
+
+  -- Dalles des salles au trésor : dans la salle voisine (hôte), case intérieure libre
+  for i, v in ipairs(L.vaults or {}) do
+    local host = L.rooms[v.host]
+    local list = {}
+    for y = host.y + 1, host.y + host.h - 2 do
+      for x = host.x + 1, host.x + host.w - 2 do
+        if not occupied[key(x, y)] and L.tiles[key(x, y)] == grid.FLOOR then list[#list + 1] = { x, y } end
+      end
+    end
+    if #list == 0 then return nil, "dalle de salle au trésor impossible" end
+    local t = r:pick(list)
+    take(t[1], t[2])
+    L.plates[#L.plates + 1] = { kind = "vault", tx = t[1], ty = t[2], vault = i }
   end
 
   -- Dalles qui ouvrent un passage secret : dans la salle hôte, case intérieure libre

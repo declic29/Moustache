@@ -323,3 +323,15 @@ Après l'écran de résultat : retour au titre en attendant la carte du monde (M
 ## 16. Fragments de carte (04/12/2026) [IMPLÉMENTÉ dans le temple]
 
 Un fragment par temple, caché dans un coffre (D29). Quand ce coffre s'ouvre, la carte sort du coffre (montée de 0,7 s après l'ouverture du couvercle) et flotte au-dessus ; « Ramasser » (E) la prend : saut de joie, message « Fragment de carte ! (n/5) ». Le fragment est acquis immédiatement et définitivement (il ne retourne pas dans le coffre en cas d'échec, contrairement aux reliques). Un coffre ouvert mais dont la carte n'a pas été ramassée la garde au-dessus de lui jusqu'à la visite suivante. Compte par monde ; le temple caché qui s'ouvre à 5 fragments arrive en Mission 09.
+
+## 17. Salles au trésor et chasse aux pièces (04/12/2026) [IMPLÉMENTÉ]
+
+But : donner un enjeu à la recherche des pièces pendant l'exploration (sans compte à rebours général, qui reste réservé à l'évasion).
+
+| Élément | Comportement |
+|---|---|
+| Salles au trésor | 2 ou 3 par temple : petites salles murées collées à une salle, remplies de 4 à 7 pièces, visibles à travers les murs. Aucune fissure : la fouille ne les ouvre pas. Générateur version 4 (`vaults` dans `data/temple_gen.lua`). |
+| Dalle | Une dalle par salle au trésor, dans la salle voisine. Marcher dessus ouvre le mur (secousse, poussière, « Un passage s'ouvre ! Vite, les pièces vont disparaître ! »). |
+| Délai | Les pièces de la salle restent **12 s** (« Pièces : 12 s » sous l'or), clignotent pendant les 4 dernières, puis s'évaporent définitivement (étincelles dorées, « Trop tard… n pièces envolées »). Le sablier ralentit ce délai. Interrompu par une fermeture forcée : repris ; par une mort : les pièces restantes sont perdues. Réglages : `vault_time`, `vault_warn` dans `data/interactions.lua`. |
+| Compteur | L'or affiché en haut est celui du temple : pièces trouvées / pièces du temple (« 12 / 50 »). Les pièces perdues comptent comme manquées dans le score (part « or »). |
+| Trésor complet | Toutes les pièces du temple : saut de joie et « Trésor complet ! » (une fois par temple). |

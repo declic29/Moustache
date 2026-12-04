@@ -131,6 +131,18 @@ function validator.run(T, cfg, p)
   if #T.creatures > p.creatures then fail("V9", "trop de créatures") end
   if #T.exits < 1 or #T.exits > 3 then fail("V9", "nombre de sorties hors de 1 à 3") end
 
+  -- V11 : chaque salle au trésor a sa dalle, sur une case atteignable (secrets ouverts)
+  for i in ipairs(T.vaults or {}) do
+    local found = false
+    for _, pl in ipairs(T.plates or {}) do
+      if pl.kind == "vault" and pl.vault == i then
+        found = true
+        if not all_open[idx(size, pl.tx, pl.ty)] then fail("V11", "dalle de salle au trésor inatteignable") end
+      end
+    end
+    if not found then fail("V11", "salle au trésor sans dalle") end
+  end
+
   -- V10 : dalles sur une case de sol, pics des pièges sur une case de couloir libre
   for _, pl in ipairs(T.plates or {}) do
     if tiles[idx(size, pl.tx, pl.ty)] ~= grid.FLOOR then fail("V10", "dalle hors du sol") end

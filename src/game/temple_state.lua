@@ -60,18 +60,28 @@ function TempleState.new(temple, map, options)
   p.secrets_found = p.secrets_found or {}
   p.exits_discovered = p.exits_discovered or {}
   p.relics_taken = p.relics_taken or {}
+  p.vaults_opened = p.vaults_opened or {}
+  p.vaults_closed = p.vaults_closed or {}
+  p.gold_lost = p.gold_lost or {}
   self.progress = p
 
   local v = options.visit or {}
   self.visit = { keys = v.keys or {}, levers = v.levers or {}, doors = v.doors or {}, plates = v.plates or {},
                  relics = v.relics or {} } -- reliques prises pendant cette visite (D08)
   temple.plates = temple.plates or {} -- temples générés avant la version 2 du générateur
+  temple.vaults = temple.vaults or {} -- … et avant la version 4
 
   self.gold_taken = list_to_set(p.gold_taken)
   self.chests_opened = list_to_set(p.chests_opened)
   self.secrets_found = list_to_set(p.secrets_found)
   self.exits_discovered = list_to_set(p.exits_discovered)
   self.relics_taken = list_to_set(p.relics_taken)
+  self.vaults_opened = list_to_set(p.vaults_opened)
+  self.vaults_closed = list_to_set(p.vaults_closed)
+  self.gold_lost = list_to_set(p.gold_lost)
+  -- Salles au trésor en cours (temps restant avant que les pièces disparaissent), reprises de l'instantané
+  self.vault_timers = {}
+  for _, vt in ipairs(v.vault_timers or {}) do self.vault_timers[vt[1]] = vt[2] end
   self.keys = list_to_set(self.visit.keys)
   self.levers = list_to_set(self.visit.levers)
   self.doors_open = list_to_set(self.visit.doors)
@@ -106,6 +116,13 @@ function TempleState.new(temple, map, options)
   for i, l in ipairs(temple.locks) do self.lock_by_id[l.id] = i end
 
   self.events = {}
+  -- Salle ouverte lors d'une visite précédente sans minuteur repris : ses pièces ont disparu
+  for i in ipairs(temple.vaults) do
+    if self.vaults_opened[i] and not self.vaults_closed[i] and not self.vault_timers[i] then
+      self:close_vault(i, true)
+    end
+  end
+  self.events = {}
   self.target = nil
   self.last_tx, self.last_ty = nil, nil
   self:apply_to_map()
@@ -129,6 +146,9 @@ function TempleState:apply_to_map()
   for i, s in ipairs(self.temple.secrets) do
     if self.secrets_found[i] then self.map:set(s.wall[1], s.wall[2], GridMap.FLOOR) end
   end
+  for i, v in ipairs(self.temple.vaults or {}) do
+    if self.vaults_opened[i] then self.map:set(v.wall[1], v.wall[2], GridMap.FLOOR) end
+  end
 end
 
 function TempleState:emit(kind, data)
@@ -147,8 +167,11 @@ end
 -- Instantané de l'état de visite (pour la reprise)
 function TempleState:visit_snapshot()
   local function copy(t) local c = {} for i, v in ipairs(t) do c[i] = v end return c end
+  local timers = {}
+  for i, t in pairs(self.vault_timers) do timers[#timers + 1] = { i, t } end
+  table.sort(timers, function(a, b) return a[1] < b[1] end)
   return { keys = copy(self.visit.keys), levers = copy(self.visit.levers), doors = copy(self.visit.doors),
-           plates = copy(self.visit.plates), relics = copy(self.visit.relics) }
+           plates = copy(self.visit.plates), relics = copy(self.visit.relics), vault_timers = timers }
 end
 
 function TempleState:key_count()
@@ -172,10 +195,72 @@ function TempleState:open_door(i)
 end
 
 function TempleState:take_gold(i)
+  if self.gold_lost[i] then return end
   if not mark(self.progress.gold_taken, self.gold_taken, i) then return end
   local value = self.temple.gold[i].value or 1
   self.progression.gold_total = (self.progression.gold_total or 0) + value
   self:emit("gold", { value = value })
+  local taken, total = self:gold_status()
+  if taken == total and not self.progress.all_gold then
+    self.progress.all_gold = true
+    self:emit("all_gold", { total = total })
+  end
+end
+
+-- Or du temple : pris, total, perdu (pièces des salles au trésor évaporées)
+function TempleState:gold_status()
+  local taken, total, lost = 0, 0, 0
+  for i, g in ipairs(self.temple.gold) do
+    local v = g.value or 1
+    total = total + v
+    if self.gold_taken[i] then taken = taken + v elseif self.gold_lost[i] then lost = lost + v end
+  end
+  return taken, total, lost
+end
+
+-- Salles au trésor ---------------------------------------------------------------
+
+function TempleState:open_vault(i)
+  if not mark(self.progress.vaults_opened, self.vaults_opened, i) then return end
+  local v = self.temple.vaults[i]
+  self.map:set(v.wall[1], v.wall[2], GridMap.FLOOR)
+  self.vault_timers[i] = self.cfg.vault_time
+  self:emit("tile_changed", { tx = v.wall[1], ty = v.wall[2] })
+  self:emit("vault_open", { vault = i, tx = v.wall[1], ty = v.wall[2] })
+end
+
+-- Fin du temps : les pièces restantes de la salle s'évaporent (définitivement)
+function TempleState:close_vault(i, silent)
+  self.vault_timers[i] = nil
+  mark(self.progress.vaults_closed, self.vaults_closed, i)
+  local lost = {}
+  for g, gold in ipairs(self.temple.gold) do
+    if gold.vault == i and not self.gold_taken[g] and mark(self.progress.gold_lost, self.gold_lost, g) then
+      lost[#lost + 1] = { gold.tx, gold.ty }
+    end
+  end
+  if not silent then self:emit("vault_vanish", { vault = i, tiles = lost, lost = #lost }) end
+end
+
+-- Temps restant de la salle au trésor la plus pressée (nil si aucune)
+function TempleState:vault_time_left()
+  local best
+  for _, t in pairs(self.vault_timers) do
+    if not best or t < best then best = t end
+  end
+  return best
+end
+
+-- À appeler à chaque pas, avec le temps du temple (ralenti par le sablier)
+function TempleState:tick(dt)
+  for i, t in pairs(self.vault_timers) do
+    t = t - dt
+    if t <= 0 then
+      self:close_vault(i)
+    else
+      self.vault_timers[i] = t
+    end
+  end
 end
 
 function TempleState:take_key(lock_index)
@@ -215,6 +300,10 @@ function TempleState:press_plate(i, x, y, hw, hh)
       self:emit("tile_changed", { tx = t[1], ty = t[2], spikes = true })
     end
     self:emit("trap_closed", { plate = i })
+  elseif pl.kind == "vault" then
+    mark(self.visit.plates, self.plates_pressed, i)
+    self:emit("plate_click", { plate = i })
+    self:open_vault(pl.vault)
   else
     mark(self.visit.plates, self.plates_pressed, i)
     self:emit("plate_click", { plate = i })
@@ -351,7 +440,7 @@ function TempleState:update(x, y, hw, hh, facing)
     for tx = floor((x - hw) / ts), floor((x + hw - 1e-6) / ts) do
       local i = ty * w + tx + 1
       local g = self.gold_at[i]
-      if g and not self.gold_taken[g] then self:take_gold(g) end
+      if g and not self.gold_taken[g] and not self.gold_lost[g] then self:take_gold(g) end
       local l = self.lock_at[i]
       if l and self.temple.locks[l].kind == "key" then self:take_key(l) end
     end

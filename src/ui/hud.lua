@@ -268,7 +268,9 @@ function Hud:draw(info)
   local fh = font:getHeight()
 
   -- Cœurs, vies, or et clés : en haut, au centre
-  local parts = string.format("%d", info.gold or 0)
+  -- Or du temple : pièces trouvées / pièces du temple (motive la recherche) ; sinon or de la partie
+  local parts = info.temple_gold and string.format("%d / %d", info.temple_gold[1], info.temple_gold[2])
+    or string.format("%d", info.gold or 0)
   local icon_w = math.floor(fh * 0.9)
   local with_portrait = self.portraits ~= nil and info.lives ~= nil
   if with_portrait then self:draw_portrait(info, font); lg.setFont(font) end
@@ -303,6 +305,20 @@ function Hud:draw(info)
   shadowed(parts, x + icon_w, y)
   for k = 1, info.keys or 0 do
     key_icon(x + w + mm(2) + (k - 1) * key_step, y, fh)
+  end
+
+  -- Salle au trésor ouverte : temps avant que ses pièces disparaissent
+  if info.vault_time then
+    local label = string.format("Pièces : %d s", math.ceil(info.vault_time))
+    local lw = font:getWidth(label)
+    local lx = math.floor(safe.x + (safe.w - lw) / 2)
+    local ly = math.floor(y + fh + mm(1.5))
+    lg.setColor(0, 0, 0, 0.5)
+    lg.rectangle("fill", lx - mm(1.5), ly - mm(0.5), lw + mm(3), fh + mm(1), mm(1))
+    if info.vault_time < 4 and math.floor(info.vault_time * 4) % 2 == 0 then lg.setColor(1, 0.3, 0.2, 1)
+    else lg.setColor(1, 0.85, 0.35, 1) end
+    shadowed(label, lx, ly)
+    y = ly
   end
 
   -- Compte à rebours de l'évasion : gros chiffres sous l'or, rouges et clignotants sous 10 s

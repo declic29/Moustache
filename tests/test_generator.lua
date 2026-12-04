@@ -2,19 +2,19 @@ local h = require("tests.helpers")
 local generator = require("src.gen.generator")
 local grid = require("src.gen.grid")
 
--- Empreintes de référence (GENERATOR_VERSION = 3, depuis le 03/12/2026 : sans fléchettes). Si l'une change sans que GENERATOR_VERSION
+-- Empreintes de référence (GENERATOR_VERSION = 4, depuis le 04/12/2026 : salles au trésor). Si l'une change sans que GENERATOR_VERSION
 -- ait été incrémenté, la génération n'est plus reproductible : c'est une régression.
 local REFERENCE = {
-  { seed = 1, difficulty = 1, fingerprint = 717953862 },
-  { seed = 12345, difficulty = 3, fingerprint = 786246903 },
-  { seed = 987654321, difficulty = 5, fingerprint = 130690134 },
-  { seed = 42, difficulty = 2, fingerprint = 3172869406 },
-  { seed = 2026, difficulty = 4, fingerprint = 2488496878 },
+  { seed = 1, difficulty = 1, fingerprint = 1587402647 },
+  { seed = 12345, difficulty = 3, fingerprint = 2489938820 },
+  { seed = 987654321, difficulty = 5, fingerprint = 38182649 },
+  { seed = 42, difficulty = 2, fingerprint = 2293751968 },
+  { seed = 2026, difficulty = 4, fingerprint = 2820603852 },
 }
 
 return {
   { name = "empreintes de référence (reproductibilité)", fn = function()
-    h.is_true(generator.GENERATOR_VERSION == 3, "GENERATOR_VERSION a changé : mettre à jour les références")
+    h.is_true(generator.GENERATOR_VERSION == 4, "GENERATOR_VERSION a changé : mettre à jour les références")
     for _, ref in ipairs(REFERENCE) do
       local t = generator.generate(ref.seed, ref.difficulty)
       local fp = generator.fingerprint(t)

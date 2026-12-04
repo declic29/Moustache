@@ -18,7 +18,8 @@ local generator = {}
 -- À incrémenter à CHAQUE modification qui change le résultat de la génération.
 -- 2 (03/12/2026) : herses de pics et dalles de pression (verrou « plate », dalles surprise).
 -- 3 (03/12/2026) : plus de pièges à fléchettes.
-generator.GENERATOR_VERSION = 3
+-- 4 (04/12/2026) : salles au trésor ouvertes par une dalle.
+generator.GENERATOR_VERSION = 4
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)
@@ -28,6 +29,7 @@ local function try_build(seed, p, cfg)
   local r_populate = root:derive("populate")
   local r_collapse = root:derive("collapse")
   local r_plates = root:derive("plates")
+  local r_vaults = root:derive("vaults")
 
   local L, why = layout.build(r_layout, p.size, p, cfg)
   if not L then return nil, why end
@@ -36,6 +38,8 @@ local function try_build(seed, p, cfg)
   plates.choose_closing_edges(r_plates, L, cfg.closing_traps and cfg.closing_traps[p.index] or 0)
   layout.add_secrets(r_secrets, L, r_secrets:int(p.secrets[1], p.secrets[2]), cfg.room_margin,
     rasterize.corridor_mask(L))
+  local vault_count = cfg.vaults and r_vaults:int(cfg.vaults[1], cfg.vaults[2]) or 0
+  layout.add_vaults(r_vaults, L, vault_count, cfg.room_margin, rasterize.corridor_mask(L))
   local ok
   ok, why = rasterize.build(L)
   if not ok then return nil, why end
@@ -68,6 +72,7 @@ local function to_temple(L, seed, difficulty, attempt)
     gold = L.gold, chests = L.chests, relics = L.relics,
     traps = L.traps, creatures = L.creatures,
     plates = L.plates,
+    vaults = L.vaults,
     collapse_plan = L.collapse_plan,
   }
 end

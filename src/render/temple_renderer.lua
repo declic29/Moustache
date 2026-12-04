@@ -47,6 +47,7 @@ function TempleRenderer.new(map, temple, biome)
   self.lighting = Lighting.new(self.set.light)
   self.time = 0
   self:place_bones()
+  self:place_props()
   -- Coffre animé
   self.chest_opened_at = {}
   local ca = self.set.def.chest_anim
@@ -121,10 +122,14 @@ function TempleRenderer:place_bones()
     for _, e in ipairs(list) do take(e.tx, e.ty) end
   end
   take(t.treasure.tx, t.treasure.ty)
+  for _, list in ipairs({ t.plates or {}, t.exits }) do
+    for _, e in ipairs(list) do take(e.tx, e.ty) end
+  end
+  self.decor_busy = busy
   local seed = t.seed or 0
   for id, room in ipairs(t.rooms) do
     local chance = room.role == "secret" and spec.secret_chance or spec.room_chance
-    local skip = room.role == "entrance" or room.role == "treasure" or id == t.treasure_room
+    local skip = room.role == "entrance" or room.role == "treasure" or room.role == "vault" or id == t.treasure_room
     if not skip and room.w >= 3 and room.h >= 3 and dhash(seed, id, 1) % 100 < chance then
       -- jusqu'à 6 essais pour une case libre à l'intérieur de la salle (anneau du bord exclu)
       for k = 1, 6 do
@@ -174,7 +179,8 @@ function TempleRenderer:draw_plates(cam_x, cam_y, vw, vh)
   end
   for i, pl in ipairs(t.plates or {}) do
     if visible(pl.tx, pl.ty, ts, cam_x, cam_y, vw, vh) then
-      self:draw_mech((st and st.plates_pressed[i]) and spec.plate_down or spec.plate_up, pl.tx, pl.ty, cam_x, cam_y)
+      local down = st and (st.plates_pressed[i] or (pl.kind == "vault" and st.vaults_opened and st.vaults_opened[pl.vault]))
+      self:draw_mech(down and spec.plate_down or spec.plate_up, pl.tx, pl.ty, cam_x, cam_y)
     end
   end
 end
@@ -188,6 +194,93 @@ function TempleRenderer:spike_frame(tx, ty)
   if code == 7 then return spec.spikes_up end
   if code == 8 then return spec.spikes_down end
   return nil
+end
+
+-- Éléments de décor (data/props.lua) ---------------------------------------------
+-- Placement décidé au rendu (seed du temple + numéro de salle) : identique à chaque visite.
+-- Au sol : sur l'anneau de bord de la salle, jamais devant une ouverture (couloir, porte).
+-- Au mur : sur la rangée du haut, contre le mur.
+function TempleRenderer:place_props()
+  self.props = {}
+  local ok, pdef = pcall(require, "data.props")
+  local t = self.temple
+  if not ok or not t or not love.filesystem.getInfo(pdef.image, "file") then return end
+  self.props_def = pdef
+  self.props_image = love.graphics.newImage(pdef.image)
+  self.props_image:setFilter("nearest", "nearest")
+  self.props_quads = {}
+  local iw, ih = self.props_image:getDimensions()
+  local names = {}
+  for name, r in pairs(pdef.layout) do
+    self.props_quads[name] = love.graphics.newQuad(r.x, r.y, r.w, r.h, iw, ih)
+    names[#names + 1] = name
+  end
+  table.sort(names) -- ordre stable (le tirage ne dépend pas de l'ordre de pairs)
+  local floor_names, wall_names = {}, {}
+  for _, name in ipairs(names) do
+    local d = pdef.defs[name]
+    if d then
+      for _ = 1, d.weight or 1 do
+        if d.place == "wall" then wall_names[#wall_names + 1] = name else floor_names[#floor_names + 1] = name end
+      end
+    end
+  end
+  local map, w = self.map, self.map.w
+  local busy = self.decor_busy or {}
+  local function free(x, y) return not busy[y * w + x + 1] and map:get(x, y) == 0 end
+  -- une case de l'anneau ne doit toucher aucune ouverture vers l'extérieur de la salle
+  local function near_opening(room, x, y)
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }) do
+      local nx, ny = x + d[1], y + d[2]
+      local inside = nx >= room.x and ny >= room.y and nx < room.x + room.w and ny < room.y + room.h
+      if not inside and not map:is_solid(nx, ny) then return true end
+      if not inside and map:get(nx, ny) ~= 1 then return true end -- porte, herse, mur secret…
+    end
+    return false
+  end
+  local seed = t.seed or 0
+  for id, room in ipairs(t.rooms) do
+    if room.role ~= "vault" and room.w >= 3 and room.h >= 3 then
+      local area = room.w * room.h
+      local maxn = area >= pdef.big_room_area and pdef.per_room[2] or pdef.per_room[2] - 1
+      local n = pdef.per_room[1] + dhash(seed, id, 300) % (maxn - pdef.per_room[1] + 1)
+      local ring = {}
+      for x = room.x, room.x + room.w - 1 do
+        ring[#ring + 1] = { x, room.y, "top" }
+        ring[#ring + 1] = { x, room.y + room.h - 1, "bottom" }
+      end
+      for y = room.y + 1, room.y + room.h - 2 do
+        ring[#ring + 1] = { room.x, y, "side" }
+        ring[#ring + 1] = { room.x + room.w - 1, y, "side" }
+      end
+      local placed = 0
+      for k = 1, 24 do
+        if placed >= n then break end
+        local c = ring[dhash(seed, id, 310 + k) % #ring + 1]
+        local x, y = c[1], c[2]
+        if free(x, y) and not near_opening(room, x, y) then
+          local wall = c[3] == "top" and dhash(seed, id, 330 + k) % 3 == 0 and #wall_names > 0
+          local list = wall and wall_names or floor_names
+          local name = list[dhash(seed, id, 350 + k) % #list + 1]
+          busy[y * w + x + 1] = true
+          -- les voisines restent libres : pas deux objets collés
+          busy[y * w + x + 2] = true; busy[y * w + x] = true
+          self.props[#self.props + 1] = { tx = x, ty = y, name = name, def = pdef.defs[name],
+                                          flip = dhash(seed, id, 370 + k) % 2 == 1 and pdef.defs[name].place ~= "wall" }
+          placed = placed + 1
+        end
+      end
+    end
+  end
+end
+
+function TempleRenderer:draw_prop(p, cam_x, cam_y)
+  local r = self.props_def.layout[p.name]
+  local ts = self.set.def.tile_size
+  local x = math.floor(p.tx * ts + ts / 2 - cam_x)
+  local y = math.floor((p.ty + 1) * ts - (p.def.place == "wall" and 2 or 1) - cam_y)
+  love.graphics.draw(self.props_image, self.props_quads[p.name], x, y, 0, p.flip and -1 or 1, 1,
+    math.floor(r.w / 2), r.h)
 end
 
 -- Au niveau du sol, comme les pièges : le joueur passe toujours devant
@@ -228,8 +321,16 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
   local st = self.state -- état de visite (src/game/temple_state.lua), facultatif
   if t then
     for i, g in ipairs(t.gold) do
-      if not (st and st.gold_taken[i]) and visible(g.tx, g.ty, ts, cam_x, cam_y, vw, vh) then
-        self:push(g.ty * ts + 12, "coin", g.tx, g.ty)
+      if not (st and (st.gold_taken[i] or (st.gold_lost and st.gold_lost[i]))) and visible(g.tx, g.ty, ts, cam_x, cam_y, vw, vh) then
+        -- pièces d'une salle au trésor ouverte : clignotent pendant les dernières secondes
+        local hide = false
+        if st and g.vault and st.vault_timers and st.vault_timers[g.vault] then
+          local left = st.vault_timers[g.vault]
+          if left < require("data.interactions").vault_warn then
+            hide = math.floor(self.time * (left < 2 and 12 or 6)) % 2 == 0
+          end
+        end
+        if not hide then self:push(g.ty * ts + 12, "coin", g.tx, g.ty) end
       end
     end
     for i, c in ipairs(t.chests) do
@@ -295,6 +396,12 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
             end
           end
         end
+      end
+    end
+    -- Éléments de décor (triés en profondeur : le chat passe devant ou derrière)
+    for _, pr in ipairs(self.props or {}) do
+      if visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw, vh) then
+        self:push(pr.ty * ts + (pr.def.place == "wall" and 2 or 13), "prop", pr)
       end
     end
     -- Artefact : emporté pendant l'évasion ; fantôme translucide s'il a déjà été rapporté (D07)
@@ -392,6 +499,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   elseif kind == "coin" then
     local f = (math.floor(self.time * 8) + e.a + e.b) % 4 + 1
     cell(def.coin[f], e.a, e.b)
+  elseif kind == "prop" then
+    self:draw_prop(e.a, cam_x, cam_y)
   elseif kind == "fragment" then
     -- montée de 0,7 s depuis le coffre (après l'ouverture du couvercle), puis flottement et éclat
     local img = self.fragment_image
@@ -564,6 +673,21 @@ function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
 end
 
 -- Éboulement : nuage de poussière et pierres projetées autour des cases (effet visuel, 1,2 s)
+-- Pièces qui s'évaporent : petites étincelles dorées qui montent
+function TempleRenderer:coin_vanish(tiles)
+  self.bursts = self.bursts or {}
+  local ts = self.set.def.tile_size
+  for _, t in ipairs(tiles) do
+    local parts = {}
+    for k = 1, 8 do
+      parts[k] = { x = t[1] * ts + 4 + love.math.random() * 8, y = t[2] * ts + 6 + love.math.random() * 6,
+                   vx = (love.math.random() - 0.5) * 16, vy = -20 - love.math.random() * 25,
+                   size = 1, gold = true }
+    end
+    self.bursts[#self.bursts + 1] = { t0 = self.time, parts = parts }
+  end
+end
+
 function TempleRenderer:dust_burst(tiles)
   self.bursts = self.bursts or {}
   local ts = self.set.def.tile_size
@@ -591,8 +715,14 @@ function TempleRenderer:draw_bursts(cam_x, cam_y)
     else
       for _, p in ipairs(b.parts) do
         local x = p.x + p.vx * age
-        local y = p.y + p.vy * age + 60 * age * age -- retombe
-        if p.rock then
+        local y = p.y + p.vy * age + (p.gold and 0 or 60 * age * age) -- la poussière retombe
+        if p.gold then
+          lg.setColor(1, 0.9, 0.35, 1 - age / 1.2)
+          lg.rectangle("fill", math.floor(x - cam_x), math.floor(y - cam_y), 1, 1)
+          if math.floor(age * 10) % 2 == 0 then
+            lg.rectangle("fill", math.floor(x - cam_x) - 1, math.floor(y - cam_y), 3, 1)
+          end
+        elseif p.rock then
           lg.setColor(0.35, 0.28, 0.22, 1 - age / 1.2)
           lg.rectangle("fill", math.floor(x - cam_x), math.floor(y - cam_y), p.size + 1, p.size + 1)
         else
@@ -671,6 +801,14 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
     for _, ex in ipairs(temple.exits) do
       if visible(ex.tx, ex.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
         L:add(ex.tx * ts + 8 - cam_x, ex.ty * ts + 8 - cam_y, 40, 0.9, 0.9, 0.7)
+      end
+    end
+    -- Lanternes et foyers du décor : lumière chaude qui vacille un peu
+    for i, pr in ipairs(self.props or {}) do
+      local l = pr.def.light
+      if l and visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw + 64, vh + 64) then
+        local f = math.sin(self.time * 7 + i * 1.7) * 2 + math.sin(self.time * 13 + i) * 1
+        L:add(pr.tx * ts + 8 - cam_x, (pr.ty + 1) * ts - l.dy - cam_y, l.radius + f, 1.0, 0.82, 0.48)
       end
     end
     local tr = temple.treasure

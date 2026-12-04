@@ -201,3 +201,5 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 
 - [ ] En haut à gauche : 9 cœurs (vies) et 3 pattes (santé). Perdre ses 3 pattes : un cœur s'efface en fondu (en haut et en grand sur l'écran « Une vie perdue »).
 - [ ] Un des coffres contient une carte : à l'ouverture, elle sort du coffre et flotte ; « Ramasser » (E) : saut de joie, « Fragment de carte ! (1/5) ».
+- [ ] **Nouvelle partie** : 2 ou 3 petites salles murées pleines de pièces ; une dalle dans la salle voisine ouvre le mur ; « Pièces : 12 s » ; les pièces clignotent puis s'envolent si on ne les prend pas à temps.
+- [ ] L'or en haut affiche « trouvées / total » pour le temple ; tout ramasser donne « Trésor complet ! ».

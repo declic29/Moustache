@@ -38,12 +38,21 @@ function populate.run(r, L, p, cfg)
 
   -- Or : quelques pièces par salle (pas dans les salles secrètes : elles ont un coffre)
   for _, room in ipairs(L.rooms) do
-    if room.role ~= "secret" then
+    if room.role ~= "secret" and room.role ~= "vault" then
       local n = r:int(p.coins_per_room[1], p.coins_per_room[2])
       for _ = 1, n do
         local x, y = place_in(room, 0)
         if x then L.gold[#L.gold + 1] = { tx = x, ty = y, value = 1 } end
       end
+    end
+  end
+
+  -- Salles au trésor : remplies de pièces (elles disparaissent peu après l'ouverture du mur)
+  for i, v in ipairs(L.vaults or {}) do
+    local n = r:int(cfg.vault_coins[1], cfg.vault_coins[2])
+    for _ = 1, n do
+      local x, y = place_in(L.rooms[v.room], 0)
+      if x then L.gold[#L.gold + 1] = { tx = x, ty = y, value = 1, vault = i } end
     end
   end
 

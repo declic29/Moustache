@@ -12,7 +12,7 @@ local function main_rooms_connected(L, collapsed)
   local start = L.entrance.room
   local dist = layout.graph_bfs(adj, start)
   for i, room in ipairs(L.rooms) do
-    if room.role ~= "secret" and dist[i] == nil then return false end
+    if not layout.is_hidden_room(room) and dist[i] == nil then return false end
   end
   return true
 end

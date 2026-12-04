@@ -30,6 +30,10 @@ return {
   lock_kinds = { "key", "lever", "plate" },
   -- Dalles surprise (décisions du 03/12/2026) :
   secret_plate_permille = 500,            -- une salle secrète sur deux a une dalle qui ouvre son mur
+  -- Salles au trésor (04/12/2026) : petites salles murées remplies de pièces, ouvertes par une dalle
+  -- de la salle voisine ; les pièces disparaissent peu après l'ouverture (data/interactions.lua)
+  vaults = { 2, 3 },
+  vault_coins = { 4, 7 },
   closing_traps = { 0, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
 
   trap_kinds = { "spikes", "fragile_floor", "flames" }, -- fléchettes retirées le 03/12/2026

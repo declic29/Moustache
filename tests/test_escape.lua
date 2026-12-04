@@ -191,4 +191,66 @@ return {
     local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)) })
     h.is_true(not st2:fragment_waiting(), "plus de fragment à la visite suivante")
   end },
+  { name = "salles au trésor : la dalle ouvre le mur, les pièces disparaissent après le délai", fn = function()
+    local icfg = require("data.interactions")
+    local t = generator.generate(11, 3)
+    h.is_true(#t.vaults >= 2, "au moins 2 salles au trésor")
+    local map = GridMap.from_temple(t, TS)
+    local progress, prog = {}, { gold_total = 0, relics = {} }
+    local st = TempleState.new(t, map, { progress = progress, progression = prog, temple_key = "n1" })
+    local v = t.vaults[1]
+    h.is_true(map:is_solid(v.wall[1], v.wall[2]), "salle murée au départ")
+    local plate
+    for _, pl in ipairs(t.plates) do if pl.kind == "vault" and pl.vault == 1 then plate = pl end end
+    h.is_true(plate ~= nil, "dalle de la salle")
+    h.is_true(st.secret_at[v.wall[2] * map.w + v.wall[1] + 1] == nil, "la fouille ne l'ouvre pas")
+    st:update(plate.tx * TS + 8, plate.ty * TS + 8, 5, 4, 3)
+    local opened = false
+    for _, e in ipairs(st:take_events()) do if e.type == "vault_open" then opened = true end end
+    h.is_true(opened, "salle ouverte")
+    h.is_true(not map:is_solid(v.wall[1], v.wall[2]), "passage libre")
+    -- on ramasse une pièce de la salle, puis on attend la fin du délai
+    local coins = {}
+    for i, g in ipairs(t.gold) do if g.vault == 1 then coins[#coins + 1] = i end end
+    st:take_gold(coins[1])
+    st:tick(icfg.vault_time + 0.1)
+    local vanish
+    for _, e in ipairs(st:take_events()) do if e.type == "vault_vanish" then vanish = e end end
+    eq(vanish.lost, #coins - 1, "les autres pièces s'évaporent")
+    local g2 = t.gold[coins[2]]
+    st:update(g2.tx * TS + 8, g2.ty * TS + 8, 5, 4, 3)
+    h.is_true(not st.gold_taken[coins[2]], "une pièce évaporée ne se ramasse plus")
+    local taken, total, lost = st:gold_status()
+    eq(lost, #coins - 1, "or perdu compté")
+    h.is_true(taken < total, "le total inclut les pièces des salles")
+    -- persistance : salle ouverte et pièces perdues ; reprise avec minuteur
+    local p2 = codec.decode(codec.encode(progress))
+    local map2 = GridMap.from_temple(t, TS)
+    local st2 = TempleState.new(t, map2, { progress = p2 })
+    h.is_true(not map2:is_solid(v.wall[1], v.wall[2]), "passage resté ouvert")
+    h.is_true(st2.gold_lost[coins[2]], "pièce toujours perdue")
+    local st3 = TempleState.new(t, GridMap.from_temple(t, TS), {})
+    local plate2
+    for _, pl in ipairs(t.plates) do if pl.kind == "vault" and pl.vault == 2 then plate2 = pl end end
+    st3:update(plate2.tx * TS + 8, plate2.ty * TS + 8, 5, 4, 3)
+    st3:tick(3)
+    local snap = codec.decode(codec.encode(st3:visit_snapshot()))
+    local st4 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = st3.progress, visit = snap })
+    h.is_true(math.abs(st4:vault_time_left() - (icfg.vault_time - 3)) < 1e-6, "minuteur repris")
+    local st5 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(st3.progress)) })
+    h.is_true(st5:vault_time_left() == nil, "nouvelle visite : minuteur perdu…")
+    local any_lost = false
+    for i, g in ipairs(t.gold) do if g.vault == 2 and st5.gold_lost[i] then any_lost = true end end
+    h.is_true(any_lost, "… et les pièces non ramassées ont disparu")
+  end },
+  { name = "trésor complet : toutes les pièces du temple", fn = function()
+    local t = generator.generate(5, 1)
+    local st = TempleState.new(t, GridMap.from_temple(t, TS), {})
+    local done = 0
+    for i in ipairs(t.gold) do
+      st:take_gold(i)
+      for _, e in ipairs(st:take_events()) do if e.type == "all_gold" then done = done + 1 end end
+    end
+    eq(done, 1, "message « trésor complet » une seule fois")
+  end },
 }

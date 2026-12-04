@@ -404,6 +404,8 @@ function MovementTest:fixed_update(step)
       st:interact(p.x, p.y, p.facing)
       self.last_action, self.last_action_time = "Interaction", clock.real_time
     end
+    -- Minuteur des salles au trésor : temps du temple (le sablier le ralentit)
+    st:tick(step * self.items:time_scale())
     self:handle_events(st:take_events())
 
     -- Accessoires
@@ -542,6 +544,22 @@ function MovementTest:handle_events(events)
       self.save_soon = true
     elseif t == "plate_click" then
       hud:message("Clic !")
+      self.save_soon = true
+    elseif t == "vault_open" then
+      cam:shake(icfg.secret_shake[1] + 1, 0.35)
+      self.renderer:dust_burst({ { e.tx, e.ty } })
+      hud:message("Un passage s'ouvre ! Vite, les pièces vont disparaître !")
+      self.save_soon = true
+    elseif t == "vault_vanish" then
+      self.renderer:coin_vanish(e.tiles)
+      if e.lost > 0 then
+        hud:message(string.format("Trop tard… %d pièce%s envolée%s", e.lost, e.lost > 1 and "s" or "", e.lost > 1 and "s" or ""))
+      end
+      self.save_soon = true
+    elseif t == "all_gold" then
+      self.player:celebrate()
+      self:react(dcfg.portraits.joy)
+      hud:message("Trésor complet ! Toutes les pièces du temple !")
       self.save_soon = true
     elseif t == "fragment_out" then
       self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
@@ -746,8 +764,11 @@ function MovementTest:draw()
     end
     local st = self.state
     local target = st.target
+    local g_taken, g_total = st:gold_status()
     self.hud:draw({
       gold = st.progression.gold_total,
+      temple_gold = { g_taken, g_total },
+      vault_time = st:vault_time_left(),
       keys = st:key_count(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
       lives = self.dying and self.dying.lives_left or self:lives(),

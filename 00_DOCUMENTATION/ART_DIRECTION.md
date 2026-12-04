@@ -108,6 +108,12 @@ Premier artefact : **statue d'ange dorée** (pixel art du développeur, 42×65),
 
 Coffre en bois de 16 px fourni par le développeur (`assets/gfx/chest_wooden.png`, 10 colonnes × 2 rangées), utilisé tel quel : reflet qui passe toutes les 3,5 s sur le coffre fermé, couvercle qui se soulève en 4 images (12 images/s) à l'ouverture, puis coffre ouvert. Réglages : `chest_anim` dans `data/tilesets/jungle.lua`.
 
+## 5 septies. Éléments de décor (04/12/2026)
+
+Planche de 25 objets du développeur (5×5) découpée et convertie en pixel art 16 bits par `_sources/props/make_props.py` : hauteur visée par objet (12 à 28 px), traits sombres gardés, palette commune de 28 tons (+ feuillage et tissus), feuillage prioritaire dans la réduction, contour sombre. Planche `assets/gfx/props_jungle.png` ; positions générées dans `data/props_layout.lua`.
+
+Placement (`data/props.lua`) : 1 à 3 objets par salle (selon la taille), choisis d'après la seed du temple et le numéro de salle, donc identiques à chaque visite. Au sol, sur le bord de la salle, jamais devant une ouverture ni collés entre eux ; les objets « mur » (foyer, portes, fenêtre condamnée) contre le mur du haut. Aucune collision. Les lanternes, foyers et lampadaires éclairent leur entourage avec un léger vacillement. Rien dans les salles au trésor.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

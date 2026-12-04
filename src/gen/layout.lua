@@ -323,7 +323,8 @@ end
 -- Salles secrètes ----------------------------------------------------------
 
 -- Petite salle collée à une salle existante, séparée par un seul mur (le mur secret)
-local function add_secret_rooms(r, rooms, size, count, margin, forbidden)
+local function add_secret_rooms(r, rooms, size, count, margin, forbidden, role)
+  role = role or "secret"
   local secrets = {}
   local hosts = {}
   for i = 1, #rooms do
@@ -374,7 +375,7 @@ local function add_secret_rooms(r, rooms, size, count, margin, forbidden)
       end
       if ok then
         sr.id = #rooms + 1
-        sr.role = "secret"
+        sr.role = role
         sr.host = host_id
         rooms[#rooms + 1] = sr
         secrets[#secrets + 1] = { id = #secrets + 1, room = sr.id, host = host_id, wall = wall }
@@ -407,6 +408,17 @@ end
 -- Les salles secrètes sont ajoutées après les couloirs (elles doivent éviter leurs cases)
 function layout.add_secrets(r, L, count, margin, forbidden)
   L.secrets = add_secret_rooms(r, L.rooms, L.size, count, margin, forbidden)
+end
+
+-- Salles au trésor : même construction que les salles secrètes (salle collée, un mur commun),
+-- mais le mur reste un mur ordinaire, sans fissure, ouvert seulement par sa dalle
+function layout.add_vaults(r, L, count, margin, forbidden)
+  L.vaults = add_secret_rooms(r, L.rooms, L.size, count, margin, forbidden, "vault")
+end
+
+-- Salle hors du graphe des couloirs (secrète ou au trésor)
+function layout.is_hidden_room(room)
+  return room.role == "secret" or room.role == "vault"
 end
 
 return layout
