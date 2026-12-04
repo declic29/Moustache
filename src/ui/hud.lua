@@ -23,6 +23,9 @@ function Hud.new()
   self.messages = {}
   self.portraits = load_image(pcfg.image)
   self.frame = load_image(pcfg.frame)
+  -- Compteur d'or : pile de pièces (illustration du développeur) dans un cadre du même style
+  self.gold_icon = load_image("assets/gfx/gold_icon.png")
+  self.gold_frame = load_image("assets/gfx/gold_frame.png")
   self.portrait_quads = {}
   if self.portraits then
     for i, name in ipairs(pcfg.order) do
@@ -284,6 +287,34 @@ function Hud:draw(info)
   local x0 = math.floor(safe.x + (safe.w - total) / 2)
   local x = x0 + hearts_w + lives_w
   local y = math.floor(safe.y + mm(2))
+  local framed = with_portrait and self.gold_frame ~= nil and self.gold_icon ~= nil
+  if framed then
+    -- Cadre décoratif + pile de pièces, compteur en grands chiffres, clés à droite (même échelle que le portrait)
+    local pfw = self.frame and self.frame:getWidth() or 58
+    local k = math.max(2, math.floor(mm(pcfg.size_mm) / pfw))
+    local gw, gh = self.gold_frame:getWidth() * k, self.gold_frame:getHeight() * k
+    local big = text.get("title")
+    local tw = big:getWidth(parts)
+    local block = gw + mm(2) + tw + key_w
+    local bx = math.floor(safe.x + (safe.w - block) / 2)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(self.gold_frame, bx, y, 0, k, k)
+    local iw, ih = self.gold_icon:getWidth() * k, self.gold_icon:getHeight() * k
+    lg.draw(self.gold_icon, math.floor(bx + (gw - iw) / 2), math.floor(y + (gh - ih) / 2), 0, k, k)
+    local tx = bx + gw + mm(2)
+    local ty = math.floor(y + (gh - big:getHeight()) / 2)
+    lg.setColor(0, 0, 0, 0.45)
+    lg.rectangle("fill", tx - mm(1), ty - mm(0.5), tw + key_w + mm(2), big:getHeight() + mm(1), mm(1))
+    lg.setFont(big)
+    local done = info.temple_gold and info.temple_gold[1] >= info.temple_gold[2] and info.temple_gold[2] > 0
+    if done then lg.setColor(0.6, 1, 0.5, 1) else lg.setColor(1, 0.86, 0.35, 1) end
+    shadowed(parts, tx, ty)
+    lg.setFont(font)
+    for kk = 1, info.keys or 0 do
+      key_icon(tx + tw + mm(2) + (kk - 1) * key_step, y + (gh - fh) / 2, fh)
+    end
+    y = y + gh - fh -- les éléments suivants (minuteur, chrono, messages) passent sous le cadre
+  else
   lg.setColor(0, 0, 0, 0.45)
   lg.rectangle("fill", x0 - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))
   if info.max_hearts and not with_portrait then
@@ -306,6 +337,7 @@ function Hud:draw(info)
   for k = 1, info.keys or 0 do
     key_icon(x + w + mm(2) + (k - 1) * key_step, y, fh)
   end
+  end -- framed
 
   -- Salle au trésor ouverte : temps avant que ses pièces disparaissent
   if info.vault_time then

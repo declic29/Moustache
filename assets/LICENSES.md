@@ -15,6 +15,8 @@
 | Coffre en bois animé (20 images, 16 px) | `_sources/items/wooden-chest_16px_scroller_outline_lit.png` → `assets/gfx/chest_wooden.png` | Création personnelle du développeur (déclarée le 04/12/2026) | Propriété du projet | Utilisé tel quel. |
 | Fragment de carte | `_sources/items/19-Lost.png` → `assets/gfx/map_fragment.png` | Création personnelle du développeur (déclarée le 04/12/2026) | Propriété du projet | Recadré (28×25). |
 | Éléments de décor (25 objets : lanternes, foyers, mobilier, portes, plantes) | `_sources/props/Megaprops_furniture_7.png` → `assets/gfx/props_jungle.png` | Création personnelle du développeur (fournie le 04/12/2026) | Propriété du projet | Découpés et convertis en pixel art par `_sources/props/make_props.py`. |
+| Cascade animée (5 images) | `_sources/waterfall/*` → `assets/gfx/waterfall.png` | Création personnelle du développeur (fournie le 04/12/2026) | Propriété du projet | Recadrée (bouche de grotte) et réduite à 48×81 par `_sources/waterfall/make_waterfall.py`. L'image entière pourra servir d'écran de démarrage. |
+| Pile de pièces d'or (compteur) et son cadre | `_sources/items/049-pile-of-gold-coins.png` → `assets/gfx/gold_icon.png` ; cadre `assets/gfx/gold_frame.png` | Création personnelle du développeur (fournie le 04/12/2026) ; cadre dessiné pour le projet | Propriété du projet | Converti en pixel art 34×29 par `_sources/items/make_gold_icon.py`. |
 | Tuiles, objets, créatures, héros 8 directions provisoires | `assets/gfx/placeholder_jungle_*.png` | Générés par le code du projet (`src/render/placeholder_art.lua`) | Propriété du projet | Graphismes provisoires. |
 
 Tout nouvel asset tiers doit être ajouté ici **avant** son intégration (CLAUDE.md §8).

@@ -47,6 +47,7 @@ function TempleRenderer.new(map, temple, biome)
   self.lighting = Lighting.new(self.set.light)
   self.time = 0
   self:place_bones()
+  self:place_waterfall()
   self:place_props()
   -- Coffre animé
   self.chest_opened_at = {}
@@ -194,6 +195,59 @@ function TempleRenderer:spike_frame(tx, ty)
   if code == 7 then return spec.spikes_up end
   if code == 8 then return spec.spikes_down end
   return nil
+end
+
+-- Cascade animée ------------------------------------------------------------------
+-- Une par temple : salle choisie d'après la seed, contre un mur du haut plein (sans ouverture).
+function TempleRenderer:place_waterfall()
+  local spec, t = self.set.def.waterfall, self.temple
+  self.waterfall = nil
+  if not spec or not t or not love.filesystem.getInfo(spec.image, "file") then return end
+  local map, w = self.map, self.map.w
+  local busy = self.decor_busy or {}
+  local order = {}
+  for id, room in ipairs(t.rooms) do
+    if (room.role == "normal" or room.role == "exit") and room.w >= spec.min_room_w and room.h >= 4 then
+      order[#order + 1] = { id = id, key = dhash(t.seed or 0, id, 500) }
+    end
+  end
+  table.sort(order, function(a, b) return a.key < b.key end)
+  for _, o in ipairs(order) do
+    local room = t.rooms[o.id]
+    local cx, y = room.x + math.floor(room.w / 2), room.y
+    local ok = true
+    for x = cx - 2, cx + 2 do
+      if map:get(x, y - 1) ~= 1 then ok = false end -- mur plein au-dessus (pas de couloir ni de porte)
+    end
+    for x = cx - 1, cx + 1 do
+      for yy = y, y + 1 do
+        if busy[yy * w + x + 1] or map:get(x, yy) ~= 0 then ok = false end
+      end
+    end
+    if ok then
+      for x = cx - 1, cx + 1 do
+        for yy = y, y + 1 do busy[yy * w + x + 1] = true end
+      end
+      self.waterfall_image = love.graphics.newImage(spec.image)
+      self.waterfall_image:setFilter("nearest", "nearest")
+      local iw, ih = self.waterfall_image:getDimensions()
+      local fw = iw / spec.frames
+      self.waterfall_quads = {}
+      for i = 1, spec.frames do
+        self.waterfall_quads[i] = love.graphics.newQuad((i - 1) * fw, 0, fw, ih, iw, ih)
+      end
+      self.waterfall = { tx = cx, ty = y, w = fw, h = ih }
+      return
+    end
+  end
+end
+
+function TempleRenderer:draw_waterfall(cam_x, cam_y)
+  local wf, spec, ts = self.waterfall, self.set.def.waterfall, self.set.def.tile_size
+  local f = math.floor(self.time / spec.frame_time) % spec.frames + 1
+  local x = math.floor(wf.tx * ts + ts / 2 - wf.w / 2 - cam_x)
+  local y = math.floor((wf.ty + 1) * ts - wf.h - cam_y) -- l'écume touche le sol de la première rangée
+  love.graphics.draw(self.waterfall_image, self.waterfall_quads[f], x, y)
 end
 
 -- Éléments de décor (data/props.lua) ---------------------------------------------
@@ -398,6 +452,11 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
+    -- Cascade : derrière tout ce qui est dans la salle
+    local wf = self.waterfall
+    if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 48, vh + 96) then
+      self:push(wf.ty * ts + 1, "waterfall")
+    end
     -- Éléments de décor (triés en profondeur : le chat passe devant ou derrière)
     for _, pr in ipairs(self.props or {}) do
       if visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw, vh) then
@@ -499,6 +558,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   elseif kind == "coin" then
     local f = (math.floor(self.time * 8) + e.a + e.b) % 4 + 1
     cell(def.coin[f], e.a, e.b)
+  elseif kind == "waterfall" then
+    self:draw_waterfall(cam_x, cam_y)
   elseif kind == "prop" then
     self:draw_prop(e.a, cam_x, cam_y)
   elseif kind == "fragment" then
@@ -802,6 +863,13 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
       if visible(ex.tx, ex.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
         L:add(ex.tx * ts + 8 - cam_x, ex.ty * ts + 8 - cam_y, 40, 0.9, 0.9, 0.7)
       end
+    end
+    -- Cascade : reflet bleuté qui ondule
+    local wf = self.waterfall
+    if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 64, vh + 64) then
+      local l = self.set.def.waterfall.light
+      local f = math.sin(self.time * 3) * 3
+      L:add(wf.tx * ts + 8 - cam_x, (wf.ty + 1) * ts - 10 - cam_y, l.radius + f, l.color[1], l.color[2], l.color[3])
     end
     -- Lanternes et foyers du décor : lumière chaude qui vacille un peu
     for i, pr in ipairs(self.props or {}) do

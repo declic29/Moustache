@@ -114,6 +114,14 @@ Planche de 25 objets du développeur (5×5) découpée et convertie en pixel art
 
 Placement (`data/props.lua`) : 1 à 3 objets par salle (selon la taille), choisis d'après la seed du temple et le numéro de salle, donc identiques à chaque visite. Au sol, sur le bord de la salle, jamais devant une ouverture ni collés entre eux ; les objets « mur » (foyer, portes, fenêtre condamnée) contre le mur du haut. Aucune collision. Les lanternes, foyers et lampadaires éclairent leur entourage avec un léger vacillement. Rien dans les salles au trésor.
 
+## 5 octies. Cascade animée (04/12/2026)
+
+Scène du développeur vue de côté (404×640, 5 images, 0,21 s par image). On garde le cœur de l'image (bouche de grotte, cascade, écume), réduit à 48×81 px avec une palette commune de 20 tons pour les 5 images, voûte arrondie et contour sombre (`_sources/waterfall/make_waterfall.py`). Une cascade par temple, contre le mur du haut d'une salle assez large (mur plein, sans ouverture), choisie d'après la seed : elle semble jaillir de la jungle, l'écume au pied du mur. Reflet bleuté qui ondule. Décor sans collision. Réglages : `waterfall` dans `data/tilesets/jungle.lua`.
+
+## 5 nonies. Compteur d'or (04/12/2026)
+
+Pile de pièces du développeur convertie en pixel art 34×29 (palette dorée, traits sombres, contour) par `_sources/items/make_gold_icon.py`, dans un cadre de pierre cuivrée à coins dorés identique à celui du portrait (même agrandissement). En haut au centre : cadre, compteur « trouvées / total » en grands chiffres (vert quand le trésor est complet), clés anciennes à droite.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.
