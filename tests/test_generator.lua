@@ -2,19 +2,19 @@ local h = require("tests.helpers")
 local generator = require("src.gen.generator")
 local grid = require("src.gen.grid")
 
--- Empreintes de référence (GENERATOR_VERSION = 11, depuis le 06/12/2026 : portes de sortie). Si l'une change sans que GENERATOR_VERSION
+-- Empreintes de référence (GENERATOR_VERSION = 12, depuis le 06/12/2026 : portes de l'idole et des sorties seulement). Si l'une change sans que GENERATOR_VERSION
 -- ait été incrémenté, la génération n'est plus reproductible : c'est une régression.
 local REFERENCE = {
-  { seed = 1, difficulty = 1, fingerprint = 340985971 },
-  { seed = 12345, difficulty = 3, fingerprint = 524134085 },
-  { seed = 987654321, difficulty = 5, fingerprint = 1621605819 },
-  { seed = 42, difficulty = 2, fingerprint = 3018607272 },
-  { seed = 2026, difficulty = 4, fingerprint = 317560818 },
+  { seed = 1, difficulty = 1, fingerprint = 1265524328 },
+  { seed = 12345, difficulty = 3, fingerprint = 678090429 },
+  { seed = 987654321, difficulty = 5, fingerprint = 394128645 },
+  { seed = 42, difficulty = 2, fingerprint = 2755603902 },
+  { seed = 2026, difficulty = 4, fingerprint = 1063911695 },
 }
 
 return {
   { name = "empreintes de référence (reproductibilité)", fn = function()
-    h.is_true(generator.GENERATOR_VERSION == 11, "GENERATOR_VERSION a changé : mettre à jour les références")
+    h.is_true(generator.GENERATOR_VERSION == 12, "GENERATOR_VERSION a changé : mettre à jour les références")
     for _, ref in ipairs(REFERENCE) do
       local t = generator.generate(ref.seed, ref.difficulty)
       local fp = generator.fingerprint(t)
@@ -149,6 +149,21 @@ return {
             end
           end
           h.is_true(n == 1, "une porte par sortie")
+        end
+      end
+    end
+  end },
+  { name = "portes : seulement devant la salle de l'idole et aux sorties", fn = function()
+    for d = 1, 5 do
+      for s = 1, 40 do
+        local t = generator.generate(s * 41 + d, d)
+        for _, dr in ipairs(t.doors) do
+          if dr.kind == "door" then
+            local e = t.edges[dr.edge]
+            h.is_true(e.a == t.treasure_room or e.b == t.treasure_room, "porte hors de la salle de l'idole")
+          else
+            h.is_true(dr.kind == "exit" or dr.kind == "spikes", "type de porte inattendu")
+          end
         end
       end
     end

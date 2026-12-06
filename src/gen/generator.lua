@@ -28,7 +28,8 @@ local generator = {}
 -- 9 (06/12/2026) : aucune créature sur un piège ni à côté.
 -- 10 (06/12/2026) : clé ancienne toujours présente (porte de l'idole), gouffre jamais devant un mur secret.
 -- 11 (06/12/2026) : portes de sortie, ouvertes par la clé des sorties (dans un coffre).
-generator.GENERATOR_VERSION = 11
+-- 12 (06/12/2026) : plus de porte ailleurs que devant la salle de l'idole et les sorties.
+generator.GENERATOR_VERSION = 12
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

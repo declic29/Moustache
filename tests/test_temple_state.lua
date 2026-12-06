@@ -11,9 +11,15 @@ function h.eq(a, b, msg)
 end
 
 -- Premier temple (seed croissante) qui contient les éléments demandés
-local function find_temple(pred, difficulty)
+-- Leviers : plus générés depuis le 06/12/2026 (seules portes : idole et sorties), mais toujours gérés
+-- pour les temples déjà sauvegardés ; les tests les obtiennent avec des paramètres modifiés.
+local LEVER_CFG = {}
+for k, v in pairs(require("data.temple_gen")) do LEVER_CFG[k] = v end -- copie : ordre sans effet
+LEVER_CFG.lock_kinds = { "lever" }
+
+local function find_temple(pred, difficulty, cfg)
   for seed = 1, 3000 do
-    local t = generator.generate(seed, difficulty or 2)
+    local t = generator.generate(seed, difficulty or 2, cfg and { cfg = cfg } or nil)
     if t and pred(t) then return t, seed end
   end
   error("aucun temple ne convient")
@@ -105,7 +111,7 @@ return {
     h.is_true(not map:is_solid(d.tx, d.ty), "porte ouverte franchissable")
   end },
   { name = "levier : cible proposée, tirage, toutes les portes du verrou s'ouvrent", fn = function()
-    local t = find_temple(function(tt) return has_lock(tt, "lever") end)
+    local t = find_temple(function(tt) return has_lock(tt, "lever") end, 3, LEVER_CFG)
     local st, map = new_state(t)
     local lock = has_lock(t, "lever")
     local x, y = center(lock.tx, lock.ty)
@@ -127,7 +133,7 @@ return {
       local relic = false
       for _, c in ipairs(tt.chests) do if c.content == "relic" then relic = true end end
       return relic and has_lock(tt, "lever")
-    end)
+    end, 3, LEVER_CFG)
     local progress, prog = {}, { gold_total = 0, relics = {} }
     local st, map = new_state(t, progress, nil, prog)
     for i, c in ipairs(t.chests) do st:open_chest(i) end

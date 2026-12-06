@@ -27,7 +27,10 @@ return {
   },
 
   -- Verrous (Mission 06) : clé ancienne, levier, ou herse de pics baissée par une dalle de pression
-  lock_kinds = { "key", "lever", "plate" },
+  -- 06/12/2026 (demande du développeur) : les seules portes du jeu sont celle de la salle de l'idole
+  -- (clé ancienne) et celles des sorties (clé des sorties). Les autres verrous sont des herses de pics
+  -- baissées par une dalle de pression (pas des portes). Anciennement : { "key", "lever", "plate" }.
+  lock_kinds = { "plate" },
   -- Dalles surprise (décisions du 03/12/2026) :
   secret_plate_permille = 500,            -- une salle secrète sur deux a une dalle qui ouvre son mur
   -- Salles au trésor (04/12/2026) : petites salles murées remplies de pièces, ouvertes par une dalle

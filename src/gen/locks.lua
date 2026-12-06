@@ -49,13 +49,31 @@ function locks.place(r, L, count, kinds)
 
   local previous_side = nil
   for i, cut in ipairs(chosen) do
-    local side = side_of_cut(rooms, edges, start, cut)
-    -- Verrou sur toutes les arêtes qui franchissent la coupure
-    for _, e in ipairs(edges) do
-      if side[e.a] ~= side[e.b] then
-        e.lock = i
-        e.width = 1 -- une porte occupe une case : couloir étroit
-        e.outer = side[e.a] and e.b or e.a -- salle située au-delà de la porte
+    local side
+    if i == count then
+      -- 06/12/2026 : la dernière porte ferme la salle de l'idole et elle seule : toutes les arêtes de
+      -- cette salle (aucune porte ailleurs, jamais de porte « décorative »). Clé : dans une salle
+      -- atteignable sans passer par la salle de l'idole.
+      local adj = layout.adjacency(rooms, edges, function(e) return e.a ~= goal and e.b ~= goal end)
+      local dist = layout.graph_bfs(adj, start)
+      side = {}
+      for k = 1, #rooms do side[k] = dist[k] ~= nil and k ~= goal end
+      for _, e in ipairs(edges) do
+        if e.a == goal or e.b == goal then
+          e.lock = i
+          e.width = 1
+          e.outer = goal
+        end
+      end
+    else
+      side = side_of_cut(rooms, edges, start, cut)
+      -- Verrou sur toutes les arêtes qui franchissent la coupure
+      for _, e in ipairs(edges) do
+        if side[e.a] ~= side[e.b] then
+          e.lock = i
+          e.width = 1 -- une porte occupe une case : couloir étroit
+          e.outer = side[e.a] and e.b or e.a -- salle située au-delà de la porte
+        end
       end
     end
     -- Salles où placer la clé/le levier : S_i sans S_(i-1) (zone nouvellement accessible)
