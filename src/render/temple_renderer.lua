@@ -1107,14 +1107,22 @@ function TempleRenderer:ambient_fall(px, py)
   if not self.collapse_image then return false end
   local ts, map = self.set.def.tile_size, self.map
   local ptx, pty = math.floor(px / ts), math.floor(py / ts)
-  local spots = {}
+  local busy = {}
+  for _, a in ipairs(self.collapse_anims) do busy[a.ty * map.w + a.tx] = true end
+  local walls, open = {}, {}
   for ty = pty - 4, pty + 3 do
     for tx = ptx - 6, ptx + 6 do
       local d = math.max(math.abs(tx - ptx), math.abs(ty - pty))
-      -- case de sol libre au pied d'un mur (face visible), à 2 cases au moins du chat
-      if d >= 2 and map:get(tx, ty) == 0 and map:get(tx, ty - 1) == 1 then spots[#spots + 1] = { tx, ty } end
+      -- case de sol libre à 2 cases au moins du chat, pas déjà sous une chute ;
+      -- de préférence au pied d'un mur (les pierres se détachent de la paroi), sinon du plafond
+      if d >= 2 and map:get(tx, ty) == 0 and not busy[ty * map.w + tx] then
+        local wall = map:get(tx, ty - 1) == 1 or map:get(tx - 1, ty) == 1 or map:get(tx + 1, ty) == 1
+        local list = wall and walls or open
+        list[#list + 1] = { tx, ty }
+      end
     end
   end
+  local spots = (#walls > 0 and love.math.random() < 0.7) and walls or (#open > 0 and open or walls)
   if #spots == 0 then return false end
   local s = spots[love.math.random(1, #spots)]
   self.collapse_anims[#self.collapse_anims + 1] = { tx = s[1], ty = s[2], t0 = self.time }

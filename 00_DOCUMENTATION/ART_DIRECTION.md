@@ -120,7 +120,7 @@ Scène du développeur vue de côté (404×640, 5 images, 0,21 s par image). On 
 
 ## 5 nonies. Compteur d'or (04/12/2026)
 
-Pile de pièces du développeur convertie en pixel art 34×29 (palette dorée, traits sombres, contour) par `_sources/items/make_gold_icon.py`, dans un cadre de pierre cuivrée à coins dorés identique à celui du portrait (même agrandissement). En haut au centre : cadre, compteur « trouvées / total » en grands chiffres (vert quand le trésor est complet), clés anciennes à droite.
+Pile de pièces du développeur convertie en pixel art 34×29 (palette dorée, traits sombres, contour) par `_sources/items/make_gold_icon.py`, dans un cadre de pierre cuivrée à coins dorés identique à celui du portrait (même agrandissement). En haut à gauche, contre le bloc du chat (portrait, vies, pattes) depuis le 06/12/2026 ; le haut-centre reste au chrono : cadre, compteur « trouvées / total » en grands chiffres (vert quand le trésor est complet), clés anciennes à droite.
 
 ## 5 decies. Serpent animé (06/12/2026)
 

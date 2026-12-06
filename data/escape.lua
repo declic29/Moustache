@@ -18,6 +18,12 @@ return {
     flash = { 0.28, 0.2 },        -- petit flash rouge : opacité maximale et durée
     vignette = { 0.12, 0.45 },    -- bord rouge : opacité au début et à la fin
     pulse_hz = { 1.2, 3.0 },      -- vitesse des pulsations du bord rouge (début, fin)
+    -- 06/12/2026 : temple « chargé » de poussière et de chutes de pierres pendant tout le compte à rebours
+    alarm_falls = 4,              -- chutes de pierres autour du chat à la prise de l'artefact
+    falls_every = { 0.45, 0.9 },  -- s entre deux chutes de pierres au début…
+    falls_every_end = { 0.2, 0.4 }, -- … et à la fin
+    dust_rate = { 30, 90 },       -- grains de poussière et gravillons qui tombent du plafond (par seconde)
+    dust_haze = { 0.05, 0.14 },   -- voile de poussière brun sur tout l'écran (début, fin)
   },
   hint_tiles = 5,           -- message d'aide quand le chat s'approche de l'artefact
   hourglass_slows_countdown = true, -- D03

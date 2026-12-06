@@ -217,8 +217,7 @@ function MovementTest:start_escape(elapsed)
     self.camera:shake(ecfg.alarm_shake[1], ecfg.alarm_shake[2])
     self.alarm_flash = 1.0
     -- le temple commence à s'effondrer autour du chat
-    self.renderer:ambient_fall(self.player.x, self.player.y)
-    self.renderer:ambient_fall(self.player.x, self.player.y)
+    for _ = 1, ecfg.urgency.alarm_falls or 2 do self.renderer:ambient_fall(self.player.x, self.player.y) end
     self.hud:message("Le temple s'effondre ! Trouve une sortie !")
     self.save_soon = true
   end
@@ -247,6 +246,37 @@ function MovementTest:update_urgency(dt)
     -- pierres qui tombent d'un mur proche, visibles à l'écran (décor, sans boucher le passage)
     self.renderer:ambient_fall(self.player.x, self.player.y)
   end
+  -- chutes de pierres régulières, de plus en plus rapprochées
+  if u.falls_every then
+    self.fall_timer = (self.fall_timer or 0.5) - dt
+    if self.fall_timer <= 0 then
+      local lo = lerp(u.falls_every[1], u.falls_every_end[1], k)
+      local hi = lerp(u.falls_every[2], u.falls_every_end[2], k)
+      self.fall_timer = lo + love.math.random() * (hi - lo)
+      for _ = 1, love.math.random(1, 2) do self.renderer:ambient_fall(self.player.x, self.player.y) end
+    end
+  end
+  -- poussière et gravillons qui tombent du plafond (en pixels d'écran)
+  if u.dust_rate then
+    local rain = self.dust_rain or {}
+    self.dust_rain = rain
+    local w, h = love.graphics.getDimensions()
+    self.dust_acc = (self.dust_acc or 0) + dt * lerp(u.dust_rate[1], u.dust_rate[2], k)
+    local unit = math.max(1, math.floor(h / 240))
+    while self.dust_acc >= 1 do
+      self.dust_acc = self.dust_acc - 1
+      local pebble = love.math.random() < 0.3
+      rain[#rain + 1] = { x = love.math.random() * w, y = -4 * unit, vy = (pebble and 140 or 45) * unit * (0.7 + love.math.random() * 0.6),
+                          vx = (love.math.random() - 0.5) * 12 * unit, pebble = pebble,
+                          size = unit * (pebble and love.math.random(1, 3) or love.math.random(2, 4)),
+                          life = h * (0.3 + love.math.random() * 0.7) }
+    end
+    for i = #rain, 1, -1 do
+      local p = rain[i]
+      p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+      if p.y > p.life then table.remove(rain, i) end
+    end
+  end
 end
 
 -- Bord rouge qui pulse + flashs (dessinés par-dessus le temple, sous l'interface)
@@ -272,6 +302,17 @@ function MovementTest:draw_urgency()
       lg.rectangle("fill", d, h - d - s, w - 2 * d, s)
       lg.rectangle("fill", d, d + s, s, h - 2 * d - 2 * s)
       lg.rectangle("fill", w - d - s, d + s, s, h - 2 * d - 2 * s)
+    end
+  end
+  if self.escape and not self.dying and u.dust_haze then
+    local k = self:urgency_level()
+    lg.setColor(0.55, 0.42, 0.28, lerp(u.dust_haze[1], u.dust_haze[2], k))
+    lg.rectangle("fill", 0, 0, w, h)
+    for _, p in ipairs(self.dust_rain or {}) do
+      local fade = 1 - p.y / p.life
+      if p.pebble then lg.setColor(0.30, 0.24, 0.19, 0.9 * fade + 0.1)
+      else lg.setColor(0.78, 0.68, 0.52, 0.45 * fade) end
+      lg.rectangle("fill", math.floor(p.x), math.floor(p.y), p.size, p.size)
     end
   end
   if (self.red_flash or 0) > 0 then

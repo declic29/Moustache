@@ -72,6 +72,11 @@ function Hud:draw_portrait(info, font)
     end
   end
   self.portrait_bottom = y + fw * k
+  -- bord droit du bloc portrait + vies + pattes (le compteur d'or se place juste à côté)
+  local right = x + fw * k
+  if info.lives then right = math.max(right, hx + MAX_LIVES * fh * 0.95 * 1.08 + mm(0.2)) end
+  if info.max_hearts then right = math.max(right, hx + info.max_hearts * fh * 1.05 * 1.15 + mm(0.2)) end
+  self.portrait_right = right
   return self.portrait_bottom
 end
 
@@ -295,8 +300,8 @@ function Hud:draw(info)
     local gw, gh = self.gold_frame:getWidth() * k, self.gold_frame:getHeight() * k
     local big = text.get("title")
     local tw = big:getWidth(parts)
-    local block = gw + mm(2) + tw + key_w
-    local bx = math.floor(safe.x + (safe.w - block) / 2)
+    -- 06/12/2026 : contre le bloc du chat (portrait, vies, pattes), en haut à gauche
+    local bx = math.floor((self.portrait_right or safe.x) + mm(3))
     lg.setColor(1, 1, 1, 1)
     lg.draw(self.gold_frame, bx, y, 0, k, k)
     local iw, ih = self.gold_icon:getWidth() * k, self.gold_icon:getHeight() * k
@@ -313,7 +318,7 @@ function Hud:draw(info)
     for kk = 1, info.keys or 0 do
       key_icon(tx + tw + mm(2) + (kk - 1) * key_step, y + (gh - fh) / 2, fh)
     end
-    y = y + gh - fh -- les éléments suivants (minuteur, chrono, messages) passent sous le cadre
+    -- le haut de l'écran, au centre, reste libre pour le chrono, le minuteur et les messages
   else
   lg.setColor(0, 0, 0, 0.45)
   lg.rectangle("fill", x0 - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))
