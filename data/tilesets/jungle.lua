@@ -57,11 +57,16 @@ return {
 
   -- Coffre en bois animé (pixel art du développeur, 16 px) : planche de 10 colonnes × 2 rangées.
   -- Images numérotées de 1 à 20, rangée par rangée (1–10 en haut, 11–20 en bas).
+  -- Depuis le 06/12/2026 : coffre au trésor (planche du développeur, 16 images en une rangée,
+  -- _sources/items/make_chest.py) : 1–4 ouverture, 5–8 ouvert, 9–12 fermeture, 13–16 fermé.
+  -- Images de 22×19 px posées au pied de la case (elles dépassent un peu de la case de 16 px).
+  -- Ancien coffre en bois (assets/gfx/chest_wooden.png) conservé : cell_w = 16, cell_h = 16,
+  -- columns = 10, closed = 11, shimmer = {11..16}, opening = {17..20}, open = 20.
   chest_anim = {
-    image = "assets/gfx/chest_wooden.png", cell = 16, columns = 10,
-    closed = 11, shimmer = { 11, 12, 13, 14, 15, 16 },  -- reflet qui passe sur le coffre fermé
-    shimmer_every = 3.5, shimmer_fps = 10,
-    opening = { 17, 18, 19, 20 }, opening_fps = 12, open = 20,
+    image = "assets/gfx/chest_treasure.png", cell_w = 22, cell_h = 19, columns = 16,
+    closed = 13, shimmer = { 13, 14, 15, 16, 15, 14 },  -- reflets qui passent sur le coffre fermé
+    shimmer_every = 3.5, shimmer_fps = 8,
+    opening = { 1, 2, 3, 4, 5, 6 }, opening_fps = 14, open = 6,
   },
 
   -- Cascade animée (pixel art du développeur, _sources/waterfall/) : une par temple, contre le mur

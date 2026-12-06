@@ -18,6 +18,7 @@
 | Cascade animée (5 images) | `_sources/waterfall/*` → `assets/gfx/waterfall.png` | Création personnelle du développeur (fournie le 04/12/2026) | Propriété du projet | Recadrée (bouche de grotte) et réduite à 48×81 par `_sources/waterfall/make_waterfall.py`. L'image entière pourra servir d'écran de démarrage. |
 | Pile de pièces d'or (compteur) et son cadre | `_sources/items/049-pile-of-gold-coins.png` → `assets/gfx/gold_icon.png` ; cadre `assets/gfx/gold_frame.png` | Création personnelle du développeur (fournie le 04/12/2026) ; cadre dessiné pour le projet | Propriété du projet | Converti en pixel art 34×29 par `_sources/items/make_gold_icon.py`. |
 | Serpent de la jungle (7 animations) | `_sources/creatures/snake_sheet.png` → `assets/gfx/snake_jungle.png` | Création personnelle du développeur (fournie le 06/12/2026) | Propriété du projet | Découpé et converti en pixel art par `_sources/creatures/make_snake.py`. |
+| Coffre au trésor animé (16 images) | `_sources/items/chest_treasure_sheet.png` → `assets/gfx/chest_treasure.png` | Création personnelle du développeur (fournie le 06/12/2026) | Propriété du projet | Converti en pixel art 22×19 par `_sources/items/make_chest.py`. Remplace le coffre en bois. |
 | Tuiles, objets, créatures, héros 8 directions provisoires | `assets/gfx/placeholder_jungle_*.png` | Générés par le code du projet (`src/render/placeholder_art.lua`) | Propriété du projet | Graphismes provisoires. |
 
 Tout nouvel asset tiers doit être ajouté ici **avant** son intégration (CLAUDE.md §8).

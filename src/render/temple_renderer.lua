@@ -74,9 +74,10 @@ function TempleRenderer.new(map, temple, biome)
     self.chest_image:setFilter("nearest", "nearest")
     self.chest_quads = {}
     local iw, ih = self.chest_image:getDimensions()
-    for i = 1, math.floor(iw / ca.cell) * math.floor(ih / ca.cell) do
+    local cw, chh = ca.cell_w or ca.cell, ca.cell_h or ca.cell
+    for i = 1, math.floor(iw / cw) * math.floor(ih / chh) do
       local col, row = (i - 1) % ca.columns, math.floor((i - 1) / ca.columns)
-      self.chest_quads[i] = love.graphics.newQuad(col * ca.cell, row * ca.cell, ca.cell, ca.cell, iw, ih)
+      self.chest_quads[i] = love.graphics.newQuad(col * cw, row * chh, cw, chh, iw, ih)
     end
   end
   if love.filesystem.getInfo("assets/gfx/map_fragment.png", "file") then
@@ -586,7 +587,7 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     local l = e.a
     local st = self.state
     local f = self:chest_frame_for(st.key_chests_open[l.id], self.key_chest_opened_at[l.id], l.id + 7)
-    lg.draw(self.chest_image, self.chest_quads[f], l.tx * ts - cam_x, l.ty * ts - cam_y)
+    self:draw_chest_frame(f, l.tx, l.ty, cam_x, cam_y)
   elseif kind == "key_float" then
     local l = e.a
     self:draw_rising(self.key_image, l.tx, l.ty, self.key_chest_opened_at[l.id], cam_x, cam_y)
@@ -611,7 +612,7 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     lg.draw(img, math.floor(cx - w / 2), math.floor(y))
     lg.setColor(1, 1, 1, 1)
   elseif kind == "chest_anim" then
-    lg.draw(self.chest_image, self.chest_quads[self:chest_frame(e.c)], e.a * ts - cam_x, e.b * ts - cam_y)
+    self:draw_chest_frame(self:chest_frame(e.c), e.a, e.b, cam_x, cam_y)
   elseif kind == "chest" then
     cell(def.chest_closed, e.a, e.b)
   elseif kind == "chest_open" then
@@ -985,6 +986,14 @@ function TempleRenderer:draw_target_marker(cam_x, cam_y)
   lg.setLineWidth(1)
   lg.polygon("line", x - 3.5, y - 3.5, x + 3.5, y - 3.5, x, y + 1.5)
   lg.pop()
+end
+
+-- Coffre posé au pied de sa case, centré (les images peuvent dépasser la case de 16 px)
+function TempleRenderer:draw_chest_frame(f, tx, ty, cam_x, cam_y)
+  local ca, ts = self.set.def.chest_anim, self.set.def.tile_size
+  local cw, ch = ca.cell_w or ca.cell, ca.cell_h or ca.cell
+  love.graphics.draw(self.chest_image, self.chest_quads[f],
+    math.floor(tx * ts + ts / 2 - cw / 2 - cam_x), math.floor((ty + 1) * ts - ch - cam_y))
 end
 
 -- Image d'un coffre : reflet de temps en temps s'il est fermé, ouverture animée puis ouvert

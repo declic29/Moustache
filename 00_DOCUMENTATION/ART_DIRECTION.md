@@ -126,6 +126,10 @@ Pile de pièces du développeur convertie en pixel art 34×29 (palette dorée, t
 
 Planche du développeur (6 rangées : repos, deux ondulations, demi-tour, enroulement, morsure, sommeil) découpée et convertie en pixel art à une échelle commune (×0,165 : ~22 px enroulé, ~38 px en mouvement) par `_sources/creatures/make_snake.py` : contours sombres et blanc des yeux gardés, palette de 12 tons, contour. Planche `assets/gfx/snake_jungle.png` (cases 43×29, une rangée par animation), positions dans `data/creatures/snake_layout.lua`. Animation par état dans `data/creatures/snake.lua` : sommeil (2 i/s), éveil = morsure (8 i/s, une fois), charge = ondulation (16 i/s), repos = enroulement (5 i/s, une fois). Retourné quand il regarde à gauche ; petits « z » bleus dessinés par le jeu.
 
+## 5 undecies. Coffre au trésor (06/12/2026)
+
+Remplace le coffre en bois. Planche du développeur (4×4 : ouverture, ouvert, fermeture, fermé) convertie en pixel art à une échelle commune (~22×19 px, palette de 10 tons, traits sombres, contour) par `_sources/items/make_chest.py`, en une rangée de 16 images, pied aligné en bas. Fermé : reflets toutes les 3,5 s (images 13 à 16) ; ouverture : images 1 à 6 à 14 i/s, puis ouvert (image 6). Posé au pied de sa case, centré (il dépasse un peu la case). Réglages : `chest_anim` dans `data/tilesets/jungle.lua`.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.
