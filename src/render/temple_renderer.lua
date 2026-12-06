@@ -51,6 +51,7 @@ function TempleRenderer.new(map, temple, biome)
   self:place_props()
   self:load_bridges()
   self:load_rivers()
+  self:load_collapse()
   -- Coffre animé
   self.chest_opened_at = {}
   self.key_chest_opened_at = {}
@@ -693,6 +694,24 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
+    -- Éboulements : tas de rochers (permanents) et animation de la chute
+    if self.collapse_image then
+      local mw = self.map.w
+      for i in pairs(self.tilemap.rubble) do -- liste triée ensuite par profondeur : ordre sans effet
+        local tx, ty = (i - 1) % mw, math.floor((i - 1) / mw)
+        if visible(tx, ty, ts, cam_x, cam_y, vw, vh) then self:push(ty * ts + 15, "rubble_pile", tx, ty) end
+      end
+      local spec = self.set.def.collapse
+      for k = #self.collapse_anims, 1, -1 do
+        local a = self.collapse_anims[k]
+        local f = spec.fall[1] + math.floor((self.time - a.t0) * spec.fps)
+        if f > spec.fall[2] then
+          table.remove(self.collapse_anims, k)
+        elseif visible(a.tx, a.ty, ts, cam_x, cam_y, vw, vh) then
+          self:push(a.ty * ts + 15.5, "collapse_anim", a.tx, a.ty, f)
+        end
+      end
+    end
     -- Piranhas qui jaillissent (devant ou derrière le chat selon la profondeur)
     if dz and dz.piranhas and self.piranha_image then
       for _, pr in ipairs(dz.piranhas) do
@@ -809,6 +828,10 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.coin[f], e.a, e.b)
   elseif kind == "waterfall" then
     self:draw_waterfall(cam_x, cam_y)
+  elseif kind == "rubble_pile" then
+    self:draw_collapse_frame(self.set.def.collapse.pile, e.a, e.b, cam_x, cam_y)
+  elseif kind == "collapse_anim" then
+    self:draw_collapse_frame(e.c, e.a, e.b, cam_x, cam_y)
   elseif kind == "piranha" then
     self:draw_piranha(e.a, cam_x, cam_y)
   elseif kind == "bear_trap" then
@@ -1051,6 +1074,37 @@ function TempleRenderer:coin_vanish(tiles)
     end
     self.bursts[#self.bursts + 1] = { t0 = self.time, parts = parts }
   end
+end
+
+-- Éboulement animé (planche du développeur, 06/12/2026) : quand le plafond cède, un tas de rochers
+-- apparaît sur la case (image 1, il reste : c'est lui qui bouche le passage) et l'animation des
+-- rochers qui tombent et du nuage de poussière qui se dissipe (images 6 à 18) joue par-dessus.
+function TempleRenderer:load_collapse()
+  self.collapse_anims = {}
+  local spec = self.set.def.collapse
+  if not spec or not love.filesystem.getInfo(spec.image, "file") then return end
+  self.collapse_image = love.graphics.newImage(spec.image)
+  self.collapse_image:setFilter("nearest", "nearest")
+  local iw, ih = self.collapse_image:getDimensions()
+  self.collapse_cw, self.collapse_ch = iw / spec.frames, ih
+  self.collapse_quads = {}
+  for i = 1, spec.frames do
+    self.collapse_quads[i] = love.graphics.newQuad((i - 1) * self.collapse_cw, 0, self.collapse_cw, ih, iw, ih)
+  end
+end
+
+function TempleRenderer:collapse_burst(tiles)
+  if not self.collapse_image then return end
+  for _, t in ipairs(tiles) do
+    self.collapse_anims[#self.collapse_anims + 1] = { tx = t[1], ty = t[2], t0 = self.time }
+  end
+end
+
+function TempleRenderer:draw_collapse_frame(f, tx, ty, cam_x, cam_y)
+  local ts = self.set.def.tile_size
+  love.graphics.draw(self.collapse_image, self.collapse_quads[f],
+    math.floor(tx * ts + ts / 2 - self.collapse_cw / 2 - cam_x),
+    math.floor((ty + 1) * ts + (self.set.def.collapse.sink or 0) - self.collapse_ch - cam_y))
 end
 
 function TempleRenderer:dust_burst(tiles)

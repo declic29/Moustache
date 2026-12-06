@@ -92,6 +92,13 @@ return {
   river = { image = "assets/gfx/river_jungle.png", frames = 7, fps = 6, water_center = 34 },
   piranha = { image = "assets/gfx/piranha.png" },
 
+  -- Éboulement de l'évasion (planche du développeur, 06/12/2026, _sources/collapse/make_collapse.py) :
+  -- 18 images de 33×41 px. 1 tas de rochers (reste sur la case éboulée), 2–3 il se fissure,
+  -- 4–6 les rochers tombent, 7–12 nuage de poussière, 13–18 il se dissipe.
+  -- Quand le plafond cède : tas (image « pile ») + images « fall » jouées par-dessus.
+  collapse = { image = "assets/gfx/rock_collapse.png", frames = 18, pile = 1, fall = { 6, 18 }, fps = 13,
+               sink = 2 }, -- px : le pied du tas descend un peu sous la case
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },

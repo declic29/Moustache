@@ -146,6 +146,10 @@ Planche du développeur (rangée 1 : rivière animée ; rangée 2 : piranha qui 
 - Piranha et gerbes : ×0,15 (piranha ≈ 24 px), palette de 14 tons, contour ; traits de mouvement retirés. Hauteurs d'origine du bond conservées. Remous d'annonce = images 15–16 (petits ronds), bond = images 3–8, retombée = images 9–16. Ombre du piranha qui nage sous l'eau = image 1, foncée et translucide.
 - Si la rivière part d'un mur plein, la cascade du temple (§ cascade) est placée à sa source.
 
+## 5 quindecies. Éboulement de l'évasion (06/12/2026)
+
+Planche du développeur (3×6 : tas de rochers, fissure, chute des rochers, nuage de poussière, dissipation) convertie en pixel art à une échelle commune (×0,12 : images de 33×41 px) par `_sources/collapse/make_collapse.py` : réduction par blocs pondérée par l'opacité, poussière gardée semi-transparente (2 niveaux d'opacité), palette de 14 tons plus 3 verts de feuillage ajoutés, contour sombre autour des parties pleines. Quand le plafond cède : le tas de rochers (image 1) apparaît sur la case et y reste (c'est lui qui bouche le passage), et les images 6 à 18 (chute, poussière, dissipation) jouent par-dessus à 13 i/s, en plus des secousses et des particules. Trié en profondeur avec le chat. Réglages : `collapse` dans `data/tilesets/jungle.lua`.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

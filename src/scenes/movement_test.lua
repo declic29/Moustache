@@ -311,6 +311,7 @@ function MovementTest:handle_escape_events(events)
       self.red_flash = ecfg.urgency.flash[2] * 2
       self.dust_flash = 0.35
       self.renderer:dust_burst(e.tiles)
+      self.renderer:collapse_burst(e.tiles)
       if e.crushed then
         -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
         self.health.invulnerable = 0
