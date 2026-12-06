@@ -28,6 +28,7 @@ function TouchControls.new()
 
   self.stick = VirtualStick.new({
     dead_zone = cfg.stick.dead_zone,
+    curve = cfg.stick.curve,
     follow_beyond = cfg.stick.follow_beyond,
     axis_snap_deg = cfg.stick.axis_snap_deg,
   })

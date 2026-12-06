@@ -45,8 +45,10 @@ return {
     -- Quand le chat est dans l'eau : remous à l'endroit où il se trouve (annonce), puis le piranha
     -- jaillit et mord s'il est encore là. Il saute aussi de temps en temps, sans danger, quand le chat
     -- est près de la rivière (pour qu'on le voie venir).
-    piranha = { warn = 0.7, jump = 0.55, bite_at = 0.25, bite_radius = 9, splash = 0.5,
-                cooldown = 1.4, damage = 1, swim_speed = 14,
+    -- 06/12/2026 (retour du développeur) : il vise là où le chat va être, mord s'il le touche pendant
+    -- tout le bond, et attaque vite quand le chat entre dans l'eau.
+    piranha = { warn = 0.45, jump = 0.55, bite_at = 0.1, bite_radius = 12, splash = 0.5,
+                cooldown = 0.9, enter_delay = 0.15, lead = 1.0, damage = 1, swim_speed = 14,
                 ambient_tiles = 5, ambient_every = { 2.5, 5.5 }, tall_room = 7 },
     hitbox = 5,             -- demi-côté de la boîte des créatures
   },

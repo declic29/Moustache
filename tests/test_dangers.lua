@@ -245,4 +245,22 @@ return {
     h.is_true(distance(4) < distance(2) * 0.7, "plus lent dans l'eau")
     h.is_true(not map:is_solid(4, 3), "eau franchissable")
   end },
+  { name = "piranha : vise le chat qui traverse et le mord en passant", fn = function()
+    local map = room_map()
+    for y = 1, 5 do map:set(4, y, GridMap.WATER); map:set(5, y, GridMap.WATER) end
+    local t = temple_with()
+    t.rivers = { { room = 1, x = 4, y = 1, w = 2, h = 5 } }
+    local d = Dangers.new(t, map)
+    local hl = Health.new()
+    -- le chat traverse la rivière à la vitesse de l'eau (≈ 40 px/s), de gauche à droite
+    local p = { x = 3 * TS + 8, y = 3 * TS + 8, hw = 5, hh = 4, vx = 40, vy = 0 }
+    local bitten = false
+    for _ = 1, 60 * 3 do
+      p.x = p.x + p.vx / 60
+      if p.x > 6 * TS + 8 then p.x, p.vx = 6 * TS + 8, -40 elseif p.x < 3 * TS + 8 then p.x, p.vx = 3 * TS + 8, 40 end
+      d:update(1 / 60, p, hl); hl:update(1 / 60)
+      if hl.hearts < cfg.health.hearts then bitten = true break end
+    end
+    h.is_true(bitten, "mordu en traversant")
+  end },
 }

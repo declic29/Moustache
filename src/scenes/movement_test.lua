@@ -216,6 +216,9 @@ function MovementTest:start_escape(elapsed)
     self:react(dcfg.portraits.joy)
     self.camera:shake(ecfg.alarm_shake[1], ecfg.alarm_shake[2])
     self.alarm_flash = 1.0
+    -- le temple commence à s'effondrer autour du chat
+    self.renderer:ambient_fall(self.player.x, self.player.y)
+    self.renderer:ambient_fall(self.player.x, self.player.y)
     self.hud:message("Le temple s'effondre ! Trouve une sortie !")
     self.save_soon = true
   end
@@ -241,6 +244,8 @@ function MovementTest:update_urgency(dt)
     self.rumble_timer = lo + love.math.random() * (hi - lo)
     self.camera:shake(u.rumble_shake[1] * (1 + k), u.rumble_shake[2])
     self.red_flash = u.flash[2]
+    -- pierres qui tombent d'un mur proche, visibles à l'écran (décor, sans boucher le passage)
+    self.renderer:ambient_fall(self.player.x, self.player.y)
   end
 end
 

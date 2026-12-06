@@ -4,8 +4,11 @@ return {
   show_touch_controls = "auto",
 
   stick = {
-    radius_mm = 11,          -- déplacement maximal du pouce (taille validée : 11 mm mesurés en Mission 01)
-    dead_zone = 0.12,        -- fraction du rayon sans effet
+    -- 06/12/2026 : course plus longue (11 → 16 mm) pour doser la vitesse : plus on pousse le joystick,
+    -- plus le chat va vite, de façon régulière (de la marche lente à la vitesse maximale au bord).
+    radius_mm = 16,          -- déplacement maximal du pouce (11 mm validés en Mission 01)
+    dead_zone = 0.08,        -- fraction du rayon sans effet
+    curve = 1.0,             -- réponse : 1 = vitesse proportionnelle à la poussée ; > 1 = plus de finesse au début
     follow_beyond = 1.15,    -- au-delà de rayon × 1,15, le centre suit le doigt
     axis_snap_deg = 6,       -- léger « magnétisme » vers les 4 axes (0 = désactivé)
     zone_width = 0.45,       -- zone d'activation : 45 % gauche de la zone sûre…

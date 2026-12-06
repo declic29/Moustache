@@ -95,8 +95,25 @@ function populate.run(r, L, p, cfg)
     local others = {}
     for _, k in ipairs(cfg.creature_kinds) do if k ~= "snake" then others[#others + 1] = k end end
     local total = math.max(p.creatures, snakes + math.max(0, p.creatures - 2))
+    -- 06/12/2026 : jamais une créature sur un piège ni juste à côté (un serpent endormi cacherait le piège)
+    local function near_trap(x, y)
+      for _, t in ipairs(L.traps) do
+        if math.abs(t.tx - x) <= 1 and math.abs(t.ty - y) <= 1 then return true end
+      end
+      return false
+    end
+    local function place_creature(room)
+      local list = {}
+      for _, c in ipairs(interior_tiles(room, 1)) do
+        if not near_trap(c[1], c[2]) then list[#list + 1] = c end
+      end
+      if #list == 0 then return nil end
+      local c = r:pick(list)
+      take(c[1], c[2])
+      return c[1], c[2]
+    end
     for n = 1, total do
-      local x, y = place_in(L.rooms[r:pick(hosts)], 1)
+      local x, y = place_creature(L.rooms[r:pick(hosts)])
       local kind = n <= snakes and "snake" or (#others > 0 and r:pick(others) or r:pick(cfg.creature_kinds))
       if x then L.creatures[#L.creatures + 1] = { tx = x, ty = y, kind = kind } end
     end

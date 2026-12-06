@@ -25,7 +25,8 @@ local generator = {}
 -- 6 (06/12/2026) : pièges à loup (et pics) à la place des flammes et du sol fragile.
 -- 7 (06/12/2026) : gouffres franchis par un pont de corde.
 -- 8 (06/12/2026) : rivières à piranhas.
-generator.GENERATOR_VERSION = 8
+-- 9 (06/12/2026) : aucune créature sur un piège ni à côté.
+generator.GENERATOR_VERSION = 9
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

@@ -1100,6 +1100,28 @@ function TempleRenderer:collapse_burst(tiles)
   end
 end
 
+-- Chute de pierres « d'ambiance » pendant l'évasion (à chaque grondement) : au pied d'un mur proche du
+-- chat et visible à l'écran, sans boucher le passage (le petit tas disparaît avec la poussière).
+-- Les vrais éboulements, eux, peuvent tomber loin du chat : celles-ci rendent l'effondrement visible.
+function TempleRenderer:ambient_fall(px, py)
+  if not self.collapse_image then return false end
+  local ts, map = self.set.def.tile_size, self.map
+  local ptx, pty = math.floor(px / ts), math.floor(py / ts)
+  local spots = {}
+  for ty = pty - 4, pty + 3 do
+    for tx = ptx - 6, ptx + 6 do
+      local d = math.max(math.abs(tx - ptx), math.abs(ty - pty))
+      -- case de sol libre au pied d'un mur (face visible), à 2 cases au moins du chat
+      if d >= 2 and map:get(tx, ty) == 0 and map:get(tx, ty - 1) == 1 then spots[#spots + 1] = { tx, ty } end
+    end
+  end
+  if #spots == 0 then return false end
+  local s = spots[love.math.random(1, #spots)]
+  self.collapse_anims[#self.collapse_anims + 1] = { tx = s[1], ty = s[2], t0 = self.time }
+  self:dust_burst({ s })
+  return true
+end
+
 function TempleRenderer:draw_collapse_frame(f, tx, ty, cam_x, cam_y)
   local ts = self.set.def.tile_size
   love.graphics.draw(self.collapse_image, self.collapse_quads[f],

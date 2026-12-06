@@ -2,19 +2,19 @@ local h = require("tests.helpers")
 local generator = require("src.gen.generator")
 local grid = require("src.gen.grid")
 
--- Empreintes de référence (GENERATOR_VERSION = 8, depuis le 06/12/2026 : rivières). Si l'une change sans que GENERATOR_VERSION
+-- Empreintes de référence (GENERATOR_VERSION = 9, depuis le 06/12/2026 : créatures écartées des pièges). Si l'une change sans que GENERATOR_VERSION
 -- ait été incrémenté, la génération n'est plus reproductible : c'est une régression.
 local REFERENCE = {
-  { seed = 1, difficulty = 1, fingerprint = 2668568036 },
-  { seed = 12345, difficulty = 3, fingerprint = 1191610078 },
-  { seed = 987654321, difficulty = 5, fingerprint = 4281386026 },
-  { seed = 42, difficulty = 2, fingerprint = 546538399 },
-  { seed = 2026, difficulty = 4, fingerprint = 3858205997 },
+  { seed = 1, difficulty = 1, fingerprint = 3483355729 },
+  { seed = 12345, difficulty = 3, fingerprint = 1052582527 },
+  { seed = 987654321, difficulty = 5, fingerprint = 478037002 },
+  { seed = 42, difficulty = 2, fingerprint = 2297419213 },
+  { seed = 2026, difficulty = 4, fingerprint = 2753512538 },
 }
 
 return {
   { name = "empreintes de référence (reproductibilité)", fn = function()
-    h.is_true(generator.GENERATOR_VERSION == 8, "GENERATOR_VERSION a changé : mettre à jour les références")
+    h.is_true(generator.GENERATOR_VERSION == 9, "GENERATOR_VERSION a changé : mettre à jour les références")
     for _, ref in ipairs(REFERENCE) do
       local t = generator.generate(ref.seed, ref.difficulty)
       local fp = generator.fingerprint(t)
@@ -101,5 +101,17 @@ return {
       end
     end
     h.is_true(seen > 0, "aucune rivière générée")
+  end },
+  { name = "aucune créature sur un piège ni juste à côté", fn = function()
+    for d = 1, 5 do
+      for s = 1, 60 do
+        local t = generator.generate(s * 13 + d, d)
+        for _, c in ipairs(t.creatures) do
+          for _, tr in ipairs(t.traps) do
+            h.is_true(math.abs(c.tx - tr.tx) > 1 or math.abs(c.ty - tr.ty) > 1, "créature collée à un piège")
+          end
+        end
+      end
+    end
   end },
 }

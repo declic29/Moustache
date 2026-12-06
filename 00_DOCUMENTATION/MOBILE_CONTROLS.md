@@ -37,7 +37,7 @@ Les valeurs numériques sont des **points de départ à régler sur appareil ré
 | Élément | Taille proposée |
 |---|---|
 | Zone d'activation du joystick | Quart inférieur gauche de l'écran (zone sûre) |
-| Rayon du joystick (déplacement max du pouce) | 11 mm |
+| Rayon du joystick (déplacement max du pouce) | 16 mm depuis le 06/12/2026 (11 mm avant) : plus de course pour doser la vitesse |
 | Bouton contextuel | Ø 14 mm |
 | Boutons d'accessoires | Ø 11 mm (≥ 9 mm, minimum recommandé pour une cible tactile) |
 | Espacement entre boutons | ≥ 2 mm |
@@ -57,14 +57,14 @@ Les valeurs numériques sont des **points de départ à régler sur appareil ré
 ```
 d      = position_doigt - centre
 dist   = |d|
-si dist < zone_morte (12 % du rayon) → entrée = (0, 0)
+si dist < zone_morte (8 % du rayon depuis le 06/12/2026) → entrée = (0, 0)
 sinon :
   amplitude = clamp((dist - zone_morte) / (rayon - zone_morte), 0, 1)   -- zone morte radiale remise à l'échelle
   direction = d / dist
   entrée    = direction × amplitude                                    -- norme ≤ 1, donc diagonales normalisées
 ```
 - **Suivi du centre** : si le doigt dépasse le rayon de plus de X %, le centre glisse pour suivre le doigt (le joueur ne « perd » jamais le joystick).
-- Courbe de réponse : linéaire au départ ; courbe légèrement exponentielle à tester pour faciliter la marche lente.
+- Courbe de réponse : **linéaire** (vitesse proportionnelle à la poussée, de la marche lente au bord du joystick à la vitesse maximale). Réglage `curve` dans `data/input.lua` (1 = linéaire ; 1,5 = plus de finesse pour la marche lente).
 - **Accrochage aux 8 directions** : non par défaut (déplacement libre), mais un léger « magnétisme » vers les axes (±6°) peut aider dans les couloirs de largeur 1. À tester.
 
 ### 3.3 Du joystick au mouvement

@@ -9,6 +9,7 @@ function VirtualStick.new(options)
   local self = setmetatable({}, VirtualStick)
   self.radius = options.radius or 60
   self.dead_zone = options.dead_zone or 0.12
+  self.curve = options.curve or 1
   self.follow_beyond = options.follow_beyond or 1.15
   self.axis_snap = math.rad(options.axis_snap_deg or 0)
   self.zone = { x = 0, y = 0, w = 0, h = 0 }  -- zone d'activation
@@ -58,6 +59,7 @@ function VirtualStick:compute()
   end
   local amplitude = (dist - dz) / (r - dz)
   if amplitude > 1 then amplitude = 1 end
+  if self.curve ~= 1 then amplitude = amplitude ^ self.curve end
 
   local angle = math.atan2(dy, dx)
   if self.axis_snap > 0 then

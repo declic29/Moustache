@@ -113,6 +113,17 @@ end
 function Dangers:update_piranhas(dt, p, health)
   local spec = self.cfg.creatures.piranha
   local ts = self.map.tile_size
+  local in_water = {}
+  for _, pr in ipairs(self.piranhas) do
+    local rv = pr.river
+    if in_water[rv] == nil then in_water[rv] = in_river(rv, p.x, p.y, ts) end
+    -- le chat vient d'entrer dans l'eau : les piranhas réagissent presque tout de suite
+    -- (et jamais plus que la pause normale tant qu'il y reste, même après un saut d'ambiance)
+    if in_water[rv] and pr.state == "lurk" then
+      pr.cooldown = math.min(pr.cooldown, pr.saw_cat and spec.cooldown or (spec.enter_delay or 0.2))
+    end
+    pr.saw_cat = in_water[rv]
+  end
   for _, pr in ipairs(self.piranhas) do
     local rv = pr.river
     if pr.state ~= pr.anim_state then pr.anim_state, pr.state_t = pr.state, 0 end
@@ -129,7 +140,12 @@ function Dangers:update_piranhas(dt, p, health)
         end
         if not busy then
           if in_river(rv, p.x, p.y, ts) then
-            pr.tx, pr.ty, pr.harmless = p.x, p.y, false
+            -- vise là où le chat sera à la fin de l'annonce (en restant dans l'eau)
+            local lx = p.x + (p.vx or 0) * spec.warn * (spec.lead or 0)
+            local ly = p.y + (p.vy or 0) * spec.warn * (spec.lead or 0)
+            lx = math.max(rv.x * ts + 4, math.min((rv.x + rv.w) * ts - 4, lx))
+            ly = math.max(rv.y * ts + 4, math.min((rv.y + rv.h) * ts - 4, ly))
+            pr.tx, pr.ty, pr.harmless = lx, ly, false
             pr.state, pr.timer = "warn", spec.warn
             self:emit("piranha_warn")
           else
@@ -154,10 +170,11 @@ function Dangers:update_piranhas(dt, p, health)
       end
     elseif pr.state == "jump" then
       pr.timer = pr.timer - dt
-      if not pr.bitten and spec.jump - pr.timer >= spec.bite_at then
-        pr.bitten = true
+      -- mord si le chat est touché à n'importe quel moment du bond (une seule morsure par bond)
+      if not pr.bitten and not pr.harmless and spec.jump - pr.timer >= spec.bite_at then
         local dx, dy = p.x - pr.tx, p.y - pr.ty
-        if in_river(rv, p.x, p.y, ts) and dx * dx + dy * dy <= spec.bite_radius * spec.bite_radius then
+        if dx * dx + dy * dy <= spec.bite_radius * spec.bite_radius then
+          pr.bitten = true
           if health:hit(spec.damage) then self:emit("creature_hit", { kind = "piranha" }) end
         end
       end
