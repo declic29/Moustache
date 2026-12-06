@@ -210,4 +210,39 @@ return {
     eq(p2:lives("jungle", 9), 9, "vies sauvegardées")
     h.is_true(not p2:badge_intact("jungle"), "badge perdu sauvegardé")
   end },
+  { name = "piranha : remous, bond, morsure dans l'eau ; rien sur la berge", fn = function()
+    local map = room_map()
+    for y = 1, 5 do map:set(4, y, GridMap.WATER); map:set(5, y, GridMap.WATER) end
+    local t = temple_with()
+    t.rivers = { { room = 1, x = 4, y = 1, w = 2, h = 5 } }
+    local d = Dangers.new(t, map)
+    eq(#d.piranhas, 1, "un piranha dans une rivière de 5 cases")
+    local spec = cfg.creatures.piranha
+    local hl = Health.new()
+    -- sur la berge, loin : aucun dégât même après des sauts d'ambiance
+    run(d, player_at(1, 3), hl, 8)
+    eq(hl.hearts, cfg.health.hearts, "pas de morsure hors de l'eau")
+    -- dans l'eau, immobile : remous puis bond qui mord
+    local p = player_at(4, 3)
+    local states = {}
+    for _ = 1, 60 * 6 do
+      d:update(1 / 60, p, hl); hl:update(1 / 60)
+      states[d.piranhas[1].state] = true
+      if hl.hearts < cfg.health.hearts then break end
+    end
+    h.is_true(states.warn, "annonce par des remous")
+    eq(hl.hearts, cfg.health.hearts - 1, "mordu dans l'eau")
+  end },
+  { name = "rivière : le chat avance moins vite dans l'eau", fn = function()
+    local Player = require("src.game.player")
+    local map = room_map()
+    for y = 1, 5 do map:set(4, y, GridMap.WATER) end
+    local function distance(tx)
+      local pl = Player.new(tx * TS + 8, 3 * TS + 8)
+      for _ = 1, 30 do pl:update(1 / 60, 0, 1, map) end
+      return pl.y - (3 * TS + 8)
+    end
+    h.is_true(distance(4) < distance(2) * 0.7, "plus lent dans l'eau")
+    h.is_true(not map:is_solid(4, 3), "eau franchissable")
+  end },
 }

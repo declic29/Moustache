@@ -75,6 +75,23 @@ return {
                 base = 6, -- px de rochers du bassin qui débordent sur le sol
                 light = { radius = 60, color = { 0.55, 0.85, 1.0 } } },
 
+  -- Gouffre et pont de corde (06/12/2026). Pont : planche du développeur convertie en pixel art
+  -- (_sources/bridge/make_bridge.py), 12 images : 1 au repos, 2–8 le pont tangue quand on marche
+  -- dessus, 9–12 il se stabilise. Vide : tuiles dessinées par code (_sources/bridge/make_chasm.py),
+  -- 1–2 paroi rocheuse (rangée du haut), 3–4 vide avec le rebord côté joueur (rangée du bas).
+  chasm = { image = "assets/gfx/chasm_jungle.png" },
+  bridge = { image = "assets/gfx/bridge_jungle.png", frames = 12,
+             sway = { 2, 3, 4, 5, 6, 7, 8 }, settle = { 9, 10, 11, 12 }, fps = 10,
+             bob = { [3] = 1, [5] = 1, [7] = 1 } }, -- le chat s'enfonce d'1 px sur ces images
+
+  -- Rivière et piranha (planche du développeur, 06/12/2026, _sources/river/make_river.py).
+  -- Rivière : 7 images de 64×176 px (eau au milieu, berges fixes), recadrée à la hauteur de la salle ;
+  -- water_center = colonne du milieu de l'eau dans l'image, posée au milieu des 2 cases d'eau.
+  -- Piranha : rangée 1 (images 1–8) nage et bond, rangée 2 (9–16) gerbe d'eau qui retombe ;
+  -- images posées sur la surface de l'eau. Règles du piranha : data/dangers.lua.
+  river = { image = "assets/gfx/river_jungle.png", frames = 7, fps = 6, water_center = 34 },
+  piranha = { image = "assets/gfx/piranha.png" },
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },

@@ -22,7 +22,10 @@ function validator.run(T, cfg, p)
   for _, t in ipairs(plates.closing_tiles(T)) do closing[idx(size, t[1], t[2])] = true end
 
   local function gate(code) return code == grid.DOOR or code == grid.SPIKES end
-  local function walkable(code) return code == grid.FLOOR or code == grid.EXIT or code == grid.ENTRANCE end
+  local function walkable(code)
+    return code == grid.FLOOR or code == grid.EXIT or code == grid.ENTRANCE or code == grid.BRIDGE
+      or code == grid.WATER
+  end
 
   -- Ouverture itérative des verrous depuis l'entrée (secrets fermés)
   local opened = {}

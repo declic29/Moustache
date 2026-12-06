@@ -16,6 +16,9 @@ local COLORS = {
   door_open = { 0.62, 0.48, 0.30 },
   exit = { 0.35, 0.95, 0.45 },
   entrance = { 0.45, 0.70, 1.0 },
+  chasm = { 0.05, 0.05, 0.06 },
+  bridge = { 0.66, 0.44, 0.22 },
+  water = { 0.25, 0.62, 0.90 },
 }
 
 function Minimap.new(map, temple, state)
@@ -61,6 +64,9 @@ function Minimap:rebuild(explored)
         elseif code == GridMap.DOOR or code == GridMap.SPIKES then c = COLORS.door
         elseif code == GridMap.DOOR_OPEN or code == GridMap.SPIKES_DOWN then c = COLORS.door_open
         elseif code == GridMap.ENTRANCE then c = COLORS.entrance
+        elseif code == GridMap.CHASM then c = COLORS.chasm
+        elseif code == GridMap.BRIDGE then c = COLORS.bridge
+        elseif code == GridMap.WATER then c = COLORS.water
         elseif code == GridMap.EXIT then c = exit_known[i] and COLORS.exit or COLORS.floor
         else c = COLORS.floor end
         data:setPixel(tx, ty, c[1], c[2], c[3], 1)

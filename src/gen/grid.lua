@@ -11,6 +11,10 @@ grid.EXIT = 4      -- sortie (bord de carte)
 grid.ENTRANCE = 5  -- entrée (bord de carte)
 -- 6 est réservé à l'état de jeu (porte ouverte, src/game/grid_map.lua)
 grid.SPIKES = 7    -- herse de pics levée (verrou « plate » : baissée par une dalle de pression)
+-- 8 à 10 sont réservés à l'état de jeu (pics baissés, sol effondré, éboulement)
+grid.CHASM = 11    -- gouffre (vide) : infranchissable, mais on voit par-dessus
+grid.BRIDGE = 12   -- pont de corde au-dessus d'un gouffre : franchissable
+grid.WATER = 13    -- eau d'une rivière : se traverse à gué, plus lentement (piranhas)
 
 function grid.new(w, h, value)
   local t = {}

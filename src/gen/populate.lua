@@ -15,6 +15,8 @@ function populate.run(r, L, p, cfg)
   take(L.treasure.tx, L.treasure.ty)
   for _, lk in ipairs(L.locks) do take(lk.tx, lk.ty) end
   for _, pl in ipairs(L.plates or {}) do take(pl.tx, pl.ty) end
+  for _, t in ipairs(require("src.gen.chasms").tiles(L)) do take(t[1], t[2]) end -- gouffres et ponts
+  for _, t in ipairs(require("src.gen.rivers").tiles(L)) do take(t[1], t[2]) end -- rivières et berges
 
   local function interior_tiles(room, inset)
     local list = {}

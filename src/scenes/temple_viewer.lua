@@ -20,6 +20,9 @@ local TILE_COLORS = {
   [grid.SECRET] = { 0.55, 0.20, 0.55 },
   [grid.EXIT] = { 0.30, 0.90, 0.35 },
   [grid.ENTRANCE] = { 0.35, 0.60, 1.00 },
+  [grid.CHASM] = { 0.02, 0.02, 0.03 },
+  [grid.BRIDGE] = { 0.60, 0.40, 0.20 },
+  [grid.WATER] = { 0.15, 0.55, 0.85 },
 }
 
 -- Dernier temple affiché : conservé pour revenir au même endroit après l'exploration

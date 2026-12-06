@@ -41,6 +41,13 @@ return {
     snake = { wake_tiles = 3, alert = 0.5, charge_speed = 110,   -- dort, s'éveille, charge en ligne droite
               charge_time = 1.1, rest = 1.6, poison = true },
     scorpion = { speed = 36, turn_min = 0.8, turn_max = 2.2, damage = 1 }, -- erre dans sa salle
+    -- Piranha (06/12/2026) : vit dans les rivières (1 par rivière, 2 si la salle a au moins 7 cases de haut).
+    -- Quand le chat est dans l'eau : remous à l'endroit où il se trouve (annonce), puis le piranha
+    -- jaillit et mord s'il est encore là. Il saute aussi de temps en temps, sans danger, quand le chat
+    -- est près de la rivière (pour qu'on le voie venir).
+    piranha = { warn = 0.7, jump = 0.55, bite_at = 0.25, bite_radius = 9, splash = 0.5,
+                cooldown = 1.4, damage = 1, swim_speed = 14,
+                ambient_tiles = 5, ambient_every = { 2.5, 5.5 }, tall_room = 7 },
     hitbox = 5,             -- demi-côté de la boîte des créatures
   },
 

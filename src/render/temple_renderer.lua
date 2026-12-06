@@ -49,6 +49,8 @@ function TempleRenderer.new(map, temple, biome)
   self:place_bones()
   self:place_waterfall()
   self:place_props()
+  self:load_bridges()
+  self:load_rivers()
   -- Coffre animé
   self.chest_opened_at = {}
   self.key_chest_opened_at = {}
@@ -150,6 +152,17 @@ function TempleRenderer:place_bones()
     for _, e in ipairs(list) do take(e.tx, e.ty) end
   end
   take(t.treasure.tx, t.treasure.ty)
+  -- bouts des ponts de corde : leurs poteaux débordent sur le sol
+  for _, c in ipairs(t.chasms or {}) do
+    local b = c.bridge
+    for x = b.tx - 1, b.tx + b.w do take(x, b.ty - 1); take(x, b.ty + b.h) end
+  end
+  -- rivières : eau et berges (rochers, feuillages)
+  for _, rv in ipairs(t.rivers or {}) do
+    for y = rv.y, rv.y + rv.h - 1 do
+      for x = rv.x - 1, rv.x + rv.w do take(x, y) end
+    end
+  end
   for _, list in ipairs({ t.plates or {}, t.exits }) do
     for _, e in ipairs(list) do take(e.tx, e.ty) end
   end
@@ -232,6 +245,29 @@ function TempleRenderer:place_waterfall()
   if not spec or not t or not love.filesystem.getInfo(spec.image, "file") then return end
   local map, w = self.map, self.map.w
   local busy = self.decor_busy or {}
+  local function load_frames()
+    self.waterfall_image = love.graphics.newImage(spec.image)
+    self.waterfall_image:setFilter("nearest", "nearest")
+    local iw, ih = self.waterfall_image:getDimensions()
+    local fw = iw / spec.frames
+    self.waterfall_quads = {}
+    for i = 1, spec.frames do
+      self.waterfall_quads[i] = love.graphics.newQuad((i - 1) * fw, 0, fw, ih, iw, ih)
+    end
+    return fw, ih
+  end
+  -- S'il y a une rivière, la cascade est sa source : elle sort du mur au-dessus de l'eau
+  for _, rv in ipairs(t.rivers or {}) do
+    local ok = true
+    for x = rv.x - 1, rv.x + rv.w do
+      if map:get(x, rv.y - 1) ~= 1 then ok = false end
+    end
+    if ok then
+      local fw, ih = load_frames()
+      self.waterfall = { tx = rv.x, ty = rv.y, w = fw, h = ih, px = (rv.x + rv.w / 2) * self.set.def.tile_size }
+      return
+    end
+  end
   local order = {}
   for id, room in ipairs(t.rooms) do
     if (room.role == "normal" or room.role == "exit") and room.w >= spec.min_room_w and room.h >= 4 then
@@ -272,10 +308,181 @@ end
 function TempleRenderer:draw_waterfall(cam_x, cam_y)
   local wf, spec, ts = self.waterfall, self.set.def.waterfall, self.set.def.tile_size
   local f = math.floor(self.time / spec.frame_time) % spec.frames + 1
-  local x = math.floor(wf.tx * ts + ts / 2 - wf.w / 2 - cam_x)
+  local x = math.floor((wf.px or (wf.tx * ts + ts / 2)) - wf.w / 2 - cam_x)
   -- l'écume touche le sol de la première rangée ; les rochers du bassin débordent un peu dessous
   local y = math.floor((wf.ty + 1) * ts - (wf.h - (spec.base or 0)) - cam_y)
   love.graphics.draw(self.waterfall_image, self.waterfall_quads[f], x, y)
+end
+
+-- Gouffres et ponts de corde --------------------------------------------------------
+-- Le vide est dessiné par-dessus le sol de la grille ; le pont tangue tant que le chat (ou une
+-- créature) est dessus, puis se stabilise. Purement visuel : la collision est dans la grille.
+
+function TempleRenderer:load_bridges()
+  self.bridges = {}
+  local t, def = self.temple, self.set.def
+  if not t or not t.chasms or #t.chasms == 0 or not def.chasm or not def.bridge then return end
+  if not love.filesystem.getInfo(def.chasm.image, "file") or not love.filesystem.getInfo(def.bridge.image, "file") then
+    return
+  end
+  local ts = def.tile_size
+  self.chasm_image = love.graphics.newImage(def.chasm.image)
+  self.chasm_image:setFilter("nearest", "nearest")
+  local cw, chh = self.chasm_image:getDimensions()
+  self.chasm_quads = {}
+  for i = 1, 4 do self.chasm_quads[i] = love.graphics.newQuad((i - 1) * ts, 0, ts, ts, cw, chh) end
+  self.bridge_image = love.graphics.newImage(def.bridge.image)
+  self.bridge_image:setFilter("nearest", "nearest")
+  local iw, ih = self.bridge_image:getDimensions()
+  self.bridge_w, self.bridge_h = iw / def.bridge.frames, ih
+  self.bridge_quads = {}
+  for i = 1, def.bridge.frames do
+    self.bridge_quads[i] = love.graphics.newQuad((i - 1) * self.bridge_w, 0, self.bridge_w, ih, iw, ih)
+  end
+  for _, c in ipairs(t.chasms) do
+    self.bridges[#self.bridges + 1] = { chasm = c, b = c.bridge, mode = "idle", since = 0, on = false }
+  end
+end
+
+local function on_bridge(b, x, y, ts)
+  return x >= b.tx * ts and x < (b.tx + b.w) * ts and y >= b.ty * ts - 3 and y < (b.ty + b.h) * ts + 3
+end
+
+-- Met à jour l'animation (appelé à chaque image avec la position des pieds du chat)
+function TempleRenderer:update_bridges(px, py)
+  if #self.bridges == 0 then return 0 end
+  local ts, spec = self.set.def.tile_size, self.set.def.bridge
+  local bob = 0
+  for _, br in ipairs(self.bridges) do
+    local cat = on_bridge(br.b, px, py, ts)
+    local on = cat
+    if not on and self.dangers then
+      for _, cr in ipairs(self.dangers.creatures) do
+        if on_bridge(br.b, cr.x, cr.y, ts) then on = true break end
+      end
+    end
+    if on and not br.on then br.mode, br.since = "sway", self.time
+    elseif not on and br.on then br.mode, br.since = "settle", self.time end
+    br.on = on
+    local k = math.floor((self.time - br.since) * spec.fps)
+    if br.mode == "sway" then
+      br.frame = spec.sway[k % #spec.sway + 1]
+    elseif br.mode == "settle" and k < #spec.settle then
+      br.frame = spec.settle[k + 1]
+    else
+      br.mode, br.frame = "idle", 1
+    end
+    if cat then bob = spec.bob[br.frame] or 0 end
+  end
+  return bob
+end
+
+function TempleRenderer:draw_bridges(cam_x, cam_y, vw, vh)
+  if #self.bridges == 0 then return end
+  local ts = self.set.def.tile_size
+  love.graphics.setColor(1, 1, 1, 1)
+  for _, br in ipairs(self.bridges) do
+    local c = br.chasm
+    if visible(c.x, c.y, ts, cam_x, cam_y, vw + c.w * ts, vh) then
+      for y = c.y, c.y + c.h - 1 do
+        for x = c.x, c.x + c.w - 1 do
+          local q = (y == c.y and 1 or 3) + (x % 2)
+          love.graphics.draw(self.chasm_image, self.chasm_quads[q], x * ts - cam_x, y * ts - cam_y)
+        end
+      end
+      local b = br.b
+      local x = math.floor((b.tx + b.w / 2) * ts - self.bridge_w / 2 - cam_x)
+      local y = math.floor((b.ty + b.h / 2) * ts - self.bridge_h / 2 - cam_y)
+      love.graphics.draw(self.bridge_image, self.bridge_quads[br.frame or 1], x, y)
+    end
+  end
+end
+
+-- Rivières et piranhas -------------------------------------------------------------
+-- La rivière est dessinée au sol (l'eau ondule, les berges restent fixes) ; les piranhas nagent
+-- dessous (ombre), puis les remous, le bond et la gerbe d'eau suivent leur état (src/game/dangers.lua).
+
+function TempleRenderer:load_rivers()
+  local t, def = self.temple, self.set.def
+  self.rivers = (t and t.rivers) or {}
+  if #self.rivers == 0 or not def.river or not love.filesystem.getInfo(def.river.image, "file") then
+    self.rivers = {}
+    return
+  end
+  local rs = def.river
+  self.river_image = love.graphics.newImage(rs.image)
+  self.river_image:setFilter("nearest", "nearest")
+  local iw, ih = self.river_image:getDimensions()
+  self.river_fw, self.river_ih = iw / rs.frames, ih
+  self.river_quads = {}
+  for _, rv in ipairs(self.rivers) do
+    local h = math.min(ih, rv.h * def.tile_size)
+    local y0 = math.floor((ih - h) / 2)
+    local list = {}
+    for i = 1, rs.frames do
+      list[i] = love.graphics.newQuad((i - 1) * self.river_fw, y0, self.river_fw, h, iw, ih)
+    end
+    self.river_quads[rv] = list
+  end
+  local ps = def.piranha
+  if ps and love.filesystem.getInfo(ps.image, "file") then
+    self.piranha_image = love.graphics.newImage(ps.image)
+    self.piranha_image:setFilter("nearest", "nearest")
+    local pw, ph = self.piranha_image:getDimensions()
+    self.piranha_cw, self.piranha_ch = pw / 8, ph / 2
+    self.piranha_quads = {}
+    for row = 0, 1 do
+      for col = 0, 7 do
+        self.piranha_quads[row * 8 + col + 1] = love.graphics.newQuad(col * self.piranha_cw, row * self.piranha_ch,
+          self.piranha_cw, self.piranha_ch, pw, ph)
+      end
+    end
+  end
+end
+
+-- Image de la planche du piranha posée sur la surface de l'eau en (x, y) (pixels du monde)
+function TempleRenderer:draw_piranha_frame(i, x, y, flip, cam_x, cam_y)
+  love.graphics.draw(self.piranha_image, self.piranha_quads[i], math.floor(x - cam_x), math.floor(y - cam_y), 0,
+    flip and -1 or 1, 1, math.floor(self.piranha_cw / 2), self.piranha_ch)
+end
+
+function TempleRenderer:draw_rivers(cam_x, cam_y, vw, vh)
+  if #self.rivers == 0 then return end
+  local ts, rs = self.set.def.tile_size, self.set.def.river
+  local f = math.floor(self.time * rs.fps) % rs.frames + 1
+  for _, rv in ipairs(self.rivers) do
+    if visible(rv.x, rv.y, ts, cam_x, cam_y, vw + 64, vh + rv.h * ts) then
+      local x = math.floor((rv.x + rv.w / 2) * ts - rs.water_center - cam_x)
+      love.graphics.setColor(1, 1, 1, 1)
+      love.graphics.draw(self.river_image, self.river_quads[rv][f], x, rv.y * ts - cam_y)
+    end
+  end
+  -- ombres des piranhas qui nagent, remous d'annonce
+  local dz = self.dangers
+  if not dz or not dz.piranhas or not self.piranha_image then return end
+  for _, pr in ipairs(dz.piranhas) do
+    if pr.state == "lurk" then
+      love.graphics.setColor(0.05, 0.16, 0.26, 0.45)
+      love.graphics.draw(self.piranha_image, self.piranha_quads[1], math.floor(pr.x - cam_x), math.floor(pr.y - cam_y),
+        math.pi / 2 * (pr.vy > 0 and 1 or -1), 0.75, 0.75, math.floor(self.piranha_cw / 2), math.floor(self.piranha_ch * 0.8))
+    elseif pr.state == "warn" then
+      love.graphics.setColor(1, 1, 1, 1)
+      self:draw_piranha_frame(math.floor(pr.state_t * 8) % 2 == 0 and 16 or 15, pr.tx, pr.ty + 5, false, cam_x, cam_y)
+    end
+  end
+  love.graphics.setColor(1, 1, 1, 1)
+end
+
+-- Bond et gerbe : triés en profondeur avec le chat
+function TempleRenderer:draw_piranha(pr, cam_x, cam_y)
+  local spec = dcfg.creatures.piranha
+  if pr.state == "jump" then
+    local k = math.min(5, math.floor((1 - pr.timer / spec.jump) * 6))
+    self:draw_piranha_frame(3 + k, pr.tx, pr.ty + 5, pr.facing < 0, cam_x, cam_y)
+  elseif pr.state == "splash" then
+    local k = math.min(7, math.floor((1 - pr.timer / spec.splash) * 8))
+    self:draw_piranha_frame(9 + k, pr.tx, pr.ty + 5, false, cam_x, cam_y)
+  end
 end
 
 -- Éléments de décor (data/props.lua) ---------------------------------------------
@@ -486,6 +693,14 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
         end
       end
     end
+    -- Piranhas qui jaillissent (devant ou derrière le chat selon la profondeur)
+    if dz and dz.piranhas and self.piranha_image then
+      for _, pr in ipairs(dz.piranhas) do
+        if (pr.state == "jump" or pr.state == "splash") and visible(math.floor(pr.tx / ts), math.floor(pr.ty / ts), ts, cam_x, cam_y, vw, vh) then
+          self:push(pr.ty + 5, "piranha", pr)
+        end
+      end
+    end
     -- Cascade : derrière tout ce qui est dans la salle
     local wf = self.waterfall
     if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 48, vh + 96) then
@@ -594,6 +809,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.coin[f], e.a, e.b)
   elseif kind == "waterfall" then
     self:draw_waterfall(cam_x, cam_y)
+  elseif kind == "piranha" then
+    self:draw_piranha(e.a, cam_x, cam_y)
   elseif kind == "bear_trap" then
     -- 1 ouvert, 2–5 claquement, 6–8 fermé, 9–12 réouverture
     local tr = e.a
@@ -978,11 +1195,14 @@ function TempleRenderer:draw(px, py, player, camera)
   local vw, vh = display.logical_w, display.logical_h
   local cam_x, cam_y = camera.x, camera.y
   self.tilemap:draw(cam_x, cam_y, vw, vh)
+  local bob = self:update_bridges(px, py)
+  self:draw_rivers(cam_x, cam_y, vw, vh)
+  self:draw_bridges(cam_x, cam_y, vw, vh)
   self.tilemap:draw_torches(cam_x, cam_y, vw, vh, self.time)
   self:draw_traps(cam_x, cam_y, vw, vh)
   self:draw_bones(cam_x, cam_y, vw, vh)
   self:draw_plates(cam_x, cam_y, vw, vh)
-  self:collect(px, py, player, cam_x, cam_y, vw, vh)
+  self:collect(px, py + bob, player, cam_x, cam_y, vw, vh)
   for i = 1, self.draw_count do
     self:draw_entry(self.draw_list[i], cam_x, cam_y)
   end

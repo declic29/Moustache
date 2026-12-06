@@ -424,7 +424,7 @@ function TempleState:line_of_sight(x0, y0, x1, y1)
   local x, y = x0, y0
   while true do
     if x == x1 and y == y1 then return true end
-    if not (x == x0 and y == y0) and map:is_solid(x, y) then return false end
+    if not (x == x0 and y == y0) and map:blocks_sight(x, y) then return false end
     local e2 = 2 * err
     if e2 >= dy then err = err + dy; x = x + sx end
     if e2 <= dx then err = err + dx; y = y + sy end

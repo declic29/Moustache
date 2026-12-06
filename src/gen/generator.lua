@@ -9,6 +9,8 @@ local locks = require("src.gen.locks")
 local rasterize = require("src.gen.rasterize")
 local populate = require("src.gen.populate")
 local plates = require("src.gen.plates")
+local chasms = require("src.gen.chasms")
+local rivers = require("src.gen.rivers")
 local collapse_plan = require("src.gen.collapse_plan")
 local validator = require("src.gen.validator")
 local default_cfg = require("data.temple_gen")
@@ -21,7 +23,9 @@ local generator = {}
 -- 4 (04/12/2026) : salles au trésor ouvertes par une dalle.
 -- 5 (06/12/2026) : 2 à 3 serpents garantis par temple.
 -- 6 (06/12/2026) : pièges à loup (et pics) à la place des flammes et du sol fragile.
-generator.GENERATOR_VERSION = 6
+-- 7 (06/12/2026) : gouffres franchis par un pont de corde.
+-- 8 (06/12/2026) : rivières à piranhas.
+generator.GENERATOR_VERSION = 8
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)
@@ -32,6 +36,8 @@ local function try_build(seed, p, cfg)
   local r_collapse = root:derive("collapse")
   local r_plates = root:derive("plates")
   local r_vaults = root:derive("vaults")
+  local r_chasms = root:derive("chasms")
+  local r_rivers = root:derive("rivers")
 
   local L, why = layout.build(r_layout, p.size, p, cfg)
   if not L then return nil, why end
@@ -45,6 +51,8 @@ local function try_build(seed, p, cfg)
   local ok
   ok, why = rasterize.build(L)
   if not ok then return nil, why end
+  chasms.place(r_chasms, L, cfg.chasms and cfg.chasms[p.index] or 0)
+  rivers.place(r_rivers, L, cfg.rivers and cfg.rivers[p.index] or 0)
   ok, why = plates.place(r_plates, L, cfg)
   if not ok then return nil, why end
   populate.run(r_populate, L, p, cfg)
@@ -75,6 +83,8 @@ local function to_temple(L, seed, difficulty, attempt)
     traps = L.traps, creatures = L.creatures,
     plates = L.plates,
     vaults = L.vaults,
+    chasms = L.chasms,
+    rivers = L.rivers,
     collapse_plan = L.collapse_plan,
   }
 end

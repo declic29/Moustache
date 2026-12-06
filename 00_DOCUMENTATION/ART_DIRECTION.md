@@ -134,6 +134,18 @@ Remplace le coffre en bois. Planche du développeur (4×4 : ouverture, ouvert, f
 
 Planche du développeur (3×4 : ouvert et fermeture, claquement et fermé, réouverture) convertie en pixel art à une échelle commune (~21×16 px, palette de 9 tons, traits sombres, contour ; traits d'impact gris retirés car illisibles à cette taille) par `_sources/traps/make_bear_trap.py`, 12 images en une rangée. Images : 1 ouvert, 2–5 claquement, 6–8 fermé, 9–12 réouverture. Posé au pied de sa case, centré, trié en profondeur.
 
+## 5 terdecies. Gouffre et pont de corde (06/12/2026)
+
+Pont : planche du développeur (3×4 : repos, le pont tangue, il se stabilise) convertie en pixel art à une échelle commune (×0,19 : planches ≈ 32 px, soit 2 cases de passage ; images de 67×54 px, palette de 14 tons, traits sombres, contour) par `_sources/bridge/make_bridge.py`. Fond gris de la planche retiré ; traits de mouvement et d'impact retirés (illisibles à cette taille). Cadrage fixe autour du bois : les images ne sautent pas. Images : 1 repos, 2–8 tangue (en boucle, 10 i/s, le chat s'enfonce d'1 px sur 3 images), 9–12 se stabilise, puis repos. Le pont tangue aussi quand une créature passe dessus.
+Vide : tuiles de 16 px dessinées par code (`_sources/bridge/make_chasm.py`) : rangée du haut = paroi rocheuse du bord opposé (herbe qui retombe, strates, racines) qui plonge dans le noir ; rangée du bas = vide avec le rebord de terre côté joueur. Réglages : `chasm` et `bridge` dans `data/tilesets/jungle.lua`.
+
+## 5 quaterdecies. Rivière et piranha (06/12/2026)
+
+Planche du développeur (rangée 1 : rivière animée ; rangée 2 : piranha qui nage puis bondit hors d'une gerbe d'eau ; rangée 3 : gerbe qui retombe en ronds) convertie par `_sources/river/make_river.py`.
+- Rivière : 7 images ramenées à 64×176 px (la 8e, coupée par le bord de la planche, n'est pas utilisée), palette de 18 tons plus 3 tons d'écume ajoutés (la palette médiane les confondait avec le vert). Les berges de l'image 1 sont reprises dans toutes les images : seule l'eau ondule (6 i/s). Dessinée au sol, recadrée à la hauteur de la salle, l'eau centrée sur ses 2 cases.
+- Piranha et gerbes : ×0,15 (piranha ≈ 24 px), palette de 14 tons, contour ; traits de mouvement retirés. Hauteurs d'origine du bond conservées. Remous d'annonce = images 15–16 (petits ronds), bond = images 3–8, retombée = images 9–16. Ombre du piranha qui nage sous l'eau = image 1, foncée et translucide.
+- Si la rivière part d'un mur plein, la cascade du temple (§ cascade) est placée à sa source.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

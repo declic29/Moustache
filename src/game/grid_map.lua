@@ -14,8 +14,13 @@ GridMap.SPIKES = 7    -- pics levés (herse d'un verrou à dalle, ou piège qui 
 GridMap.SPIKES_DOWN = 8 -- pics baissés (état de jeu) : franchissable
 GridMap.PIT = 9       -- sol fragile effondré (état de jeu, Mission 07) : infranchissable un moment
 GridMap.RUBBLE = 10   -- éboulement de l'évasion (état de jeu, Mission 08) : infranchissable
+GridMap.CHASM = 11    -- gouffre (06/12/2026) : infranchissable, mais ne cache pas la vue
+GridMap.BRIDGE = 12   -- pont de corde au-dessus du gouffre : franchissable
+GridMap.WATER = 13    -- eau d'une rivière (06/12/2026) : franchissable à gué, plus lentement
 
-local SOLID = { [1] = true, [2] = true, [3] = true, [7] = true, [9] = true, [10] = true }
+local SOLID = { [1] = true, [2] = true, [3] = true, [7] = true, [9] = true, [10] = true, [11] = true }
+-- Cases qui arrêtent le regard (découverte des sorties, réveil des serpents) : le vide n'en fait pas partie
+local OPAQUE = { [1] = true, [2] = true, [3] = true, [7] = true, [9] = true, [10] = true }
 
 function GridMap.new(w, h, tile_size)
   local self = setmetatable({}, GridMap)
@@ -66,6 +71,10 @@ end
 
 function GridMap:is_solid(tx, ty)
   return SOLID[self:get(tx, ty)] == true
+end
+
+function GridMap:blocks_sight(tx, ty)
+  return OPAQUE[self:get(tx, ty)] == true
 end
 
 -- Carte jouable à partir d'un temple généré (src/gen/generator.lua). Les tuiles sont copiées.

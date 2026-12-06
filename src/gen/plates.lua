@@ -94,6 +94,8 @@ function plates.place(r, L, cfg)
   take(L.treasure.tx, L.treasure.ty)
   for _, lk in ipairs(L.locks) do take(lk.tx, lk.ty) end
   for _, d in ipairs(L.doors) do take(d.tx, d.ty) end
+  for _, t in ipairs(require("src.gen.chasms").tiles(L)) do take(t[1], t[2]) end -- gouffres et bouts des ponts
+  for _, t in ipairs(require("src.gen.rivers").tiles(L)) do take(t[1], t[2]) end -- rivières et berges
 
   -- Pièges qui se referment
   local shared = shared_counts(L)

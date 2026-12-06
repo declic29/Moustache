@@ -81,6 +81,8 @@ Aventurier/
 │   │   ├── generator.lua      Orchestration du pipeline, GENERATOR_VERSION
 │   │   ├── layout.lua         Salles, graphe, boucles
 │   │   ├── locks.lua          Verrous/clés, leviers
+│   │   ├── chasms.lua         Gouffres et ponts de corde (06/12/2026)
+│   │   ├── rivers.lua         Rivières à piranhas (06/12/2026)
 │   │   ├── populate.lua       Pièges, créatures, or, coffres, reliques
 │   │   ├── rasterize.lua      Graphe → grille de tuiles
 │   │   ├── collapse_plan.lua  Plan d'effondrement de l'évasion

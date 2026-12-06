@@ -79,8 +79,101 @@ function Dangers.new(temple, map, options)
     end
   end
 
+  -- Piranhas des rivières (06/12/2026) : créés à partir des rivières du temple
+  self.piranhas = {}
+  local pspec = self.cfg.creatures.piranha
+  for ri, rv in ipairs(temple.rivers or {}) do
+    if pspec then
+      local n = rv.h >= pspec.tall_room and 2 or 1
+      for k = 1, n do
+        local pr = {
+          river = rv, index = ri, state = "lurk", timer = 0,
+          x = (rv.x + rv.w / 2) * ts + (k == 1 and -5 or 5),
+          y = (rv.y + (k - 0.5) * rv.h / n) * ts,
+          vy = (k % 2 == 1) and pspec.swim_speed or -pspec.swim_speed,
+          rng = rng.new(rng.hash32(seed, ri, k, 93)),
+          facing = 1,
+        }
+        -- premier saut d'ambiance décalé ; deux piranhas ne mordent pas en même temps (k)
+        pr.cooldown = pspec.ambient_every[1] + k * 1.3
+        self.piranhas[#self.piranhas + 1] = pr
+      end
+    end
+  end
+
   self.last_safe_x, self.last_safe_y = nil, nil
   return self
+end
+
+local function in_river(rv, x, y, ts)
+  return x >= rv.x * ts and x < (rv.x + rv.w) * ts and y >= rv.y * ts and y < (rv.y + rv.h) * ts
+end
+
+-- Piranhas : nagent sous l'eau (ombre), annoncent leur bond par des remous, jaillissent, retombent.
+function Dangers:update_piranhas(dt, p, health)
+  local spec = self.cfg.creatures.piranha
+  local ts = self.map.tile_size
+  for _, pr in ipairs(self.piranhas) do
+    local rv = pr.river
+    if pr.state ~= pr.anim_state then pr.anim_state, pr.state_t = pr.state, 0 end
+    pr.state_t = (pr.state_t or 0) + dt
+    if pr.state == "lurk" then
+      pr.y = pr.y + pr.vy * dt
+      local y0, y1 = rv.y * ts + 6, (rv.y + rv.h) * ts - 6
+      if pr.y < y0 then pr.y, pr.vy = y0, math.abs(pr.vy) elseif pr.y > y1 then pr.y, pr.vy = y1, -math.abs(pr.vy) end
+      pr.cooldown = pr.cooldown - dt
+      if pr.cooldown <= 0 then
+        local busy = false -- un seul piranha attaque à la fois dans une rivière
+        for _, o in ipairs(self.piranhas) do
+          if o ~= pr and o.river == rv and (o.state == "warn" or o.state == "jump") then busy = true end
+        end
+        if not busy then
+          if in_river(rv, p.x, p.y, ts) then
+            pr.tx, pr.ty, pr.harmless = p.x, p.y, false
+            pr.state, pr.timer = "warn", spec.warn
+            self:emit("piranha_warn")
+          else
+            local cx = (rv.x + rv.w / 2) * ts
+            local near = math.abs(p.x - cx) <= spec.ambient_tiles * ts
+              and p.y >= (rv.y - 2) * ts and p.y <= (rv.y + rv.h + 2) * ts
+            if near then -- saut d'ambiance : là où nage le piranha
+              pr.tx, pr.ty, pr.harmless = pr.x, pr.y, true
+              pr.state, pr.timer = "warn", spec.warn * 0.6
+            else
+              pr.cooldown = 0.5
+            end
+          end
+        end
+      end
+    elseif pr.state == "warn" then
+      pr.timer = pr.timer - dt
+      if pr.timer <= 0 then
+        pr.state, pr.timer, pr.bitten = "jump", spec.jump, false
+        pr.facing = (p.x < pr.tx) and -1 or 1
+        self:emit("piranha_jump")
+      end
+    elseif pr.state == "jump" then
+      pr.timer = pr.timer - dt
+      if not pr.bitten and spec.jump - pr.timer >= spec.bite_at then
+        pr.bitten = true
+        local dx, dy = p.x - pr.tx, p.y - pr.ty
+        if in_river(rv, p.x, p.y, ts) and dx * dx + dy * dy <= spec.bite_radius * spec.bite_radius then
+          if health:hit(spec.damage) then self:emit("creature_hit", { kind = "piranha" }) end
+        end
+      end
+      if pr.timer <= 0 then pr.state, pr.timer = "splash", spec.splash end
+    elseif pr.state == "splash" then
+      pr.timer = pr.timer - dt
+      if pr.timer <= 0 then
+        pr.state = "lurk"
+        pr.x = math.max(rv.x * ts + 6, math.min((rv.x + rv.w) * ts - 6, pr.tx))
+        pr.y = pr.ty
+        local a, b = spec.ambient_every[1], spec.ambient_every[2]
+        pr.cooldown = pr.harmless and (a + (b - a) * pr.rng:int(0, 100) / 100) or spec.cooldown
+      end
+    end
+    if pr.state ~= pr.anim_state then pr.anim_state, pr.state_t = pr.state, 0 end
+  end
 end
 
 function Dangers:emit(kind, data)
@@ -102,7 +195,7 @@ function Dangers:sight(x0, y0, x1, y1)
   local sx, sy = x0 < x1 and 1 or -1, y0 < y1 and 1 or -1
   local err, x, y = dx + dy, x0, y0
   while not (x == x1 and y == y1) do
-    if not (x == x0 and y == y0) and map:is_solid(x, y) then return false end
+    if not (x == x0 and y == y0) and map:blocks_sight(x, y) then return false end
     local e2 = 2 * err
     if e2 >= dy then err = err + dy; x = x + sx end
     if e2 <= dx then err = err + dx; y = y + sy end
@@ -270,6 +363,7 @@ function Dangers:update(dt, p, health)
 
   self:update_traps(dt, p, health)
   self:update_creatures(dt, p, health)
+  self:update_piranhas(dt, p, health)
 end
 
 return Dangers

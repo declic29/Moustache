@@ -111,7 +111,7 @@ function collapse_plan.build(r, L, p, cfg)
   local dist = grid.bfs(tiles, size, size, start, function(code, idx)
     if final_blocked[idx] then return false end
     return code == grid.FLOOR or code == grid.EXIT or code == grid.ENTRANCE or code == grid.DOOR
-      or code == grid.SPIKES
+      or code == grid.SPIKES or code == grid.BRIDGE or code == grid.WATER
   end)
   local best = nil
   for idx, d in pairs(dist) do -- recherche d'un minimum : l'ordre est sans effet

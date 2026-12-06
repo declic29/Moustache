@@ -72,7 +72,11 @@ function Player:update(step, ix, iy, map)
   end
 
   -- Vitesse cible et accélération
-  local tx, ty = ix * cfg.max_speed, iy * cfg.max_speed
+  local speed = cfg.max_speed
+  if map.tile_size and map.get and map:get(math.floor(self.x / map.tile_size), math.floor(self.y / map.tile_size)) == 13 then
+    speed = speed * (cfg.water_speed or 1) -- dans l'eau d'une rivière (GridMap.WATER)
+  end
+  local tx, ty = ix * speed, iy * speed
   local rate
   if ix == 0 and iy == 0 then
     rate = cfg.deceleration

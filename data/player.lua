@@ -14,6 +14,9 @@ return {
   corner_tolerance = 6,    -- px
   corner_nudge_speed = 60, -- px/s
 
+  -- Rivière (06/12/2026) : dans l'eau, le chat avance moins vite (×0,55)
+  water_speed = 0.55,
+
   facing_threshold = 0.2,  -- entrée minimale pour changer la direction du regard
 
   -- Saut de joie à la récupération d'une clé ou de l'artefact (demande du 03/12/2026)

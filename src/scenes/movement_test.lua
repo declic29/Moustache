@@ -508,6 +508,8 @@ function MovementTest:handle_danger_events(events)
       self.player.vx, self.player.vy = 0, 0
       self.camera:shake(3, 0.25)
       self.hud:message("Clac ! Pris au piège !")
+    elseif t == "creature_hit" and e.kind == "piranha" then
+      self.hud:message("Croc ! Un piranha ! Sors vite de l'eau")
     elseif t == "fell" then
       if e.x then
         self.player.x, self.player.y = e.x, e.y
