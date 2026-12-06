@@ -90,7 +90,8 @@ function collapse_plan.build(r, L, p, cfg)
     end
   end
 
-  -- Entrée bouchée (D06) une fois sur deux
+  -- Entrée bouchée (D06) : depuis le 06/12/2026, toujours, dès la prise de l'idole (un rocher tombe
+  -- devant) : il faut sortir par une porte de sortie, avec la clé des sorties
   if r:chance_permille(cfg.entrance_collapse_permille) then
     events[#events + 1] = { kind = "entrance", tiles = { { L.entrance.tx, L.entrance.ty } } }
   end
@@ -124,10 +125,17 @@ function collapse_plan.build(r, L, p, cfg)
   local countdown = math.max(cfg.countdown_min, math.ceil(min_time * p.countdown_factor))
 
   -- Instants des éboulements, en dixièmes de seconde (entiers), répartis entre 20 % et 80 %
-  local n = #events
-  for i, ev in ipairs(events) do
-    local fraction_permille = 200 + math.floor(600 * i / (n + 1))
-    ev.time_ds = math.floor(countdown * 10 * fraction_permille / 1000)
+  local n = 0
+  for _, ev in ipairs(events) do if not (ev.kind == "entrance" and cfg.entrance_blocked_at_start) then n = n + 1 end end
+  local i = 0
+  for _, ev in ipairs(events) do
+    if ev.kind == "entrance" and cfg.entrance_blocked_at_start then
+      ev.time_ds = 0 -- tout de suite, à l'alarme
+    else
+      i = i + 1
+      local fraction_permille = 200 + math.floor(600 * i / (n + 1))
+      ev.time_ds = math.floor(countdown * 10 * fraction_permille / 1000)
+    end
   end
 
   L.collapse_plan = {

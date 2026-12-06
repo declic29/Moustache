@@ -103,7 +103,7 @@ function MovementTest.new(options)
     local profile = self.entry and session.profile
     self.state = TempleState.new(self.temple, self.map, {
       progress = self.entry and self.entry.progress or {},
-      visit = options.resume and options.resume.visit or nil,
+      visit = (options.resume and options.resume.visit) or options.carry_visit or nil,
       progression = profile and profile.data.progression or { gold_total = 0, relics = {} },
       temple_key = self.entry and self.entry.key or "visualiseur",
     })
@@ -179,19 +179,24 @@ end
 -- Plus de cœurs : une vie perdue (D28), message, puis retour à l'entrée ou à la carte
 function MovementTest:start_dying(reason)
   local left
-  -- D08 : les reliques prises pendant cette visite retournent dans leur coffre
-  local reverted = self.state and self.state:revert_run_relics() or 0
+  -- 06/12/2026 (remplace D08) : une vie perdue ne fait rien perdre de ce qui a été ramassé :
+  -- reliques acquises tout de suite, pièces, clés et portes ouvertes conservées, idole gardée
+  if self.state then self.state:commit_run_relics() end
+  -- Pendant l'évasion (sauf chrono écoulé) : le chat repart d'où il est, l'idole en main
+  local respawn = self.escape ~= nil and reason ~= "timeout"
   if self.entry then
     left = session.profile:lose_life(WORLD, dcfg.health.lives_per_world)
     session.profile:store_explored(self.entry, self.explored, self.map.w) -- la carte reste acquise
     session.profile:save()
-    session.profile:invalidate_suspend() -- la visite recommence : l'instantané ne vaut plus
+    if not (respawn and left > 0) then
+      session.profile:invalidate_suspend() -- la visite recommence : l'instantané ne vaut plus
+    end
   else
     self.local_lives = self.local_lives - 1
     left = self.local_lives
     if left <= 0 then self.local_lives = dcfg.health.lives_per_world end
   end
-  self.dying = { timer = dcfg.death.duration, lives_left = left, reason = reason, relics_lost = reverted }
+  self.dying = { timer = dcfg.death.duration, lives_left = left, reason = reason, respawn = respawn and left > 0 }
   self.hud:lose_life(left + 1) -- le cœur perdu s'efface en fondu
   actions.reset()
 end
@@ -219,11 +224,7 @@ function MovementTest:start_escape(elapsed)
     self.alarm_flash = 1.0
     -- le temple commence à s'effondrer autour du chat
     for _ = 1, ecfg.urgency.alarm_falls or 2 do self.renderer:ambient_fall(self.player.x, self.player.y) end
-    if self.state:has_exit_key() == false then
-      self.hud:message("Le temple s'effondre ! Sans la clé des sorties, seule l'entrée est ouverte !")
-    else
-      self.hud:message("Le temple s'effondre ! Trouve une sortie !")
-    end
+    self.hud:message("Le temple s'effondre ! Trouve une sortie !")
     self.save_soon = true
   end
 end
@@ -349,7 +350,9 @@ end
 function MovementTest:handle_escape_events(events)
   for _, e in ipairs(events) do
     local t = e.type
-    if t == "collapse_warn" then
+    if t == "collapse_warn" and e.kind == "entrance" and self.escape.elapsed < 0.5 then
+      -- rocher devant l'entrée dès l'alarme : annoncé par le message de l'éboulement lui-même
+    elseif t == "collapse_warn" then
       self.camera:shake(ecfg.warn_shake, ecfg.warn_time)
       self.red_flash = ecfg.urgency.flash[2]
       self.hud:message("Grondement… le plafond va céder !")
@@ -363,6 +366,10 @@ function MovementTest:handle_escape_events(events)
       self.dust_flash = 0.35
       self.renderer:dust_burst(e.tiles)
       self.renderer:collapse_burst(e.tiles)
+      if e.kind == "entrance" then
+        self.hud:message(self.state:has_exit_key() and "Un rocher bouche l'entrée ! Prends une porte de sortie"
+          or "Un rocher bouche l'entrée ! Trouve la clé des sorties !")
+      end
       if e.crushed then
         -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
         self.health.invulnerable = 0
@@ -433,10 +440,32 @@ function MovementTest:finish_dying()
     self.on_exit() -- retour sur la carte (pour l'instant le titre) : le temple est à refaire
     return
   end
-  -- Nouvelle visite depuis l'entrée : cases explorées et secrets conservés, dangers remis à zéro
+  if d.respawn then
+    -- Évasion : le chat se relève sur la dernière case sûre, pattes pleines, chrono qui continue
+    self.dying = nil
+    self.health = Health.new()
+    self.health.invulnerable = dcfg.health.invulnerable * 2
+    self.renderer.health = self.health
+    local sx, sy = self.dangers.last_safe_x or self.player.x, self.dangers.last_safe_y or self.player.y
+    self.player.x, self.player.y, self.player.prev_x, self.player.prev_y = sx, sy, sx, sy
+    self.player.vx, self.player.vy = 0, 0
+    self.caught = 0
+    actions.reset()
+    self.hud:message("Tu te relèves… l'idole est toujours là. Vite !")
+    self.save_soon = true
+    return
+  end
+  -- Nouvelle visite depuis l'entrée : cases explorées et secrets conservés, dangers remis à zéro ;
+  -- clés ramassées, coffres de clés ouverts et portes ouvertes conservés (06/12/2026)
   local o = self.options
+  local carry
+  if self.state then
+    local v = self.state:visit_snapshot()
+    carry = { keys = v.keys, levers = v.levers, doors = v.doors, key_chests = v.key_chests,
+              plates = {}, relics = {}, vault_timers = {} }
+  end
   scenes.switch(MovementTest.new({ temple = o.temple, entry = o.entry, on_exit = o.on_exit,
-                                   exit_label = o.exit_label }))
+                                   exit_label = o.exit_label, carry_visit = carry }))
 end
 
 function MovementTest:fixed_update(step)

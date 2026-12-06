@@ -7,7 +7,8 @@ return {
   room_margin = 2,             -- espace minimal (cases) entre deux salles
   wide_corridor_permille = 300,-- couloirs de 2 cases de large
   loop_permille = 250,         -- couloirs supplémentaires (boucles) par rapport au nombre de salles
-  entrance_collapse_permille = 500, -- l'éboulement bouche l'entrée une fois sur deux
+  entrance_collapse_permille = 1000, -- 06/12/2026 : l'entrée est toujours bouchée…
+  entrance_blocked_at_start = true,  -- … par un rocher, dès la prise de l'idole
   countdown_min = 30,          -- secondes
   countdown_margin = 1.4,      -- V7 : compte à rebours ≥ 1,4 × temps minimal d'évasion
   player_speed = 72,           -- px/s, doit suivre data/player.lua (calcul du temps minimal)

@@ -270,10 +270,16 @@ function Hud:draw_death(dying, duration)
   lg.rectangle("fill", 0, 0, lg.getDimensions())
   local title = dying.lives_left > 0 and "Une vie perdue…" or "Plus de vies !"
   if dying.reason == "timeout" then title = "Le temple s'est effondré !" end
-  local line = dying.lives_left > 0 and string.format("Il reste %d vie%s : retour à l'entrée du temple.",
-    dying.lives_left, dying.lives_left > 1 and "s" or "")
-    or "Retour à la carte : le temple est à refaire. Les 9 vies reviennent."
-  if (dying.relics_lost or 0) > 0 then line = line .. "\nLa relique retourne dans son coffre." end
+  local line
+  if dying.lives_left <= 0 then
+    line = "Retour à la carte : le temple est à refaire. Les 9 vies reviennent."
+  elseif dying.respawn then
+    line = string.format("Il reste %d vie%s : tu te relèves ici, l'idole en main.",
+      dying.lives_left, dying.lives_left > 1 and "s" or "")
+  else
+    line = string.format("Il reste %d vie%s : retour à l'entrée du temple.\nTu gardes tes pièces, tes clés et tes reliques.",
+      dying.lives_left, dying.lives_left > 1 and "s" or "")
+  end
   lg.setFont(font)
   lg.setColor(1, 0.85, 0.5, a)
   lg.printf(title, safe.x, safe.y + safe.h * 0.36, safe.w, "center")
@@ -355,6 +361,7 @@ function Hud:draw(info)
     local ty = math.floor(y + (gh - big:getHeight()) / 2)
     lg.setColor(0, 0, 0, 0.45)
     lg.rectangle("fill", tx - mm(1), ty - mm(0.5), tw + key_w + mm(2), big:getHeight() + mm(1), mm(1))
+    self.gold_right = tx + tw + key_w + mm(1) -- le chrono se décale s'il touche ce bloc
     lg.setFont(big)
     local done = info.temple_gold and info.temple_gold[1] >= info.temple_gold[2] and info.temple_gold[2] > 0
     if done then lg.setColor(0.6, 1, 0.5, 1) else lg.setColor(1, 0.86, 0.35, 1) end
@@ -426,6 +433,7 @@ function Hud:draw(info)
       local fw2 = bw + pad * 2 + 12 * k
       local fh2 = math.max(big:getHeight() + pad, self.gold_frame:getHeight() * k * 0.75)
       local fx = math.floor(safe.x + (safe.w - fw2) / 2)
+      if self.gold_right and fx < self.gold_right + mm(3) then fx = math.floor(self.gold_right + mm(3)) end
       local fy = math.floor(safe.y + mm(2))
       local pulse = urgent and (0.5 + 0.5 * math.sin(love.timer.getTime() * 12)) or 0
       lg.setColor(1, 1 - 0.5 * pulse, 1 - 0.6 * pulse, 1)

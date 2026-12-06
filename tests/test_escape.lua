@@ -48,10 +48,17 @@ return {
       end
     end
     local n = 0
+    local ent = t.entrance.tx .. "," .. t.entrance.ty
     for k, tf in pairs(fall_at) do
       n = n + 1
-      h.is_true(warn_at[k] and tf - warn_at[k] >= cfg.warn_time - 0.02, "annonce avant l'éboulement " .. k)
+      if k == ent then
+        -- 06/12/2026 : le rocher de l'entrée tombe dès la prise de l'idole (sans annonce)
+        h.is_true(tf <= 0.05, "entrée bouchée dès l'alarme")
+      else
+        h.is_true(warn_at[k] and tf - warn_at[k] >= cfg.warn_time - 0.02, "annonce avant l'éboulement " .. k)
+      end
     end
+    h.is_true(fall_at[ent] ~= nil, "l'entrée est toujours bouchée")
     eq(n, #t.collapse_plan.events, "tous les éboulements ont lieu avant la fin")
     for _, ev in ipairs(t.collapse_plan.events) do
       for _, c in ipairs(ev.tiles) do
