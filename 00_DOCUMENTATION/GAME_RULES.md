@@ -213,13 +213,20 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 - **Relique** : objet unique, rattaché à un emplacement d'un temple, ajouté à la collection permanente. Une relique prise ne réapparaît pas.
 - Catalogue de reliques : fini (liste éditoriale, ex. 30–60 reliques) ou procédural ? **[À DÉCIDER]** — proposition : catalogue fini écrit à la main (nom, description courte, sprite), distribué de façon déterministe par la `world_seed`.
 
-## 11. Carte du monde
+## 11. Carte du monde [IMPLÉMENTÉ en Mission 09, valeurs dans `data/world.lua`]
 
-- Graphe de nœuds découvert progressivement, sous un **brouillard de découverte** [FERME].
-- Un nœud devient **connu** quand une sortie découverte y mène ; **accessible** quand le joueur l'a atteint ou qu'une sortie empruntée y mène **[À DÉCIDER : définitions exactes]**.
-- Déplacement : le joueur choisit un nœud accessible pour y entrer. Peut-il se déplacer librement entre nœuds déjà visités ? **[À DÉCIDER]** — proposition : oui (voyage libre entre nœuds visités), indispensable pour la revisite.
-- Taille du monde : finie (ex. 25–40 nœuds avec un temple final) ou infinie ? **[À DÉCIDER]**. Une fin est recommandée pour donner un objectif ; la génération reste déterministe à partir de `world_seed`.
-- Progression de difficulté selon la distance au nœud de départ **[PROPOSÉ]**.
+- **6 mondes de 5 temples + 1 temple caché** chacun (GDD §2 bis). Seul le monde 1 (jungle) est jouable ; les autres sont annoncés « à venir » tant que leurs graphismes n'existent pas (décision du 06/12/2026).
+- **Brouillard** : au départ, seul le premier temple est visible. Le brouillard s'ouvre (animation) sur chaque temple découvert et le long des chemins tracés.
+- **Embranchements (D26, décidé)** : chaque sortie d'un temple mène à un temple différent (`links` : sortie 1 → 1er, sortie 2 → 2e…). Sortir par une sortie révèle son temple et trace le chemin ; on peut revenir dans un temple et prendre une autre sortie pour découvrir l'autre branche. Jungle : Racines → (Serpent | Lianes) → Cascade → Jaguar → monde suivant.
+- **États d'un temple** : caché (sous le brouillard), découvert (on peut y entrer), réussi (idole rapportée : sommet doré et fanion).
+- **Voyage libre (D12, décidé)** : on entre dans n'importe quel temple découvert (toucher le temple puis « Entrer », ou toucher deux fois ; au clavier : flèches puis Entrée). Le chat est dessiné sur le temple où il se trouve.
+- **Temple caché (D29)** : il apparaît quand les 5 fragments de carte du monde sont réunis (« Sanctuaire perdu », difficulté 3). Le réussir donne la tenue du monde.
+- **Badge « 9 vies »** : gagné quand les 5 temples du monde sont réussis sans avoir perdu une seule vie dans ce monde.
+- **Tenues (D30, décidé)** : gagnées et listées (`data/outfits.lua`) ; elles s'afficheront sur le chat quand les dessins seront fournis (menu de choix : Mission 11). Jungle : temple caché réussi, 3 reliques, 6 reliques, badge « 9 vies ».
+- **Retour d'un temple** : par une sortie (évasion réussie ou départ libre d'un temple déjà réussi), par « Retour à la carte » (pause), ou après la perte de la dernière vie. Messages à l'arrivée : temple découvert, temple caché, monde suivant, badge, tenues.
+- **Écran titre** : « Continuer » ouvre la carte (ou « Reprendre le temple » si une partie a été interrompue dans un temple) ; « Nouvelle partie » ouvre la carte.
+- **Fond** : l'illustration du développeur (`assets/gfx/world_jungle.png`, à venir) couvre l'écran ; les positions des temples (`x`, `y` dans `data/world.lua`) sont des fractions de l'image. En attendant, fond provisoire dessiné par le jeu.
+- Or (D10, décidé) : pas de réapparition à la revisite, pas d'autre usage pour l'instant. Reliques (D11, décidé) : catalogue fini.
 
 ## 12. Décisions à prendre (récapitulatif)
 
@@ -234,9 +241,9 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D07 | Revisite d'un temple déjà pillé | **Appliqué (M08)** : option C — exploration libre (sorties sans chrono, sans rang), statue fantôme : « Rejouer l'évasion » pour améliorer rang et records | Mission 08–09 |
 | D08 | Reliques en cas d'échec | **Changé le 06/12/2026** (demande du développeur, trop punitif) : une relique ramassée est acquise tout de suite, même si le chat perd une vie | Mission 08 |
 | D09 | Formule de score, seuils des médailles | **Appliqué (M08)** : score sur 1000 (temps 400, or 200, secrets 200, reliques 100, cœurs 100) ; Bronze = réussite, Argent ≥ 550, Or ≥ 800 — seuils à ajuster après parties | Mission 08 |
-| D10 | Or : réapparition à la revisite ? autre usage ? | Non / aucun | Mission 09 |
-| D11 | Catalogue de reliques fini ou procédural | Fini | Mission 09 |
-| D12 | Monde fini ou infini, voyage libre | Fini, voyage libre | Mission 09 |
+| D10 | Or : réapparition à la revisite ? autre usage ? | **Décidé (M09)** : non / aucun pour l'instant | Mission 09 |
+| D11 | Catalogue de reliques fini ou procédural | **Décidé (M09)** : fini | Mission 09 |
+| D12 | Monde fini ou infini, voyage libre | **Décidé (M09)** : fini (6 mondes de 5 temples + temples cachés), voyage libre entre temples découverts | Mission 09 |
 | D13 | Confirmation avant prise de l'artefact | **Appliqué (M08)** : non ; bouton « Prendre » à côté de la statue et message d'aide à l'approche | Mission 08 |
 | D14 | Moyen minimal de repousser une créature | **Appliqué (M07)** : aucun (on les évite ; le sablier aide) | Mission 07 |
 | D15 | Mécanismes restant ouverts entre deux visites | **Appliqué (M06)** : portes de raccourci uniquement (aucune pour l'instant). Clés, leviers et portes reviennent à zéro à chaque nouvelle visite ; coffres, or, secrets, sorties et reliques restent acquis. Une reprise après interruption garde tout. | Mission 06 |
@@ -249,11 +256,11 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D23 | Durée du compte à rebours d'évasion : actuellement ~30 s (minimum) pour un trajet minimal de 9 à 18 s | À calibrer par des parties réelles | Mission 08 |
 | D24 | Évasion par l'entrée : destination et rang | Rang et records comme une sortie (M08) ; destination : retour au nœud d'origine (Mission 09) | Mission 08–09 |
 | D25 | Oxygène dans le monde sous-marin | **Hypothèse retenue** : jauge qui baisse doucement, poches d'air et bouteilles pour la remplir | Mission 16 |
-| D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
+| D26 | Enchaînement des temples sur la carte | **Décidé (06/12/2026)** : embranchements, chaque sortie révèle un temple différent ; les 6 mondes dans l'ordre | Mission 09 |
 | D27 | Brouillard dans le temple | **Décidé le 06/12/2026** (demande du développeur) : jamais vu = presque noir, à peine perceptible ; ce que le chat voit (ligne de vue de 5 cases, arrêtée par les murs) se découvre et **reste éclairé** ; la mini-carte se dessine au fur et à mesure avec les cases vues. Voir §19. | Mission 08 |
 | D28 | Les 9 vies : santé dans un temple et conséquence à 0 vie | Proposition : 3 cœurs dans un temple ; perdre tous ses cœurs = 1 vie perdue et retour à l'entrée du temple (carte et secrets conservés) ; à 0 vie, retour sur la carte, le temple est à refaire et les vies remontent à 9, mais le badge « 9 vies » de ce monde est perdu | Mission 07 |
 | D29 | Fragments de carte | **Appliqué (04/12/2026)** : un fragment par temple, dans un coffre choisi d'après la seed du temple (de préférence un coffre ordinaire ; le coffre de la salle secrète garde sa relique). À l'ouverture, la carte sort du coffre et flotte ; E (« Ramasser ») la prend. Acquis définitivement. Temple caché à 5 fragments : Mission 09 | Mission 06–09 |
-| D30 | Tenues du chat | Proposition : une tenue par monde (relique du temple caché) + quelques tenues pour des paliers de reliques ; dessinées par-dessus le chat dans les 4 directions | Mission 09 (gain) et 11 (menu) |
+| D30 | Tenues du chat | **Décidé (06/12/2026)** : tenues gagnées dès la Mission 09 (temple caché, paliers de reliques, badge) et listées ; dessins fournis plus tard par le développeur ; menu de choix en Mission 11 | Mission 09 (gain) et 11 (menu) |
 | D22 | Touche Espace = sablier et touche 1 = sablier (doublon voulu ?) | Oui, Espace raccourci du sablier — **appliqué provisoirement en Mission 02** (`data/input.lua`) | Mission 02 |
 
 ## 13. Interactions (Mission 06) [IMPLÉMENTÉ, valeurs dans `data/interactions.lua`]

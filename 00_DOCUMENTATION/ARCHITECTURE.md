@@ -88,7 +88,7 @@ Aventurier/
 │   │   ├── collapse_plan.lua  Plan d'effondrement de l'évasion
 │   │   └── validator.lua      Règles V1–V9
 │   ├── world/
-│   │   ├── world_map.lua      Graphe des nœuds, dérivation des seeds
+│   │   ├── world_map.lua      Graphe des nœuds (data/world.lua), brouillard, sorties → temples, temple caché, badge, tenues
 │   │   └── fog.lua            Brouillard (carte du monde et mini-carte)
 │   ├── game/
 │   │   ├── run.lua            État d'un run : phase exploration/évasion, chrono

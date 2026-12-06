@@ -150,6 +150,11 @@ Planche du développeur (rangée 1 : rivière animée ; rangée 2 : piranha qui 
 
 Planche du développeur (3×6 : tas de rochers, fissure, chute des rochers, nuage de poussière, dissipation) convertie en pixel art à une échelle commune (×0,12 : images de 33×41 px) par `_sources/collapse/make_collapse.py` : réduction par blocs pondérée par l'opacité, poussière gardée semi-transparente (2 niveaux d'opacité), palette de 14 tons plus 3 verts de feuillage ajoutés, contour sombre autour des parties pleines. Quand le plafond cède : le tas de rochers (image 1) apparaît sur la case et y reste (c'est lui qui bouche le passage), et les images 6 à 18 (chute, poussière, dissipation) jouent par-dessus à 13 i/s, en plus des secousses et des particules. Trié en profondeur avec le chat. Réglages : `collapse` dans `data/tilesets/jungle.lua`.
 
+## 5 sexdecies. Carte du monde (Mission 09)
+
+Fond : illustration du développeur (`assets/gfx/world_jungle.png`, à venir), affichée en couvrant l'écran (proportions gardées) ; format conseillé paysage 16/9, par exemple 1920×1080. Positions des temples en fraction de l'image (`data/world.lua`). Fond provisoire dessiné par le jeu en attendant (jungle vue de haut, rivière).
+Icônes provisoires 24×24 dessinées par code (`_sources/worldmap/make_map_icons.py` → `assets/gfx/map_icons.png`) : temple à découvrir, temple réussi (sommet doré, fanion rouge), temple caché (pierre violette), panneau « monde suivant » ; agrandies d'un facteur entier. Brouillard sombre ouvert par des halos doux sur les temples découverts et les chemins (pointillés dorés) ; tête du chat (portrait) au-dessus du temple où il se trouve. Panneaux dans le cadre décoratif du HUD.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

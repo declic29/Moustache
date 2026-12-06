@@ -52,7 +52,7 @@ function MovementTest:open_pause()
       scenes.pop() -- pause
       self:persist_now()
       if self.entry then session.profile.store:backup() end -- copie de secours en quittant le temple
-      self.on_exit()
+      self.on_exit({ quit = true })
     end } }
   else
     entries = {
@@ -428,7 +428,8 @@ function MovementTest:escape_success(exit_key, exit_label)
     relics = { relics_taken, #t.relics }, hearts = { self.health.hearts, self.health.max },
     beaten = first and {} or beaten, first_escape = first,
   }
-  local back = o.on_exit or function()
+  local exit_index = tonumber(tostring(exit_key):match("^e(%d+)$"))
+  local back = o.on_exit and function() o.on_exit({ exit = exit_index, escaped = true }) end or function()
     scenes.switch(MovementTest.new({ temple = o.temple, entry = o.entry, exit_label = o.exit_label }))
   end
   scenes.switch(require("src.scenes.result").new(data, back))
@@ -437,7 +438,7 @@ end
 function MovementTest:finish_dying()
   local d = self.dying
   if d.lives_left <= 0 and self.on_exit then
-    self.on_exit() -- retour sur la carte (pour l'instant le titre) : le temple est à refaire
+    self.on_exit({ lost = true }) -- retour sur la carte : le temple est à refaire
     return
   end
   if d.respawn then
@@ -522,7 +523,7 @@ function MovementTest:fixed_update(step)
     elseif exit_key and st.artifact_taken and exit_key ~= "entrance" then
       self.hud:message("Tu quittes le temple")
       self:persist_now()
-      if self.on_exit then self.on_exit() end
+      if self.on_exit then self.on_exit({ exit = tonumber(tostring(exit_key):match("^e(%d+)$")) }) end
       return
     end
 

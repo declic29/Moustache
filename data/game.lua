@@ -1,6 +1,6 @@
 -- data/game.lua — Constantes générales (équilibrage technique, pas de logique).
 return {
-  version = "0.1.0-m08",
+  version = "0.1.0-m09",
 
   -- Boucle à pas fixe (ARCHITECTURE.md §4)
   simulation_hz = 60,

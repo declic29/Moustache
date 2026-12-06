@@ -9,20 +9,15 @@ local log = require("src.core.log")
 local Title = {}
 Title.__index = Title
 
--- Entre dans le temple du nœud courant ; resume : instantané de reprise (facultatif)
+-- Reprise d'un temple interrompu, sinon la carte du monde (Mission 09)
 function Title.enter_current_temple(resume)
-  local profile = session.profile
-  local node_id = profile.data.world.current_node
-  local temple, entry = profile:temple_for_node(node_id)
-  if not temple then
-    log.error("Temple indisponible : %s", tostring(entry))
-    return
+  local WorldMap = require("src.scenes.world_map")
+  if resume then
+    local node_id = session.profile.data.world.current_node
+    WorldMap.enter_temple(node_id, resume)
+  else
+    scenes.switch(WorldMap.new())
   end
-  scenes.switch(require("src.scenes.movement_test").new({
-    temple = temple, entry = entry, resume = resume,
-    exit_label = "Retour au titre",
-    on_exit = function() scenes.switch(Title.new()) end,
-  }))
 end
 
 function Title.new()
@@ -37,7 +32,7 @@ function Title:build_buttons()
   self.buttons = {}
   local function add(label, fn) self.buttons[#self.buttons + 1] = widgets.button({ label = label, on_press = fn }) end
   if profile:has_game() then
-    add("Continuer", function()
+    add(profile:pending_suspend() and "Reprendre le temple" or "Continuer", function()
       local resume = profile:consume_suspend()
       Title.enter_current_temple(resume)
     end)

@@ -13,6 +13,7 @@ local suites = {
   "tests.test_store",
   "tests.test_profile",
   "tests.test_temple_state",
+  "tests.test_world_map",
   "tests.test_dangers",
   "tests.test_escape",
 }

@@ -30,6 +30,7 @@ function Profile:load()
   if data then
     self.data = data
     self.temple_cache = {}
+    world_map.upgrade(data.world) -- parties d'avant la Mission 09 : graphe complet, brouillard
     return true, info
   end
   return false, info
@@ -105,6 +106,25 @@ end
 
 function Profile:store_explored(entry, mask, size)
   entry.explored = temple_codec.encode_mask(mask, size, self.backend)
+end
+
+-- Carte du monde (Mission 09) ---------------------------------------------------------
+
+-- Retour sur la carte depuis le temple du nœud (sortie empruntée, idole rapportée) : révèle les
+-- temples, le temple caché, le badge et les tenues ; sauvegarde. Retourne ce qui a changé.
+function Profile:leave_temple(node_id, info)
+  local out = world_map.leave_temple(self.data.world, self.data.progression, node_id, info)
+  self:save()
+  return out
+end
+
+-- Voyage libre (D12) : le chat se place sur un temple visible
+function Profile:travel(node_id)
+  local node = world_map.find_node(self.data.world, node_id)
+  if not node or node.state == "hidden" then return false end
+  self.data.world.current_node = node_id
+  self:save()
+  return true
 end
 
 -- Les 9 vies (décision D28) ------------------------------------------------------
