@@ -52,6 +52,15 @@ function TempleRenderer.new(map, temple, biome)
   -- Coffre animé
   self.chest_opened_at = {}
   self.key_chest_opened_at = {}
+  -- Piège à loup animé (planche du développeur) : 12 images de 21×16 en une rangée
+  if love.filesystem.getInfo("assets/gfx/bear_trap.png", "file") then
+    self.bear_image = love.graphics.newImage("assets/gfx/bear_trap.png")
+    self.bear_image:setFilter("nearest", "nearest")
+    local iw, ih = self.bear_image:getDimensions()
+    self.bear_w, self.bear_h = iw / 12, ih
+    self.bear_quads = {}
+    for i = 1, 12 do self.bear_quads[i] = love.graphics.newQuad((i - 1) * self.bear_w, 0, self.bear_w, ih, iw, ih) end
+  end
   -- Serpent animé (planche du développeur)
   local ok_snake, snake = pcall(require, "data.creatures.snake")
   if ok_snake and love.filesystem.getInfo(snake.image, "file") then
@@ -446,6 +455,8 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
             local spec = self.set.def.mechanisms
             local f = tr.state == "on" and spec.spikes_up or tr.state == "warn" and spec.spikes_half or spec.spikes_down
             self:push(tr.ty * ts + 15, "spikes", tr.tx, tr.ty, f)
+          elseif tr.kind == "bear_trap" and self.bear_image then
+            self:push(tr.ty * ts + 14, "bear_trap", tr)
           elseif tr.kind == "flames" and tr.state == "on" then
             self:push(tr.ty * ts + 15, "flame", tr.tx, tr.ty)
           end
@@ -583,6 +594,20 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.coin[f], e.a, e.b)
   elseif kind == "waterfall" then
     self:draw_waterfall(cam_x, cam_y)
+  elseif kind == "bear_trap" then
+    -- 1 ouvert, 2–5 claquement, 6–8 fermé, 9–12 réouverture
+    local tr = e.a
+    local spec = dcfg.traps.bear_trap
+    local f = 1
+    if tr.state == "snap" then
+      f = 2 + math.min(3, math.floor((1 - tr.timer / spec.snap) * 4))
+    elseif tr.state == "closed" then
+      f = 6 + math.floor(self.time * 2 + tr.index) % 3
+    elseif tr.state == "reopen" then
+      f = 9 + math.min(3, math.floor((1 - tr.timer / spec.reopen) * 4))
+    end
+    lg.draw(self.bear_image, self.bear_quads[f], math.floor(tr.tx * ts + ts / 2 - self.bear_w / 2 - cam_x),
+      math.floor((tr.ty + 1) * ts - self.bear_h - cam_y))
   elseif kind == "key_chest" then
     local l = e.a
     local st = self.state

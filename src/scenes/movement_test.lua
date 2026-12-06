@@ -394,7 +394,13 @@ function MovementTest:fixed_update(step)
     if self.dying.timer <= 0 then self:finish_dying() end
     return
   end
-  p:update(step, actions.move_x(), actions.move_y(), self.map)
+  -- Pris dans un piège à loup : pas de déplacement pendant quelques instants
+  if (self.caught or 0) > 0 then
+    self.caught = self.caught - step
+    p:update(step, 0, 0, self.map)
+  else
+    p:update(step, actions.move_x(), actions.move_y(), self.map)
+  end
 
   local st = self.state
   if st then
@@ -495,6 +501,13 @@ function MovementTest:handle_danger_events(events)
       self.hud:message("Empoisonné ! Antidote : bouton 3")
     elseif t == "cured" then
       -- message déjà donné par l'accessoire
+    elseif t == "caught" then
+      -- pris dans un piège à loup : immobilisé un instant sur le piège
+      self.caught = e.duration
+      self.player.x, self.player.y, self.player.prev_x, self.player.prev_y = e.x, e.y, e.x, e.y
+      self.player.vx, self.player.vy = 0, 0
+      self.camera:shake(3, 0.25)
+      self.hud:message("Clac ! Pris au piège !")
     elseif t == "fell" then
       if e.x then
         self.player.x, self.player.y = e.x, e.y

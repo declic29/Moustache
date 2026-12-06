@@ -31,6 +31,9 @@ return {
     spikes = { period = 3.2, warn = 0.6, active = 0.9 },        -- pics qui sortent du sol
     flames = { period = 3.6, warn = 0.7, active = 1.0 },        -- jet de flammes
     fragile_floor = { crack = 0.7, open = 4.0 },                -- se fissure sous le joueur, s'effondre
+    -- Piège à loup (06/12/2026, planche du développeur) : visible mâchoires ouvertes ; se referme sur
+    -- le chat (1 patte, chat coincé un instant), reste fermé, puis se rouvre tout seul
+    bear_trap = { snap = 0.25, hold = 0.7, closed = 2.5, reopen = 0.45, margin = 4 },
   },
 
   creatures = {

@@ -285,8 +285,9 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 | Vies (D28) | 9 par monde, affichées en 9 cœurs à côté du portrait ; un cœur perdu s'efface en fondu (éclat blanc, monte et rétrécit), aussi en grand sur l'écran « Une vie perdue ». Plus de pattes : une vie perdue, message, retour à l'entrée du temple (cases explorées, secrets, coffres, or conservés ; clés, leviers, dangers, cœurs et accessoires remis à zéro). À 0 vie : retour à la carte (pour l'instant le titre), les vies reviennent à 9, le badge « 9 vies » du monde est perdu. |
 | Poison | Serpent. Le chat devient vert ; 1 cœur perdu toutes les 6 s pendant 13 s ; l'antidote le soigne. |
 | Pics | Sortent du sol en cycle : rentrés → à moitié (annonce 0,6 s) → sortis (dangereux 0,9 s). |
-| Flammes | Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
-| Sol fragile | Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
+| Piège à loup (06/12/2026) | Visible mâchoires ouvertes (c'est son annonce). Le chat qui marche dessus : clac, 1 patte en moins, chat retenu 0,7 s sur le piège. Le piège reste fermé 2,5 s (sans danger), puis se rouvre. 2 pièges sur 3 dans les nouveaux temples (générateur version 6). Réglages : `bear_trap` dans `data/dangers.lua`. |
+| Flammes | (Anciens temples seulement depuis le 06/12/2026.) Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
+| Sol fragile | (Anciens temples seulement depuis le 06/12/2026.) Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
 | Araignée | Patrouille d'un mur à l'autre de sa salle. 1 cœur. |
 | Serpent | Animé (planche du développeur, 06/12/2026) : dort enroulé (« z »), s'éveille si le chat passe à 3 cases en vue (tête levée, gueule ouverte, « ! » pendant 0,5 s), ondule en ligne droite vers le chat, puis s'enroule et se rendort. Poison. **2 serpents garantis par temple (difficultés 1 à 3), 3 aux difficultés 4 et 5**, en plus des autres créatures (générateur version 5, `snakes` dans `data/temple_gen.lua`). |
 | Scorpion | Erre dans sa salle en changeant de direction. 1 cœur. |

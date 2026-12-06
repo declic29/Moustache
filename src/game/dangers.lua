@@ -132,6 +132,26 @@ function Dangers:update_traps(dt, p, health)
       if t.state == "on" and overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - 3, ts / 2 - 3) then
         if health:hit(1) then self:emit("trap_hit", { kind = t.kind }) end
       end
+    elseif t.kind == "bear_trap" then
+      if t.state == "idle" or t.state == "open" then
+        t.state = "open"
+        if overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - spec.margin, ts / 2 - spec.margin) then
+          t.state, t.timer = "snap", spec.snap
+          local hurt = health:hit(1)
+          self:emit("bear_snap", { tx = t.tx, ty = t.ty })
+          if hurt then
+            self:emit("trap_hit", { kind = "bear_trap" })
+            self:emit("caught", { x = cx, y = cy, duration = spec.hold })
+          end
+        end
+      else
+        t.timer = t.timer - dt
+        if t.timer <= 0 then
+          if t.state == "snap" then t.state, t.timer = "closed", spec.closed
+          elseif t.state == "closed" then t.state, t.timer = "reopen", spec.reopen
+          else t.state = "open" end
+        end
+      end
     elseif t.kind == "fragile_floor" then
       if t.state == "idle" then
         if math.floor(p.x / ts) == t.tx and math.floor(p.y / ts) == t.ty then

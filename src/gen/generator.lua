@@ -20,7 +20,8 @@ local generator = {}
 -- 3 (03/12/2026) : plus de pièges à fléchettes.
 -- 4 (04/12/2026) : salles au trésor ouvertes par une dalle.
 -- 5 (06/12/2026) : 2 à 3 serpents garantis par temple.
-generator.GENERATOR_VERSION = 5
+-- 6 (06/12/2026) : pièges à loup (et pics) à la place des flammes et du sol fragile.
+generator.GENERATOR_VERSION = 6
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

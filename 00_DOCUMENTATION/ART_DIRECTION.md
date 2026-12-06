@@ -130,6 +130,10 @@ Planche du développeur (6 rangées : repos, deux ondulations, demi-tour, enroul
 
 Remplace le coffre en bois. Planche du développeur (4×4 : ouverture, ouvert, fermeture, fermé) convertie en pixel art à une échelle commune (~22×19 px, palette de 10 tons, traits sombres, contour) par `_sources/items/make_chest.py`, en une rangée de 16 images, pied aligné en bas. Fermé : reflets toutes les 3,5 s (images 13 à 16) ; ouverture : images 1 à 6 à 14 i/s, puis ouvert (image 6). Posé au pied de sa case, centré (il dépasse un peu la case). Réglages : `chest_anim` dans `data/tilesets/jungle.lua`.
 
+## 5 duodecies. Piège à loup (06/12/2026)
+
+Planche du développeur (3×4 : ouvert et fermeture, claquement et fermé, réouverture) convertie en pixel art à une échelle commune (~21×16 px, palette de 9 tons, traits sombres, contour ; traits d'impact gris retirés car illisibles à cette taille) par `_sources/traps/make_bear_trap.py`, 12 images en une rangée. Images : 1 ouvert, 2–5 claquement, 6–8 fermé, 9–12 réouverture. Posé au pied de sa case, centré, trié en profondeur.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

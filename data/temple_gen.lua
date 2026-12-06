@@ -38,6 +38,8 @@ return {
   vault_coins = { 4, 7 },
   closing_traps = { 0, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
 
-  trap_kinds = { "spikes", "fragile_floor", "flames" }, -- fléchettes retirées le 03/12/2026
+  -- 06/12/2026 : pièges à loup (2 sur 3) et pics du sol (1 sur 3) ; flammes et sol fragile retirés
+  -- (fléchettes retirées le 03/12/2026). Les anciens temples gardent leurs pièges.
+  trap_kinds = { "bear_trap", "bear_trap", "spikes" },
   creature_kinds = { "spider", "snake", "scorpion" },
 }

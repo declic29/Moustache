@@ -117,6 +117,29 @@ return {
     local d = Dangers.new(temple_with({ { tx = 2, ty = 3, kind = "darts" } }), room_map())
     eq(#d.traps, 0, "fléchettes d'un ancien temple ignorées")
   end },
+  { name = "piège à loup : se referme sur le chat, le retient, puis se rouvre", fn = function()
+    local map = room_map()
+    local d = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = "bear_trap" } }), map)
+    local tr = d.traps[1]
+    local hl = Health.new()
+    d:update(1 / 60, player_at(2, 3), hl)
+    eq(tr.state, "open", "ouvert au départ")
+    eq(hl.hearts, cfg.health.hearts, "pas de dégâts à côté")
+    d:update(1 / 60, player_at(4, 3), hl)
+    eq(tr.state, "snap", "se referme")
+    eq(hl.hearts, cfg.health.hearts - 1, "une patte en moins")
+    local caught
+    for _, e in ipairs(d:take_events()) do if e.type == "caught" then caught = e end end
+    h.is_true(caught and caught.duration > 0, "chat retenu")
+    local spec = cfg.traps.bear_trap
+    local states = {}
+    for _ = 1, math.ceil((spec.snap + spec.closed + spec.reopen + 0.2) * 60) do
+      d:update(1 / 60, player_at(2, 3), hl)
+      states[tr.state] = true
+    end
+    h.is_true(states.closed and states.reopen, "fermé puis réouverture")
+    eq(tr.state, "open", "de nouveau ouvert")
+  end },
   { name = "sol fragile : se fissure, s'effondre, le chat remonte, puis se referme", fn = function()
     local map = room_map()
     local d = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = "fragile_floor" } }), map)
