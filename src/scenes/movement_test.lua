@@ -12,6 +12,7 @@ local Player = require("src.game.player")
 local Camera = require("src.render.camera")
 local TempleRenderer = require("src.render.temple_renderer")
 local TouchControls = require("src.ui.touch_controls")
+local sfx = require("src.audio.sfx")
 local text = require("src.ui.text")
 local session = require("src.progression.session")
 local TempleState = require("src.game.temple_state")
@@ -583,6 +584,15 @@ function MovementTest:handle_danger_events(events)
       self.hud:message("Empoisonné ! Antidote : bouton 3")
     elseif t == "cured" then
       -- message déjà donné par l'accessoire
+    elseif t == "spikes_up" or t == "bear_snap" then
+      -- pics qui sortent du sol, piège à loup qui se referme (06/12/2026) ; un seul son à la fois
+      local now = love.timer.getTime()
+      if now - (self.spike_sound_at or -1) > 0.08 then
+        sfx.play("spikes")
+        self.spike_sound_at = now
+      end
+    elseif t == "snake_charge" then
+      sfx.play("snake") -- un serpent se met en mouvement (06/12/2026)
     elseif t == "caught" then
       -- pris dans un piège à loup : immobilisé un instant sur le piège
       self.caught = e.duration
@@ -616,10 +626,12 @@ function MovementTest:handle_events(events)
       self.minimap:mark_dirty()
     elseif t == "gold" then
       self.gold_dirty = true
+      sfx.play("coin") -- son de pièce (06/12/2026)
     elseif t == "key" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
       hud:message(e.exit and "Clé des sorties ! Elle ouvre les portes de sortie" or "Clé ancienne !")
+      sfx.play("key") -- son de clé (06/12/2026)
       self.save_soon = true
     elseif t == "door_unlocked" then
       hud:message(e.exit and "La clé des sorties ouvre la porte" or "La clé ancienne ouvre la porte")
@@ -638,6 +650,7 @@ function MovementTest:handle_events(events)
     elseif t == "trap_closed" then
       cam:shake(icfg.lever_shake[1] + 1, icfg.lever_shake[2])
       hud:message("Clac ! Des pics surgissent derrière toi !")
+      sfx.play("spikes")
       self.save_soon = true
     elseif t == "plate_click" then
       hud:message("Clic !")
@@ -663,9 +676,11 @@ function MovementTest:handle_events(events)
       local l = self.temple.locks[e.index]
       hud:message(l and l.exit and "La clé des sorties sort du coffre ! (E pour la ramasser)"
         or "Une clé ancienne sort du coffre ! (E pour la ramasser)")
+      sfx.play("found") -- trouvaille magique (06/12/2026)
       self.save_soon = true
     elseif t == "fragment_out" then
       self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
+      sfx.play("found")
     elseif t == "fragment" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
@@ -673,7 +688,10 @@ function MovementTest:handle_events(events)
       self.save_soon = true
     elseif t == "chest" then
       self.renderer:chest_opened(e.chest)
-      if e.value > 0 then hud:message(string.format("Coffre : %d pièces d'or", e.value)) end
+      if e.value > 0 then
+        hud:message(string.format("Coffre : %d pièces d'or", e.value))
+        sfx.play("coin")
+      end
       self.save_soon = true
     elseif t == "relic" then
       self.renderer:chest_opened(e.chest)
@@ -700,11 +718,22 @@ function MovementTest:handle_events(events)
 end
 
 -- Cases découvertes autour du joueur (brouillard de la future mini-carte, persistant)
+-- Son de mystère quand le chat entre dans la salle de l'idole (06/12/2026) ; pas pendant l'évasion
+function MovementTest:check_idol_room(cx, cy)
+  local t = self.temple
+  local room = t and t.treasure_room and t.rooms and t.rooms[t.treasure_room]
+  if not room then return end
+  local inside = cx >= room.x and cx < room.x + room.w and cy >= room.y and cy < room.y + room.h
+  if inside and not self.in_idol_room and not self.escape then sfx.play("idol_room") end
+  self.in_idol_room = inside
+end
+
 function MovementTest:mark_explored()
   local ts, w, h = self.map.tile_size, self.map.w, self.map.h
   local cx, cy = math.floor(self.player.x / ts), math.floor(self.player.y / ts)
   if cx == self.last_explored_x and cy == self.last_explored_y then return end
   self.last_explored_x, self.last_explored_y = cx, cy
+  self:check_idol_room(cx, cy)
   -- 06/12/2026 : seulement ce que le chat voit (ligne de vue arrêtée par les murs, qui eux se découvrent)
   local r = (icfg.fog and icfg.fog.reveal_tiles) or EXPLORE_RADIUS
   local map = self.map

@@ -1,0 +1,15 @@
+-- data/audio.lua — Sons du jeu (premiers bruitages fournis par le développeur, 06/12/2026 ;
+-- le reste de l'audio : Mission 10). volume : 0 à 1, multiplié par le réglage « sfx_volume ».
+return {
+  sfx = {
+    coin = { file = "assets/audio/sfx/coin.mp3", volume = 0.8 }, -- pièce ramassée
+    found = { file = "assets/audio/sfx/found.mp3", volume = 0.85 }, -- clé ou carte qui sort d'un coffre
+                                                                   -- (silence final coupé : 3,1 s → 1,5 s)
+    snake = { file = "assets/audio/sfx/snake.mp3", volume = 0.8 }, -- un serpent se met en mouvement
+                                                                   -- (silence final coupé : 8 s → 1,65 s)
+    spikes = { file = "assets/audio/sfx/spikes.mp3", volume = 0.7 }, -- pics qui sortent du sol (près du
+                                     -- chat), herse qui se referme, piège à loup qui se referme
+    idol_room = { file = "assets/audio/sfx/idol_room.mp3", volume = 0.9 }, -- entrée dans la salle de l'idole
+    key = { file = "assets/audio/sfx/key.mp3", volume = 0.8 },   -- clé ramassée (ancienne ou des sorties) ; silence final coupé (8,4 s → 4 s)
+  },
+}

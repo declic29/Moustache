@@ -27,6 +27,7 @@ return {
   },
 
   -- Pièges : cycle propre à chaque piège (décalé selon son numéro) ; tout piège est annoncé
+  sound_tiles = 6, -- distance (cases) en deçà de laquelle on entend les pics sortir du sol
   traps = {
     spikes = { period = 3.2, warn = 0.6, active = 0.9 },        -- pics qui sortent du sol
     flames = { period = 3.6, warn = 0.7, active = 1.0 },        -- jet de flammes

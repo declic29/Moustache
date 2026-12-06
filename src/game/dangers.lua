@@ -237,7 +237,15 @@ function Dangers:update_traps(dt, p, health)
     local spec = self.cfg.traps[t.kind]
     local cx, cy = t.tx * ts + ts / 2, t.ty * ts + ts / 2
     if t.kind == "spikes" or t.kind == "flames" then
+      local before = t.state
       t.state = cycle_state(self.time, t.offset, spec)
+      -- les pics sortent du sol (son, 06/12/2026) : seulement près du chat, pour ne pas entendre
+      -- tous les pièges du temple
+      if t.kind == "spikes" and t.state == "on" and before ~= nil and before ~= "on" then
+        local dx, dy = (cx - p.x) / ts, (cy - p.y) / ts
+        local r = self.cfg.sound_tiles or 6
+        if dx * dx + dy * dy <= r * r then self:emit("spikes_up", { tx = t.tx, ty = t.ty }) end
+      end
       -- dangereux seulement si les pieds du chat touchent la case (marge de 3 px)
       if t.state == "on" and overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - 3, ts / 2 - 3) then
         if health:hit(1) then self:emit("trap_hit", { kind = t.kind }) end
@@ -348,6 +356,7 @@ function Dangers:update_creatures(dt, p, health)
           local len = math.max(1, math.sqrt(dx * dx + dy * dy))
           cr.vx, cr.vy = dx / len * spec.charge_speed, dy / len * spec.charge_speed
           cr.state, cr.timer = "charge", spec.charge_time
+          self:emit("snake_charge") -- le serpent se met en mouvement (son, 06/12/2026)
         end
       elseif cr.state == "charge" then
         cr.timer = cr.timer - dt
