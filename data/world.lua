@@ -2,26 +2,57 @@
 -- 6 mondes de 5 temples + 1 temple caché chacun. Seul le monde 1 (jungle) est jouable pour l'instant ;
 -- les autres sont annoncés « à venir » (décision du développeur, 06/12/2026).
 --
--- Position des temples : x, y en fraction de l'image de la carte (0 = gauche/haut, 1 = droite/bas).
--- Quand l'illustration du développeur arrive, il suffit d'ajuster ces valeurs.
+-- Positions : x, y en fraction de l'image de la carte (0 = gauche/haut, 1 = droite/bas), placées sur
+-- l'illustration du développeur (06/12/2026) : chaque temple est à l'entrée d'un bâtiment dessiné.
 -- links : temples révélés par les sorties, dans l'ordre (sortie 1 → 1er, sortie 2 → 2e, sortie 3 →
 -- 3e ou de nouveau le 1er…) : chaque sortie mène à un temple différent (embranchements, D26).
 -- "next_world" : la sortie annonce le monde suivant.
+-- routes : tracé des chemins sur l'illustration (points intermédiaires, du 1er temple vers le 2e),
+-- que le chat suit en marchant ; sans tracé, le chemin est une ligne droite. Deux chemins qui partent
+-- du même temple par le même tronc doivent avoir exactement les mêmes points sur ce tronc : le chat
+-- choisit sa branche à la fourche.
 return {
   worlds = {
     {
       id = "jungle", name = "La Jungle",
-      image = "assets/gfx/world_jungle.png", -- illustration du développeur (à venir)
+      image = "assets/gfx/world_jungle.png",       -- illustration du développeur (06/12/2026)
+      background = "assets/gfx/world_jungle_bg.png", -- la même, floutée, pour les bords de l'écran
       nodes = {
-        { id = "n1", name = "Temple des Racines",  difficulty = 1, x = 0.14, y = 0.72, links = { "n2", "n3" } },
-        { id = "n2", name = "Temple du Serpent",   difficulty = 2, x = 0.36, y = 0.40, links = { "n4", "n3" } },
-        { id = "n3", name = "Temple des Lianes",   difficulty = 2, x = 0.40, y = 0.80, links = { "n4", "n2" } },
-        { id = "n4", name = "Temple de la Cascade", difficulty = 3, x = 0.63, y = 0.58, links = { "n5", "n2" } },
-        { id = "n5", name = "Temple du Jaguar",    difficulty = 4, x = 0.84, y = 0.36, links = { "next_world" } },
+        -- temple à gauche (pagode)
+        { id = "n1", name = "Temple des Racines",  difficulty = 1, x = 0.135, y = 0.635, links = { "n2", "n3" } },
+        -- château en haut à gauche, au sommet de l'escalier
+        { id = "n2", name = "Temple du Serpent",   difficulty = 2, x = 0.215, y = 0.235, links = { "n4", "n3" } },
+        -- fort à droite, au bout de la grande clairière
+        { id = "n3", name = "Temple des Lianes",   difficulty = 2, x = 0.760, y = 0.515, links = { "n4", "n2" } },
+        -- hutte sur le rocher, en haut, au pied de son escalier
+        { id = "n4", name = "Temple de la Cascade", difficulty = 3, x = 0.685, y = 0.285, links = { "n5", "n2" } },
+        -- forteresse au bord de l'eau, en bas à droite
+        { id = "n5", name = "Temple du Jaguar",    difficulty = 4, x = 0.745, y = 0.790, links = { "next_world" } },
       },
-      -- Temple caché : apparaît quand les 5 fragments de carte du monde sont réunis (D29)
-      hidden = { id = "h1", name = "Sanctuaire perdu", difficulty = 3, x = 0.62, y = 0.16,
+      -- Temple caché : apparaît quand les 5 fragments de carte du monde sont réunis (D29) ;
+      -- la petite hutte au bord de la plage
+      hidden = { id = "h1", name = "Sanctuaire perdu", difficulty = 3, x = 0.385, y = 0.675,
                  fragments = 5, links = { "n5" } },
+      -- Monde suivant : la barque sur l'eau
+      next_world_at = { x = 0.495, y = 0.850 },
+      routes = {
+        -- pagode → sable vers l'est → clairière → pied de l'escalier → château
+        ["n1|n2"] = { { 0.20, 0.68 }, { 0.27, 0.66 }, { 0.32, 0.56 }, { 0.31, 0.47 }, { 0.27, 0.40 }, { 0.24, 0.32 } },
+        -- pagode → clairière → est → fort
+        ["n1|n3"] = { { 0.20, 0.68 }, { 0.27, 0.66 }, { 0.33, 0.59 }, { 0.45, 0.55 }, { 0.58, 0.55 }, { 0.68, 0.53 } },
+        -- château → escalier → clairière → piste du nord → hutte
+        ["n2|n4"] = { { 0.24, 0.32 }, { 0.27, 0.40 }, { 0.33, 0.47 }, { 0.40, 0.42 }, { 0.45, 0.33 }, { 0.52, 0.27 },
+                      { 0.60, 0.29 } },
+        -- château → escalier → clairière → fort
+        ["n2|n3"] = { { 0.24, 0.32 }, { 0.27, 0.40 }, { 0.33, 0.47 }, { 0.45, 0.55 }, { 0.58, 0.55 }, { 0.68, 0.53 } },
+        -- fort → piste de l'est vers le nord → hutte
+        ["n3|n4"] = { { 0.79, 0.45 }, { 0.81, 0.38 }, { 0.80, 0.31 }, { 0.75, 0.29 } },
+        -- hutte → piste de l'est → fort → sous-bois → forteresse au bord de l'eau
+        ["n4|n5"] = { { 0.75, 0.29 }, { 0.80, 0.31 }, { 0.81, 0.38 }, { 0.79, 0.45 }, { 0.72, 0.58 },
+                      { 0.68, 0.68 }, { 0.70, 0.75 } },
+        -- forteresse → plage → hutte
+        ["n5|h1"] = { { 0.68, 0.76 }, { 0.60, 0.72 }, { 0.50, 0.72 }, { 0.44, 0.70 } },
+      },
     },
     { id = "souterrain", name = "Le Souterrain", locked = true },
     { id = "caraibes", name = "Les Caraïbes", locked = true },

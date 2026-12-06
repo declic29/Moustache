@@ -38,6 +38,25 @@ local function node_list(w)
   return list
 end
 
+-- Tracé du chemin de a vers b (data/world.lua, routes), en fractions de l'image, extrémités comprises
+function world_map.route(a, b)
+  local da, w = world_map.node_def(a)
+  local db = world_map.node_def(b)
+  if not da or not db then return {} end
+  local mid = w.routes and w.routes[a .. "|" .. b]
+  local pts = { { da.x, da.y } }
+  if mid then
+    for _, p in ipairs(mid) do pts[#pts + 1] = { p[1], p[2] } end
+  else
+    local back = w.routes and w.routes[b .. "|" .. a]
+    if back then
+      for i = #back, 1, -1 do pts[#pts + 1] = { back[i][1], back[i][2] } end
+    end
+  end
+  pts[#pts + 1] = { db.x, db.y }
+  return pts
+end
+
 -- Données initiales d'un nouveau monde : seul le premier temple est visible
 function world_map.new_world(world_seed)
   local world = { world_seed = world_seed, current_node = "n1", nodes = {}, paths = {}, announced = {} }

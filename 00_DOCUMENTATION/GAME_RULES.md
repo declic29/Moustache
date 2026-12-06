@@ -225,7 +225,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 - **Tenues (D30, décidé)** : gagnées et listées (`data/outfits.lua`) ; elles s'afficheront sur le chat quand les dessins seront fournis (menu de choix : Mission 11). Jungle : temple caché réussi, 3 reliques, 6 reliques, badge « 9 vies ».
 - **Retour d'un temple** : par une sortie (évasion réussie ou départ libre d'un temple déjà réussi), par « Retour à la carte » (pause), ou après la perte de la dernière vie. Messages à l'arrivée : temple découvert, temple caché, monde suivant, badge, tenues.
 - **Écran titre** : « Continuer » ouvre la carte (ou « Reprendre le temple » si une partie a été interrompue dans un temple) ; « Nouvelle partie » ouvre la carte.
-- **Fond** : l'illustration du développeur (`assets/gfx/world_jungle.png`, à venir) couvre l'écran ; les positions des temples (`x`, `y` dans `data/world.lua`) sont des fractions de l'image. En attendant, fond provisoire dessiné par le jeu.
+- **Fond** : l'illustration du développeur (`assets/gfx/world_jungle.png`, 06/12/2026), entière à l'écran. Temples placés devant les bâtiments dessinés : Racines = pagode à gauche, Serpent = château en haut à gauche (en haut de l'escalier), Lianes = fort à droite, Cascade = hutte sur le rocher, Jaguar = forteresse au bord de l'eau, Sanctuaire perdu = petite hutte de la plage, monde suivant = la barque. Les chemins suivent les pistes de sable dessinées (`routes`, points en fraction de l'image) ; aux fourches (troncs communs), le chat prend la branche poussée.
 - Or (D10, décidé) : pas de réapparition à la revisite, pas d'autre usage pour l'instant. Reliques (D11, décidé) : catalogue fini.
 
 ## 12. Décisions à prendre (récapitulatif)

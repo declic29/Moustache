@@ -84,27 +84,66 @@ return {
     local MapWalker = require("src.world.map_walker")
     local P = { n1 = { 0, 0 }, n2 = { 100, 0 }, n3 = { 0, 100 } }
     local pos = function(id) return P[id][1], P[id][2] end
+    local route = function(a, b) return { { pos(a) }, { pos(b) } } end
     local paths = { { "n1", "n2" }, { "n1", "n3" } }
     local w = MapWalker.new("n1")
     -- poussée vers le haut : aucun chemin dans cette direction
-    w:update(0.1, 0, -1, paths, pos, 100)
+    w:update(0.1, 0, -1, paths, route, 100)
     eq(w.at, "n1", "reste sur place")
     -- poussée à droite : s'engage vers n2 et y arrive
     local arrived
     for _ = 1, 30 do
-      local _, _, a = w:update(0.05, 1, 0.2, paths, pos, 100)
+      local _, _, a = w:update(0.05, 1, 0.2, paths, route, 100)
       if a then arrived = a break end
     end
     eq(arrived, "n2", "arrivé au temple n2")
     -- retour à gauche puis vers le bas : n1 puis n3
-    for _ = 1, 30 do if select(3, w:update(0.05, -1, 0, paths, pos, 100)) then break end end
+    for _ = 1, 30 do if select(3, w:update(0.05, -1, 0, paths, route, 100)) then break end end
     eq(w.at, "n1", "revenu à n1")
-    for _ = 1, 30 do if select(3, w:update(0.05, 0, 1, paths, pos, 100)) then break end end
+    for _ = 1, 30 do if select(3, w:update(0.05, 0, 1, paths, route, 100)) then break end end
     eq(w.at, "n3", "descendu à n3")
     -- au milieu d'un chemin, on peut faire demi-tour
-    w:update(0.3, 0, -1, paths, pos, 100)
-    h.is_true(w.at == nil and w.t > 0 and w.t < 1, "sur le chemin")
+    w:update(0.3, 0, -1, paths, route, 100)
+    h.is_true(w.at == nil and w.s > 0 and w.s < w.total, "sur le chemin")
     eq(w:nearest(), "n3", "plus près de n3")
+  end },
+  { name = "carte : le chat suit les virages d'un chemin dessiné", fn = function()
+    local MapWalker = require("src.world.map_walker")
+    -- chemin en L : n1 (0,0) → (100,0) → n2 (100,100)
+    local route = function(a, b)
+      local pts = { { 0, 0 }, { 100, 0 }, { 100, 100 } }
+      if a == "n2" then pts = { pts[3], pts[2], pts[1] } end
+      return pts
+    end
+    local w = MapWalker.new("n1")
+    for _ = 1, 20 do w:update(0.05, 1, 0, { { "n1", "n2" } }, route, 100) end
+    h.is_true(w.at == nil and math.abs(w.s - 100) < 1, "arrêté au virage en poussant à droite")
+    local arrived
+    for _ = 1, 40 do
+      local _, _, a = w:update(0.05, 0, 1, { { "n1", "n2" } }, route, 100)
+      if a then arrived = a break end
+    end
+    eq(arrived, "n2", "en poussant vers le bas après le virage, arrivé à n2")
+  end },
+  { name = "carte : à une fourche, le chat prend la branche poussée", fn = function()
+    local MapWalker = require("src.world.map_walker")
+    -- tronc commun n1 → (100,0), puis n2 en haut (100,-100) ou n3 en bas (100,100)
+    local R = { n2 = { { 0, 0 }, { 100, 0 }, { 100, -100 } }, n3 = { { 0, 0 }, { 100, 0 }, { 100, 100 } } }
+    local route = function(a, b)
+      if a == "n1" then return R[b] end
+      local r = R[a]
+      return { r[3], r[2], r[1] }
+    end
+    local paths = { { "n1", "n2" }, { "n1", "n3" } }
+    for _, case in ipairs({ { 0.3, "n3" }, { -0.3, "n2" } }) do
+      local w = MapWalker.new("n1")
+      local arrived
+      for _ = 1, 400 do
+        local _, _, a = w:update(0.05, 1, case[1], paths, route, 100)
+        if a then arrived = a break end
+      end
+      eq(arrived, case[2], "branche " .. case[2])
+    end
   end },
 }
 

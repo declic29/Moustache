@@ -65,6 +65,11 @@ function WorldMap.new(options)
   self.world_def = world_map.world_def("jungle")
   if self.world_def.image and love.filesystem.getInfo(self.world_def.image, "file") then
     self.image = love.graphics.newImage(self.world_def.image)
+    self.image:setFilter("linear", "linear")
+    if self.world_def.background and love.filesystem.getInfo(self.world_def.background, "file") then
+      self.background = love.graphics.newImage(self.world_def.background)
+      self.background:setFilter("linear", "linear")
+    end
   end
   self.icons = love.graphics.newImage("assets/gfx/map_icons.png")
   self.icons:setFilter("nearest", "nearest")
@@ -127,6 +132,47 @@ function WorldMap:map_pos(id)
   return def.x * iw, def.y * ih
 end
 
+-- Tracé d'un chemin en pixels de l'image (mis en cache : il ne change pas)
+function WorldMap:route(a, b)
+  self.route_cache = self.route_cache or {}
+  local key = a .. "|" .. b
+  if not self.route_cache[key] then
+    local iw, ih = self.map_rect.w / self.map_rect.s, self.map_rect.h / self.map_rect.s
+    local pts = {}
+    for _, p in ipairs(world_map.route(a, b)) do pts[#pts + 1] = { p[1] * iw, p[2] * ih } end
+    self.route_cache[key] = pts
+  end
+  return self.route_cache[key]
+end
+
+-- Point du tracé (pixels d'écran) à la fraction f de sa longueur
+function WorldMap:screen_route(a, b)
+  local r = self.map_rect
+  local pts = {}
+  for _, p in ipairs(self:route(a, b)) do pts[#pts + 1] = { r.x + p[1] * r.s, r.y + p[2] * r.s } end
+  local cum, total = { 0 }, 0
+  for i = 2, #pts do
+    total = total + math.sqrt((pts[i][1] - pts[i - 1][1]) ^ 2 + (pts[i][2] - pts[i - 1][2]) ^ 2)
+    cum[i] = total
+  end
+  return function(f)
+    local s = f * total
+    for i = 2, #pts do
+      if s <= cum[i] then
+        local seg = cum[i] - cum[i - 1]
+        local k = seg > 0 and (s - cum[i - 1]) / seg or 0
+        return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k, pts[i - 1][2] + (pts[i][2] - pts[i - 1][2]) * k
+      end
+    end
+    return pts[#pts][1], pts[#pts][2]
+  end, total
+end
+
+-- Vitesse de marche en pixels de l'image (WALK_SPEED est donné pour une carte de 1920 px de large)
+function WorldMap:walk_scale()
+  return (self.map_rect.w / self.map_rect.s) / 1920
+end
+
 function WorldMap:input_update(dt)
   self.controls:update(dt)
 end
@@ -158,10 +204,16 @@ end
 function WorldMap:layout()
   local safe, mm = display.safe, display.mm
   local w, h = love.graphics.getDimensions()
-  -- Image de la carte : couvre l'écran (proportions conservées), centrée
+  -- Illustration : entière à l'écran (proportions conservées), centrée ; bords : la même, floutée.
+  -- Fond provisoire : couvre l'écran.
   local iw, ih = 1920, 1080
-  if self.image then iw, ih = self.image:getDimensions() end
-  local s = math.max(w / iw, h / ih)
+  local s
+  if self.image then
+    iw, ih = self.image:getDimensions()
+    s = math.min(w / iw, h / ih)
+  else
+    s = math.max(w / iw, h / ih)
+  end
   self.map_rect = { x = (w - iw * s) / 2, y = (h - ih * s) / 2, w = iw * s, h = ih * s, s = s }
   self.icon_k = math.max(2, math.floor(mm(9) / 24))
   local bw, bh = math.floor(mm(24)), math.floor(mm(9))
@@ -174,8 +226,9 @@ function WorldMap:display_changed() self:layout() end
 
 -- Panneau « monde suivant » : au bord droit de la carte, dans l'écran
 function WorldMap:sign_pos()
-  local x = self.map_rect.x + 0.95 * self.map_rect.w
-  local y = self.map_rect.y + 0.18 * self.map_rect.h
+  local at = self.world_def.next_world_at or { x = 0.95, y = 0.18 }
+  local x = self.map_rect.x + at.x * self.map_rect.w
+  local y = self.map_rect.y + at.y * self.map_rect.h
   return math.min(x, display.safe.x + display.safe.w - 14 * self.icon_k), y
 end
 
@@ -215,7 +268,7 @@ function WorldMap:update(dt)
   -- Marche sur les chemins balisés (joystick, flèches)
   local ix, iy = actions.move_x(), actions.move_y()
   local mdx, mdy, arrived = self.walker:update(dt, ix, iy, self.world.paths,
-    function(id) return self:map_pos(id) end, WALK_SPEED)
+    function(a, b) return self:route(a, b) end, WALK_SPEED * self:walk_scale())
   local cat = self.cat
   if dt > 0 and (mdx ~= 0 or mdy ~= 0) then
     local k = self.map_rect.s * 1 / self.icon_k -- pixels de la carte → pixels du sprite
@@ -263,6 +316,14 @@ function WorldMap:draw_background()
   local lg = love.graphics
   local r = self.map_rect
   if self.image then
+    local w, h = lg.getDimensions()
+    lg.clear(0.05, 0.07, 0.04, 1)
+    if self.background then
+      local bw, bh = self.background:getDimensions()
+      local bs = math.max(w / bw, h / bh)
+      lg.setColor(1, 1, 1, 1)
+      lg.draw(self.background, (w - bw * bs) / 2, (h - bh * bs) / 2, 0, bs, bs)
+    end
     lg.setColor(1, 1, 1, 1)
     lg.draw(self.image, r.x, r.y, 0, r.s, r.s)
     return
@@ -297,20 +358,18 @@ function WorldMap:draw_paths()
   local lg = love.graphics
   local dot = math.max(2, math.floor(display.mm(0.9)))
   for _, p in ipairs(self.world.paths) do
-    local a, b = world_map.node_def(p[1]), world_map.node_def(p[2])
-    if a and b then
-      local ax, ay = self:node_pos(a)
-      local bx, by = self:node_pos(b)
-      local len = math.sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)
+    if world_map.node_def(p[1]) and world_map.node_def(p[2]) then
+      local at, len = self:screen_route(p[1], p[2])
       local n = math.max(2, math.floor(len / display.mm(3)))
       local grow = math.min(1, (self.reveal_at[p[2]] or REVEAL_TIME) / REVEAL_TIME)
       for i = 1, n - 1 do
         local t = i / n
         if t <= grow then
+          local x, y = at(t)
           lg.setColor(0.12, 0.08, 0.04, 0.7)
-          lg.rectangle("fill", ax + (bx - ax) * t - dot / 2 + 1, ay + (by - ay) * t - dot / 2 + 1, dot, dot)
+          lg.rectangle("fill", x - dot / 2 + 1, y - dot / 2 + 1, dot, dot)
           lg.setColor(0.98, 0.86, 0.55, 1)
-          lg.rectangle("fill", ax + (bx - ax) * t - dot / 2, ay + (by - ay) * t - dot / 2, dot, dot)
+          lg.rectangle("fill", x - dot / 2, y - dot / 2, dot, dot)
         end
       end
     end
@@ -352,14 +411,15 @@ function WorldMap:draw_fog()
     end
   end
   for _, p in ipairs(self.world.paths) do
-    local a, b = world_map.node_def(p[1]), world_map.node_def(p[2])
-    local ax, ay = self:node_pos(a)
-    local bx, by = self:node_pos(b)
-    local n = 12
+    local at, len = self:screen_route(p[1], p[2])
+    local n = math.max(4, math.floor(len / display.mm(5)))
     local grow = math.min(1, (self.reveal_at[p[2]] or REVEAL_TIME) / REVEAL_TIME)
     for i = 1, n - 1 do
       local t = i / n
-      if t <= grow then hole(ax + (bx - ax) * t, ay + (by - ay) * t, display.mm(9)) end
+      if t <= grow then
+        local x, y = at(t)
+        hole(x, y, display.mm(9))
+      end
     end
   end
   lg.pop()
@@ -385,9 +445,26 @@ function WorldMap:draw_nodes()
       local s = 34 * k / self.glow:getWidth()
       lg.draw(self.glow, x - 17 * k, y - 15 * k, 0, s, s)
     end
-    lg.setColor(1, 1, 1, alpha)
     local bob = (t and t < REVEAL_TIME) and math.floor(math.sin(t * 10) * k) or 0
-    lg.draw(self.icons, self.icon_quads[icon], math.floor(x - 12 * k), math.floor(y - 20 * k + bob), 0, k, k)
+    if self.image then
+      -- l'illustration dessine déjà le temple : repère au sol (anneau doré) et fanion s'il est réussi
+      lg.setLineWidth(math.max(2, k))
+      lg.setColor(0.10, 0.07, 0.03, 0.7 * alpha)
+      lg.ellipse("line", x, y + k, 7 * k, 3 * k)
+      lg.setColor(n.id == self.world_def.hidden.id and 0.75 or 1, n.id == self.world_def.hidden.id and 0.6 or 0.85,
+        n.id == self.world_def.hidden.id and 1 or 0.4, alpha)
+      lg.ellipse("line", x, y, 7 * k, 3 * k)
+      lg.setLineWidth(1)
+      if n.state == "done" then
+        lg.setColor(0.25, 0.16, 0.08, alpha)
+        lg.rectangle("fill", x - 8 * k, y - 14 * k + bob, k, 14 * k)
+        lg.setColor(0.86, 0.18, 0.14, alpha)
+        lg.polygon("fill", x - 7 * k, y - 14 * k + bob, x - 1 * k, y - 11.5 * k + bob, x - 7 * k, y - 9 * k + bob)
+      end
+    else
+      lg.setColor(1, 1, 1, alpha)
+      lg.draw(self.icons, self.icon_quads[icon], math.floor(x - 12 * k), math.floor(y - 20 * k + bob), 0, k, k)
+    end
     -- nom sous le temple
     local name = def.name
     local nw = font:getWidth(name)
