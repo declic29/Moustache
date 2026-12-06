@@ -5,6 +5,7 @@ local display = require("src.platform.display")
 local assets = require("src.render.assets")
 local Tilemap = require("src.render.tilemap")
 local Lighting = require("src.render.lighting")
+local CharacterSprite = require("src.render.character_sprite")
 local game_cfg = require("data.game")
 local dcfg = require("data.dangers")
 local bit = require("bit")
@@ -18,30 +19,10 @@ local HERO_DIR = {
   { "E", true }, { "NE", true }, { "N", false }, { "NE", false },
 }
 
--- Charge le personnage principal (data/characters/hero.lua). Retourne nil si une planche manque :
--- le héros provisoire 8 directions de la planche du biome est alors utilisé.
-local function load_character(name)
-  local ok, def = pcall(require, "data.characters." .. name)
-  if not ok then return nil end
-  local character = { def = def, anims = {} }
-  for anim_name, a in pairs(def.animations) do -- chargement : ordre sans effet
-    if not love.filesystem.getInfo(a.image, "file") then return nil end
-    local image = love.graphics.newImage(a.image)
-    image:setFilter("nearest", "nearest")
-    local quads = {}
-    for i = 1, a.frames do
-      quads[i] = love.graphics.newQuad((i - 1) * a.frame_w, 0, a.frame_w, a.frame_h, image:getDimensions())
-    end
-    character.anims[anim_name] = { def = a, image = image, quads = quads }
-  end
-  return character
-end
-
 function TempleRenderer.new(map, temple, biome)
   local self = setmetatable({}, TempleRenderer)
   self.set = assets.biome(biome or "jungle")
-  self.character = load_character(game_cfg.player_character or "hero")
-  self.hero_flip = false -- dernière orientation horizontale (vrai = vers la gauche)
+  self.character = CharacterSprite.load(game_cfg.player_character or "hero")
   self.map, self.temple = map, temple
   self.tilemap = Tilemap.new(map, self.set)
   self.lighting = Lighting.new(self.set.light)
@@ -783,47 +764,8 @@ end
 -- Dessin -----------------------------------------------------------------------
 
 -- Orientation horizontale à partir des 8 directions (1=E … 8=NE) ; N et S gardent la précédente
-local FLIP_BY_FACING = { false, false, nil, true, true, true, nil, false }
-
 function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
-  local c = self.character
-  local flip = FLIP_BY_FACING[player.facing]
-  if flip ~= nil then self.hero_flip = flip end
-
-  -- Vue : de face (vers le bas), de dos (vers le haut) ou de profil (toutes les autres directions).
-  -- Profil gauche : planche dédiée si elle existe (« _left »), sinon miroir de la planche de droite.
-  local view = ""
-  if player.facing == 3 and c.anims.idle_down then view = "_down"
-  elseif player.facing == 7 and c.anims.idle_up then view = "_up"
-  elseif self.hero_flip and c.anims.idle_left then view = "_left" end
-
-  local anim, frame
-  local hop = 0
-  local progress = player:jump_progress()
-  if progress > 0 then
-    hop = math.floor(math.sin(progress * math.pi) * (c.def.jump_height or 10) + 0.5)
-    anim = (view == "" and c.anims.jump) or c.anims["jump" .. view] or c.anims["idle" .. view]
-    frame = 1
-  elseif player:speed() > 5 then
-    anim = c.anims["run" .. view]
-    frame = math.floor(player.distance / anim.def.distance_per_frame) % anim.def.frames + 1
-  else
-    anim = c.anims["idle" .. view]
-    frame = math.floor(self.time / anim.def.frame_time) % anim.def.frames + 1
-  end
-
-  local fx = math.floor(px - cam_x + 0.5)
-  local fy = math.floor(py - cam_y + 0.5)
-  -- Ombre au sol (rétrécit pendant le saut)
-  love.graphics.setColor(0, 0, 0, 0.32)
-  love.graphics.ellipse("fill", fx, fy - 1, 6 - math.floor(hop / 4), 2)
-  love.graphics.setColor(1, 1, 1, 1)
-
-  -- Les vues de face/de dos ne sont jamais retournées ; le profil l'est selon l'orientation
-  local mirror = false
-  if view == "" then mirror = self.hero_flip ~= (anim.def.facing == "left") end
-  love.graphics.draw(anim.image, anim.quads[frame], fx, fy - hop, 0, mirror and -1 or 1, 1,
-    anim.def.anchor_x, anim.def.anchor_y)
+  self.character:draw(px - cam_x, py - cam_y, player, self.time, 1)
 end
 
 function TempleRenderer:draw_hero(px, py, player, cam_x, cam_y)

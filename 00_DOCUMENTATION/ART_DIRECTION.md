@@ -153,7 +153,7 @@ Planche du développeur (3×6 : tas de rochers, fissure, chute des rochers, nuag
 ## 5 sexdecies. Carte du monde (Mission 09)
 
 Fond : illustration du développeur (`assets/gfx/world_jungle.png`, à venir), affichée en couvrant l'écran (proportions gardées) ; format conseillé paysage 16/9, par exemple 1920×1080. Positions des temples en fraction de l'image (`data/world.lua`). Fond provisoire dessiné par le jeu en attendant (jungle vue de haut, rivière).
-Icônes provisoires 24×24 dessinées par code (`_sources/worldmap/make_map_icons.py` → `assets/gfx/map_icons.png`) : temple à découvrir, temple réussi (sommet doré, fanion rouge), temple caché (pierre violette), panneau « monde suivant » ; agrandies d'un facteur entier. Brouillard sombre ouvert par des halos doux sur les temples découverts et les chemins (pointillés dorés) ; tête du chat (portrait) au-dessus du temple où il se trouve. Panneaux dans le cadre décoratif du HUD.
+Icônes provisoires 24×24 dessinées par code (`_sources/worldmap/make_map_icons.py` → `assets/gfx/map_icons.png`) : temple à découvrir, temple réussi (sommet doré, fanion rouge), temple caché (pierre violette), panneau « monde suivant » ; agrandies d'un facteur entier. Brouillard sombre ouvert par des halos doux sur les temples découverts et les chemins (pointillés dorés) ; le chat entier (même planche et mêmes animations que dans les temples, `src/render/character_sprite.lua`), agrandi comme les icônes, marche sur les chemins ; arrêté, il se tient à côté de l'entrée du temple. Panneaux dans le cadre décoratif du HUD.
 
 ## 6. Personnage principal
 

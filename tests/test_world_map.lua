@@ -80,4 +80,31 @@ return {
     for _, id in ipairs({ "n1", "n2", "n3", "n4", "n5" }) do out = world_map.leave_temple(w2, prog2, id, { escaped = true }) end
     h.is_true(out.badge == nil, "une vie perdue : pas de badge")
   end },
+  { name = "carte : le chat suit les chemins balisés jusqu'au temple suivant", fn = function()
+    local MapWalker = require("src.world.map_walker")
+    local P = { n1 = { 0, 0 }, n2 = { 100, 0 }, n3 = { 0, 100 } }
+    local pos = function(id) return P[id][1], P[id][2] end
+    local paths = { { "n1", "n2" }, { "n1", "n3" } }
+    local w = MapWalker.new("n1")
+    -- poussée vers le haut : aucun chemin dans cette direction
+    w:update(0.1, 0, -1, paths, pos, 100)
+    eq(w.at, "n1", "reste sur place")
+    -- poussée à droite : s'engage vers n2 et y arrive
+    local arrived
+    for _ = 1, 30 do
+      local _, _, a = w:update(0.05, 1, 0.2, paths, pos, 100)
+      if a then arrived = a break end
+    end
+    eq(arrived, "n2", "arrivé au temple n2")
+    -- retour à gauche puis vers le bas : n1 puis n3
+    for _ = 1, 30 do if select(3, w:update(0.05, -1, 0, paths, pos, 100)) then break end end
+    eq(w.at, "n1", "revenu à n1")
+    for _ = 1, 30 do if select(3, w:update(0.05, 0, 1, paths, pos, 100)) then break end end
+    eq(w.at, "n3", "descendu à n3")
+    -- au milieu d'un chemin, on peut faire demi-tour
+    w:update(0.3, 0, -1, paths, pos, 100)
+    h.is_true(w.at == nil and w.t > 0 and w.t < 1, "sur le chemin")
+    eq(w:nearest(), "n3", "plus près de n3")
+  end },
 }
+

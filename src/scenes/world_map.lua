@@ -1,6 +1,7 @@
 -- src/scenes/world_map.lua — Scène de la carte du monde (Mission 09, GDD §2 bis).
 -- Brouillard : seuls les temples découverts (et les chemins tracés par les sorties) sont visibles.
--- Toucher un temple le sélectionne, « Entrer » y fait entrer le chat ; voyage libre (D12).
+-- Le chat (le même que dans les temples) marche sur les chemins balisés avec le joystick ou les
+-- flèches ; sur un temple, le bouton d'action (E, Entrée) y entre. Voyage libre (D12).
 -- En revenant d'un temple : les nouveaux temples apparaissent (le brouillard s'ouvre), messages
 -- (temple caché, monde suivant annoncé, badge « 9 vies », tenues gagnées).
 -- Fond : illustration du développeur (data/world.lua, image) ; en attendant, fond provisoire dessiné.
@@ -13,6 +14,14 @@ local world_map = require("src.world.world_map")
 local Hud = require("src.ui.hud")
 local log = require("src.core.log")
 local dcfg = require("data.dangers")
+local actions = require("src.input.actions")
+local TouchControls = require("src.ui.touch_controls")
+local CharacterSprite = require("src.render.character_sprite")
+local MapWalker = require("src.world.map_walker")
+local Player = require("src.game.player")
+local game_cfg = require("data.game")
+
+local WALK_SPEED = 260    -- px de l'image de la carte par seconde (poussée maximale)
 
 local WorldMap = {}
 WorldMap.__index = WorldMap
@@ -91,21 +100,43 @@ function WorldMap.new(options)
       self.messages[#self.messages + 1] = "Tous les temples de la jungle sont réussis !"
     end
   else
-    self.messages[1] = "Choisis un temple et entre !"
+    self.messages[1] = "Guide le chat sur les chemins, puis Action pour entrer dans un temple"
   end
   self.message_t = 0
+  -- Le chat, sur le temple où il se trouve
+  self.walker = MapWalker.new(self.world.current_node)
   self.selected = self.world.current_node
-  local first_new = out and (out.revealed and out.revealed[1] or out.hidden)
-  if first_new then self.selected = first_new end
+  self.sprite = CharacterSprite.load(game_cfg.player_character or "hero")
+  self.cat = Player.new(0, 0)
+  self.cat.facing = 3
+  self.controls = TouchControls.new({ items = false })
   self.buttons = {
-    widgets.button({ label = "Entrer", on_press = function() self:enter_selected() end }),
     widgets.button({ label = "Titre", on_press = function()
       scenes.switch(require("src.scenes.title").new())
     end }),
   }
   self:layout()
+  actions.reset()
   return self
 end
+
+-- Position d'un temple en pixels de l'image de la carte (logique de marche)
+function WorldMap:map_pos(id)
+  local def = world_map.node_def(id)
+  local iw, ih = self.map_rect.w / self.map_rect.s, self.map_rect.h / self.map_rect.s
+  return def.x * iw, def.y * ih
+end
+
+function WorldMap:input_update(dt)
+  self.controls:update(dt)
+end
+
+function WorldMap:pause()
+  self.controls:cancel_all()
+  actions.reset()
+end
+
+function WorldMap:resume() actions.reset() end
 
 -- Halo doux (sélection) ; inverse = trou dans le brouillard (multiplié : transparent au centre)
 function WorldMap.make_glow(inverse)
@@ -133,11 +164,10 @@ function WorldMap:layout()
   local s = math.max(w / iw, h / ih)
   self.map_rect = { x = (w - iw * s) / 2, y = (h - ih * s) / 2, w = iw * s, h = ih * s, s = s }
   self.icon_k = math.max(2, math.floor(mm(9) / 24))
-  local bw, bh, gap = math.floor(mm(30)), math.floor(mm(10)), math.floor(mm(3))
-  local bx = math.floor(safe.x + safe.w - bw - mm(4))
-  local by = math.floor(safe.y + safe.h - bh - mm(4))
-  self.buttons[1]:set_rect(bx, by - bh - gap, bw, bh)
-  self.buttons[2]:set_rect(bx, by, bw, bh)
+  local bw, bh = math.floor(mm(24)), math.floor(mm(9))
+  -- « Titre » en haut à droite (le bas droit est au bouton d'action)
+  self.buttons[1]:set_rect(math.floor(safe.x + safe.w - bw - mm(4)), math.floor(safe.y + mm(4)), bw, bh)
+  if self.controls then self.controls:layout() end
 end
 
 function WorldMap:display_changed() self:layout() end
@@ -163,9 +193,12 @@ function WorldMap:visible_nodes()
   return list
 end
 
+-- Entre dans le temple où se trouve le chat (seulement s'il est arrêté dessus)
 function WorldMap:enter_selected()
-  local node = world_map.find_node(self.world, self.selected)
+  if not self.walker.at then return end
+  local node = world_map.find_node(self.world, self.walker.at)
   if not node or node.state == "hidden" then return end
+  actions.reset()
   WorldMap.enter_temple(node.id, nil)
 end
 
@@ -179,41 +212,50 @@ function WorldMap:update(dt)
       self.message_t = 0
     end
   end
-  local node = world_map.find_node(self.world, self.selected)
-  self.buttons[1].enabled = node ~= nil and node.state ~= "hidden"
-end
-
-function WorldMap:select_step(step)
-  local list = self:visible_nodes()
-  if #list == 0 then return end
-  local idx = 1
-  for i, n in ipairs(list) do if n.id == self.selected then idx = i end end
-  self.selected = list[(idx - 1 + step) % #list + 1].id
+  -- Marche sur les chemins balisés (joystick, flèches)
+  local ix, iy = actions.move_x(), actions.move_y()
+  local mdx, mdy, arrived = self.walker:update(dt, ix, iy, self.world.paths,
+    function(id) return self:map_pos(id) end, WALK_SPEED)
+  local cat = self.cat
+  if dt > 0 and (mdx ~= 0 or mdy ~= 0) then
+    local k = self.map_rect.s * 1 / self.icon_k -- pixels de la carte → pixels du sprite
+    cat.vx, cat.vy = mdx / dt * k, mdy / dt * k
+    cat.distance = cat.distance + math.sqrt(mdx * mdx + mdy * mdy) * k
+    local len = math.sqrt(mdx * mdx + mdy * mdy)
+    cat:update_facing(mdx / len, mdy / len)
+  else
+    cat.vx, cat.vy = 0, 0
+  end
+  if arrived then
+    session.profile:travel(arrived)
+    self.message_t = math.max(self.message_t, MESSAGE_TIME) -- le message suivant peut passer
+  end
+  self.selected = self.walker:nearest()
+  if actions.consume("interact") then self:enter_selected() end
+  if actions.consume("pause") then scenes.switch(require("src.scenes.title").new()) end
 end
 
 function WorldMap:keypressed(key)
-  if key == "right" or key == "down" or key == "d" or key == "s" then self:select_step(1)
-  elseif key == "left" or key == "up" or key == "a" or key == "w" or key == "q" or key == "z" then self:select_step(-1)
-  elseif key == "return" or key == "kpenter" or key == "e" or key == "space" then self:enter_selected()
+  if key == "return" or key == "kpenter" or key == "space" then self:enter_selected()
   elseif key == "escape" then scenes.switch(require("src.scenes.title").new()) end
 end
 
 function WorldMap:pointer_pressed(id, x, y)
   if widgets.dispatch(self.buttons, "pointer_pressed", id, x, y) then return end
-  -- Toucher un temple : sélection (deuxième toucher : entrer). « enter » est réservé au gestionnaire de scènes.
-  local r = 12 * self.icon_k
-  for _, n in ipairs(self:visible_nodes()) do
-    local def = world_map.node_def(n.id)
-    local nx, ny = self:node_pos(def)
-    if (x - nx) ^ 2 + (y - ny) ^ 2 <= r * r then
-      if self.selected == n.id then self:enter_selected() else self.selected = n.id end
-      return
-    end
-  end
+  self.controls:pointer_pressed(id, x, y)
 end
-function WorldMap:pointer_moved(id, x, y) widgets.dispatch(self.buttons, "pointer_moved", id, x, y) end
-function WorldMap:pointer_released(id, x, y) widgets.dispatch(self.buttons, "pointer_released", id, x, y) end
-function WorldMap:pointer_cancel_all() widgets.cancel_all(self.buttons) end
+function WorldMap:pointer_moved(id, x, y)
+  widgets.dispatch(self.buttons, "pointer_moved", id, x, y)
+  self.controls:pointer_moved(id, x, y)
+end
+function WorldMap:pointer_released(id, x, y)
+  widgets.dispatch(self.buttons, "pointer_released", id, x, y)
+  self.controls:pointer_released(id, x, y)
+end
+function WorldMap:pointer_cancel_all()
+  widgets.cancel_all(self.buttons)
+  self.controls:cancel_all()
+end
 
 -- Dessin -----------------------------------------------------------------------------
 
@@ -368,17 +410,13 @@ function WorldMap:draw_nodes()
       lg.print(label, math.floor(x - lw), math.floor(y + 4 * k + display.mm(0.3)))
     end
   end
-  -- Le chat sur le temple où il se trouve
-  local cur = world_map.node_def(self.world.current_node)
-  if cur and self.hud.portraits then
-    local x, y = self:node_pos(cur)
-    local pk = math.max(1, math.floor(k / 2))
-    local q = self.hud.portrait_quads.neutral or select(2, next(self.hud.portrait_quads))
-    if q then
-      local hop = math.floor(math.abs(math.sin(self.time * 3)) * 2 * pk)
-      lg.setColor(1, 1, 1, 1)
-      lg.draw(self.hud.portraits, q, math.floor(x + 6 * k), math.floor(y - 26 * k - hop), 0, pk, pk)
-    end
+  -- Le chat, en entier, comme dans les temples : sur le chemin ou devant le temple
+  if self.sprite then
+    local mx, my = self.walker:position(function(id) return self:map_pos(id) end)
+    local r = self.map_rect
+    local x, y = r.x + mx * r.s, r.y + my * r.s
+    if self.walker.at then x, y = x + 13 * k, y + 2 * k end -- arrêté : à côté de l'entrée du temple
+    self.sprite:draw(x, y, self.cat, self.time, k)
   end
 end
 
@@ -406,6 +444,7 @@ function WorldMap:draw_status()
   end
   lg.setColor(1, 0.92, 0.65, 1)
   lg.print(line, x + mm(3), y + mm(2))
+  self.status_bottom = y + font:getHeight() + mm(4)
 end
 
 -- Fiche du temple sélectionné
@@ -443,7 +482,7 @@ function WorldMap:draw_panel()
   w = math.max(w, title_font:getWidth(def.name)) + mm(8)
   local h = title_font:getHeight() + #lines * (font:getHeight() + mm(0.5)) + mm(6)
   local x = math.floor(safe.x + mm(3))
-  local y = math.floor(safe.y + safe.h - h - mm(3))
+  local y = math.floor(self.status_bottom or (safe.y + mm(16))) + mm(2) -- sous la barre d'état (le bas est aux commandes)
   if self.hud.gold_frame then
     lg.setColor(1, 1, 1, 1)
     self.hud:draw_frame(x, y, w, h, math.max(1, math.floor(self.icon_k / 2)))
@@ -458,6 +497,26 @@ function WorldMap:draw_panel()
   end
 end
 
+-- Invite d'action : le chat est arrêté sur un temple
+function WorldMap:draw_hint()
+  if not self.walker.at then return end
+  local def = world_map.node_def(self.walker.at)
+  if not def then return end
+  local lg = love.graphics
+  local safe, mm = display.safe, display.mm
+  local font = text.get("normal")
+  lg.setFont(font)
+  local hint = "Action : entrer dans le " .. def.name
+  local hw = font:getWidth(hint)
+  local x = math.floor(safe.x + (safe.w - hw) / 2)
+  local y = math.floor(safe.y + safe.h - font:getHeight() - mm(6))
+  local pulse = 0.75 + 0.25 * math.sin(self.time * 4)
+  lg.setColor(0, 0, 0, 0.6)
+  lg.rectangle("fill", x - mm(3), y - mm(1.5), hw + mm(6), font:getHeight() + mm(3), mm(1.5))
+  lg.setColor(1, 0.9, 0.5, pulse)
+  lg.print(hint, x, y)
+end
+
 function WorldMap:draw_message()
   local m = self.messages[1]
   if not m then return end
@@ -468,6 +527,7 @@ function WorldMap:draw_message()
   local mw = font:getWidth(m)
   local x = math.floor(safe.x + (safe.w - mw) / 2)
   local y = math.floor(safe.y + mm(16))
+  if self.status_bottom then y = math.max(y, math.floor(self.status_bottom + mm(2))) end
   local a = math.min(1, self.message_t * 3)
   lg.setColor(0, 0, 0, 0.6 * a)
   lg.rectangle("fill", x - mm(3), y - mm(1.5), mw + mm(6), font:getHeight() + mm(3), mm(1.5))
@@ -486,9 +546,11 @@ function WorldMap:draw()
   self:draw_status()
   self:draw_panel()
   self:draw_message()
+  self:draw_hint()
   local bf = text.get("normal")
   for _, b in ipairs(self.buttons) do b:draw(bf) end
   lg.pop()
+  self.controls:draw(nil)
 end
 
 return WorldMap

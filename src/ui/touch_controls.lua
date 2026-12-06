@@ -20,7 +20,9 @@ local function action_button(action)
   })
 end
 
-function TouchControls.new()
+-- options.items = false : sans boutons d'accessoires (carte du monde)
+function TouchControls.new(options)
+  options = options or {}
   local self = setmetatable({}, TouchControls)
   local os_name = love.system.getOS()
   local mobile = os_name == "Android" or os_name == "iOS"
@@ -33,7 +35,8 @@ function TouchControls.new()
     axis_snap_deg = cfg.stick.axis_snap_deg,
   })
   self.interact = action_button("interact")
-  self.items = { action_button("item_1"), action_button("item_2"), action_button("item_3") }
+  self.items = options.items == false and {}
+    or { action_button("item_1"), action_button("item_2"), action_button("item_3") }
   self.pause = TouchButton.new({
     on_press = function() actions.press("pause"); actions.release("pause") end,
   })

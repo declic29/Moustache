@@ -175,6 +175,11 @@ function world_map.leave_temple(world, progression, node_id, info)
       h.state = "known"
       out.hidden = h.id
     end
+    -- chemin balisé jusqu'au temple caché (le chat y va à pied)
+    local from = w.hidden.links and w.hidden.links[1]
+    if h and h.state ~= "hidden" and from and not has_path(world, from, h.id) then
+      world.paths[#world.paths + 1] = { from, h.id }
+    end
   end
   if w then
     -- Badge « 9 vies » : les 5 temples du monde réussis sans perdre une seule vie dans ce monde

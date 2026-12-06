@@ -206,13 +206,13 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 
 ## 11. Mission 09 — Carte du monde
 - [ ] Nouvelle partie : la carte s'ouvre, seul le Temple des Racines est visible (le reste sous le brouillard), le chat est dessus.
-- [ ] Toucher le temple le sélectionne (halo doré, fiche en bas à gauche) ; « Entrer » (ou un deuxième toucher) entre dans le temple.
+- [ ] Le chat apparaît en entier à côté du temple ; le bouton d'action (en bas à droite) entre dans le temple. Joystick : le chat suit les chemins balisés, s'arrête sur le temple suivant (fiche du temple en haut à gauche, invite « Action : entrer… » en bas).
 - [ ] Pause → « Retour à la carte » : on revient sur la carte, rien de nouveau n'apparaît.
 - [ ] Évasion réussie par une sortie : écran de résultat → « Continuer » → carte : le brouillard s'ouvre sur un nouveau temple, le chemin se trace, message « Nouveau temple découvert ».
 - [ ] Revenir dans le premier temple et sortir par une autre sortie : l'autre branche apparaît.
 - [ ] Le temple réussi a un sommet doré et un fanion ; sa fiche montre le record et la médaille.
 - [ ] Après les 5 fragments : le Sanctuaire perdu (temple violet) apparaît.
 - [ ] Sortie du Temple du Jaguar : panneau « Le Souterrain (à venir) ».
-- [ ] Au clavier (PC) : flèches pour choisir, Entrée pour entrer, Échap pour le titre.
+- [ ] Au clavier (PC) : flèches pour marcher sur les chemins, E ou Entrée pour entrer, Échap pour le titre.
 - [ ] Fermer l'application dans un temple puis relancer : « Reprendre le temple » reprend au même endroit ; ensuite le retour mène bien à la carte.
 
