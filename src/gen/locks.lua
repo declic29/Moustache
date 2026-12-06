@@ -95,6 +95,56 @@ function locks.place(r, L, count, kinds)
   return true
 end
 
+-- Portes de sortie (06/12/2026, demande du développeur) : chaque sortie est fermée par une porte que
+-- seule la « clé des sorties » ouvre (une seule clé pour toutes les sorties), cachée dans un coffre
+-- d'une salle ordinaire (ni l'entrée, ni la salle de l'idole, ni une salle cachée). L'entrée reste
+-- ouverte. Appelé après la rasterisation, les gouffres et les rivières (cases libres connues).
+-- busy : liste de cases {x, y} à éviter (gouffres, rivières et leurs berges).
+function locks.place_exit_key(r, L, busy)
+  if #L.exits == 0 then return true end
+  local size = L.size
+  local function key(x, y) return y * size + x + 1 end
+  local taken = {}
+  for _, t in ipairs(busy or {}) do taken[key(t[1], t[2])] = true end
+  taken[key(L.treasure.tx, L.treasure.ty)] = true
+  for _, lk in ipairs(L.locks) do taken[key(lk.tx, lk.ty)] = true end
+  local candidates = {}
+  for id, room in ipairs(L.rooms) do
+    if (room.role == "normal" or room.role == "exit") and id ~= L.treasure_room and room.w >= 3 and room.h >= 3 then
+      candidates[#candidates + 1] = id
+    end
+  end
+  if #candidates == 0 then
+    for id, room in ipairs(L.rooms) do
+      if room.role == "entrance" and room.w >= 3 and room.h >= 3 then candidates[#candidates + 1] = id end
+    end
+  end
+  local spot, room_id
+  while #candidates > 0 and not spot do
+    local k = r:int(1, #candidates)
+    local id = table.remove(candidates, k)
+    local room = L.rooms[id]
+    local tiles = {}
+    for y = room.y + 1, room.y + room.h - 2 do
+      for x = room.x + 1, room.x + room.w - 2 do
+        if L.tiles[key(x, y)] == grid.FLOOR and not taken[key(x, y)] then tiles[#tiles + 1] = { x, y } end
+      end
+    end
+    if #tiles > 0 then spot, room_id = r:pick(tiles), id end
+  end
+  if not spot then return nil, "clé des sorties impossible à placer" end
+  local id = #L.locks + 1
+  L.locks[#L.locks + 1] = { id = id, kind = "key", exit = true, room = room_id, tx = spot[1], ty = spot[2] }
+  for i, ex in ipairs(L.exits) do
+    local t = ex.tiles[#ex.tiles - 1] -- case du couloir juste avant le bord (la sortie elle-même reste)
+    if not t then return nil, "sortie trop courte pour une porte" end
+    L.tiles[key(t[1], t[2])] = grid.DOOR
+    L.doors[#L.doors + 1] = { lock = id, tx = t[1], ty = t[2], kind = "exit", exit = i }
+    ex.door = { tx = t[1], ty = t[2] }
+  end
+  return true
+end
+
 -- Case de porte d'une arête verrouillée : première case du couloir hors de la salle « outer »,
 -- en partant de cette salle.
 function locks.door_tile(L, e)

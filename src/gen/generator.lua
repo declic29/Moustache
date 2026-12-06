@@ -27,7 +27,8 @@ local generator = {}
 -- 8 (06/12/2026) : rivières à piranhas.
 -- 9 (06/12/2026) : aucune créature sur un piège ni à côté.
 -- 10 (06/12/2026) : clé ancienne toujours présente (porte de l'idole), gouffre jamais devant un mur secret.
-generator.GENERATOR_VERSION = 10
+-- 11 (06/12/2026) : portes de sortie, ouvertes par la clé des sorties (dans un coffre).
+generator.GENERATOR_VERSION = 11
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)
@@ -40,6 +41,7 @@ local function try_build(seed, p, cfg)
   local r_vaults = root:derive("vaults")
   local r_chasms = root:derive("chasms")
   local r_rivers = root:derive("rivers")
+  local r_exitkey = root:derive("exitkey")
 
   local L, why = layout.build(r_layout, p.size, p, cfg)
   if not L then return nil, why end
@@ -55,6 +57,12 @@ local function try_build(seed, p, cfg)
   if not ok then return nil, why end
   chasms.place(r_chasms, L, cfg.chasms and cfg.chasms[p.index] or 0)
   rivers.place(r_rivers, L, cfg.rivers and cfg.rivers[p.index] or 0)
+  if cfg.exit_doors then
+    local busy = chasms.tiles(L)
+    for _, t in ipairs(rivers.tiles(L)) do busy[#busy + 1] = t end
+    ok, why = locks.place_exit_key(r_exitkey, L, busy)
+    if not ok then return nil, why end
+  end
   ok, why = plates.place(r_plates, L, cfg)
   if not ok then return nil, why end
   populate.run(r_populate, L, p, cfg)

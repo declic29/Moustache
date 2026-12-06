@@ -219,7 +219,11 @@ function MovementTest:start_escape(elapsed)
     self.alarm_flash = 1.0
     -- le temple commence à s'effondrer autour du chat
     for _ = 1, ecfg.urgency.alarm_falls or 2 do self.renderer:ambient_fall(self.player.x, self.player.y) end
-    self.hud:message("Le temple s'effondre ! Trouve une sortie !")
+    if self.state:has_exit_key() == false then
+      self.hud:message("Le temple s'effondre ! Sans la clé des sorties, seule l'entrée est ouverte !")
+    else
+      self.hud:message("Le temple s'effondre ! Trouve une sortie !")
+    end
     self.save_soon = true
   end
 end
@@ -585,10 +589,10 @@ function MovementTest:handle_events(events)
     elseif t == "key" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message("Clé ancienne !")
+      hud:message(e.exit and "Clé des sorties ! Elle ouvre les portes de sortie" or "Clé ancienne !")
       self.save_soon = true
     elseif t == "door_unlocked" then
-      hud:message("La clé ancienne ouvre la porte")
+      hud:message(e.exit and "La clé des sorties ouvre la porte" or "La clé ancienne ouvre la porte")
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       self.save_soon = true
     elseif t == "lever" then
@@ -626,7 +630,9 @@ function MovementTest:handle_events(events)
       self.save_soon = true
     elseif t == "key_chest_open" then
       self.renderer:key_chest_opened(e.lock)
-      hud:message("Une clé ancienne sort du coffre ! (E pour la ramasser)")
+      local l = self.temple.locks[e.index]
+      hud:message(l and l.exit and "La clé des sorties sort du coffre ! (E pour la ramasser)"
+        or "Une clé ancienne sort du coffre ! (E pour la ramasser)")
       self.save_soon = true
     elseif t == "fragment_out" then
       self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
@@ -654,7 +660,8 @@ function MovementTest:handle_events(events)
       self.minimap:mark_dirty()
       self.save_soon = true
     elseif t == "door_locked" then
-      local hints = { lever = "Un levier l'ouvre quelque part", plate = "Une dalle baisse ces pics quelque part" }
+      local hints = { lever = "Un levier l'ouvre quelque part", plate = "Une dalle baisse ces pics quelque part",
+                      exit = "Porte de sortie : il faut la clé des sorties (dans un coffre)" }
       hud:message(hints[e.kind] or "Il faut la clé ancienne")
     elseif t == "nothing" then
       hud:message("Rien de caché ici")
@@ -853,6 +860,7 @@ function MovementTest:draw()
       temple_gold = { g_taken, g_total },
       vault_time = st:vault_time_left(),
       keys = st:key_count(),
+      exit_key = st:has_exit_key(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),
       lives = self.dying and self.dying.lives_left or self:lives(),
       countdown = self.escape and self.escape:time_left() or nil,

@@ -105,6 +105,12 @@ function TempleRenderer.new(map, temple, biome)
     self.key_image = love.graphics.newImage("assets/gfx/key_ancient_small.png")
     self.key_image:setFilter("nearest", "nearest")
   end
+  -- Clé des sorties (pixel art du développeur, 06/12/2026)
+  if love.filesystem.getInfo("assets/gfx/key_exit.png", "file") then
+    self.exit_key_image = love.graphics.newImage("assets/gfx/key_exit.png")
+    self.exit_key_image:setFilter("nearest", "nearest")
+  end
+  self.exit_key_image = self.exit_key_image or self.key_image
   self:load_mechanisms()
   self.draw_list = {}   -- réutilisée à chaque image
   self.draw_count = 0
@@ -885,7 +891,7 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     self:draw_chest_frame(f, l.tx, l.ty, cam_x, cam_y)
   elseif kind == "key_float" then
     local l = e.a
-    self:draw_rising(self.key_image, l.tx, l.ty, self.key_chest_opened_at[l.id], cam_x, cam_y)
+    self:draw_rising(l.exit and self.exit_key_image or self.key_image, l.tx, l.ty, self.key_chest_opened_at[l.id], cam_x, cam_y)
   elseif kind == "prop" then
     self:draw_prop(e.a, cam_x, cam_y)
   elseif kind == "fragment" then

@@ -293,4 +293,32 @@ return {
       end
     end
   end },
+  { name = "porte de sortie : fermée sans la clé des sorties, s'ouvre avec elle", fn = function()
+    local t = find_temple(function(t) return #t.exits > 0 end, 2)
+    local st, map = new_state(t)
+    local li, lock
+    for i, l in ipairs(t.locks) do if l.exit then li, lock = i, l end end
+    h.is_true(lock ~= nil, "clé des sorties")
+    local di
+    for i, d in ipairs(t.doors) do if d.exit == 1 then di = i end end
+    local d = t.doors[di]
+    h.is_true(map:is_solid(d.tx, d.ty), "porte fermée")
+    h.eq(st:has_exit_key(), false, "pas encore de clé")
+    local x, y = center(d.tx, d.ty)
+    st:update(x, y + TS, 5, 4, 7)
+    h.is_true(map:is_solid(d.tx, d.ty), "toujours fermée sans clé")
+    st:open_key_chest(li)
+    st:take_key(li)
+    h.eq(st:has_exit_key(), true, "clé des sorties tenue")
+    h.eq(st:key_count(), 0, "la clé des sorties n'est pas comptée avec les clés anciennes")
+    -- au contact de la porte, depuis une case voisine libre
+    for _, o in ipairs({ { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } }) do
+      if not map:is_solid(d.tx + o[1], d.ty + o[2]) then
+        local px, py = center(d.tx + o[1], d.ty + o[2])
+        st:update(px - o[1] * 5, py - o[2] * 5, 5, 4, 3)
+        break
+      end
+    end
+    h.is_true(not map:is_solid(d.tx, d.ty), "porte de sortie ouverte")
+  end },
 }

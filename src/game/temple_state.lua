@@ -177,8 +177,22 @@ function TempleState:visit_snapshot()
            key_chests = copy(self.visit.key_chests) }
 end
 
+-- Clés anciennes tenues (sans la clé des sorties, affichée à part)
 function TempleState:key_count()
-  return #self.visit.keys
+  local n = 0
+  for _, id in ipairs(self.visit.keys) do
+    local li = self.lock_by_id[id]
+    if not (li and self.temple.locks[li].exit) then n = n + 1 end
+  end
+  return n
+end
+
+-- Clé des sorties (06/12/2026) : tenue pendant cette visite ? nil si le temple n'a pas de portes de sortie
+function TempleState:has_exit_key()
+  for _, l in ipairs(self.temple.locks) do
+    if l.exit then return self.keys[l.id] == true end
+  end
+  return nil
 end
 
 function TempleState:lock_of_door(door_index)
@@ -269,7 +283,7 @@ end
 function TempleState:take_key(lock_index)
   local l = self.temple.locks[lock_index]
   if not mark(self.visit.keys, self.keys, l.id) then return end
-  self:emit("key", { lock = l.id })
+  self:emit("key", { lock = l.id, exit = l.exit })
 end
 
 -- Levier tiré ou dalle de verrou enfoncée : ouvre toutes les portes/herses du verrou
@@ -431,12 +445,22 @@ function TempleState:line_of_sight(x0, y0, x1, y1)
   end
 end
 
+function TempleState:exit_door_open(exit_index)
+  for i, d in ipairs(self.temple.doors) do
+    if d.exit == exit_index then return self.doors_open[i] == true end
+  end
+  return true
+end
+
 function TempleState:check_exits(cx, cy)
   local r = self.cfg.exit_sight_tiles
   for i, ex in ipairs(self.temple.exits) do
     if not self.exits_discovered[i] then
       local dx, dy = ex.tx - cx, ex.ty - cy
-      if dx * dx + dy * dy <= r * r and self:line_of_sight(cx, cy, ex.tx, ex.ty) then
+      -- sortie fermée par une porte : c'est la porte qu'on aperçoit
+      local sx, sy = ex.tx, ex.ty
+      if ex.door and not self:exit_door_open(i) then sx, sy = ex.door.tx, ex.door.ty end
+      if dx * dx + dy * dy <= r * r and self:line_of_sight(cx, cy, sx, sy) then
         mark(self.progress.exits_discovered, self.exits_discovered, i)
         self:emit("exit", { exit = i, found = #self.progress.exits_discovered, total = #self.temple.exits })
       end
@@ -475,7 +499,7 @@ function TempleState:update(x, y, hw, hh, facing)
         local lock = self:lock_of_door(d)
         if lock and lock.kind == "key" and self.keys[lock.id] then
           self:open_door(d)
-          self:emit("door_unlocked", { door = d })
+          self:emit("door_unlocked", { door = d, exit = lock.exit })
         end
       end
     end
@@ -550,7 +574,8 @@ function TempleState:find_target(x, y, facing)
   for i, d in ipairs(t.doors) do
     if not self.doors_open[i] then
       local lock = self:lock_of_door(i)
-      local label = d.kind == "spikes" and "Pics" or (lock and lock.kind == "lever") and "Mécanisme" or "Verrouillée"
+      local label = d.kind == "spikes" and "Pics" or (lock and lock.kind == "lever") and "Mécanisme"
+        or d.kind == "exit" and "Sortie verrouillée" or "Verrouillée"
       consider("door", i, d.tx, d.ty, label, false)
     end
   end
@@ -574,7 +599,7 @@ function TempleState:interact(x, y, facing)
     self:emit("artifact", { replay = self.artifact_taken })
   elseif target and target.kind == "door" then
     local lock = self:lock_of_door(target.index)
-    self:emit("door_locked", { door = target.index, kind = lock and lock.kind or "key" })
+    self:emit("door_locked", { door = target.index, kind = (lock and lock.exit) and "exit" or (lock and lock.kind or "key") })
   else
     self:search(x, y, facing)
   end

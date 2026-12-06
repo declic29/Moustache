@@ -186,6 +186,23 @@ function Hud.shadowed(str, x, y)
   lg.print(str, x, y)
 end
 
+local exit_key_image
+-- Clé des sorties (06/12/2026), à la hauteur du texte
+local function exit_key_icon(x, y, s)
+  if exit_key_image == nil then
+    exit_key_image = false
+    if love.filesystem.getInfo("assets/gfx/key_exit.png", "file") then
+      exit_key_image = love.graphics.newImage("assets/gfx/key_exit.png")
+      exit_key_image:setFilter("nearest", "nearest")
+    end
+  end
+  if not exit_key_image then return 0 end
+  local k = math.max(1, math.floor(s * 1.6 / exit_key_image:getHeight() + 0.5))
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(exit_key_image, math.floor(x), math.floor(y + (s - exit_key_image:getHeight() * k) / 2), 0, k, k)
+  return exit_key_image:getWidth() * k
+end
+
 local key_image
 local function key_icon(x, y, s)
   if key_image == nil then
@@ -315,6 +332,7 @@ function Hud:draw(info)
   local w = icon_w + font:getWidth(parts)
   local key_step = fh * 2.3 -- la clé est environ deux fois plus large que haute
   local key_w = (info.keys or 0) > 0 and (key_step * info.keys + mm(2)) or 0
+  if info.exit_key then key_w = key_w + key_step * 1.6 + mm(2) end
   local total = hearts_w + lives_w + w + key_w
   local x0 = math.floor(safe.x + (safe.w - total) / 2)
   local x = x0 + hearts_w + lives_w
@@ -345,7 +363,11 @@ function Hud:draw(info)
     for kk = 1, info.keys or 0 do
       key_icon(tx + tw + mm(2) + (kk - 1) * key_step, y + (gh - fh) / 2, fh)
     end
-    -- le haut de l'écran, au centre, reste libre pour le chrono, le minuteur et les messages
+    if info.exit_key then
+      exit_key_icon(tx + tw + mm(2) + (info.keys or 0) * key_step + mm(1), y + (gh - fh) / 2, fh)
+    end
+    -- le chrono reste en haut au centre ; minuteur et messages passent sous le cadre de l'or
+    y = y + gh - fh
   else
   lg.setColor(0, 0, 0, 0.45)
   lg.rectangle("fill", x0 - mm(1.5), y - mm(0.8), total + mm(3), fh + mm(1.6), mm(1))

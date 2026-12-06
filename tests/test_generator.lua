@@ -2,19 +2,19 @@ local h = require("tests.helpers")
 local generator = require("src.gen.generator")
 local grid = require("src.gen.grid")
 
--- Empreintes de référence (GENERATOR_VERSION = 10, depuis le 06/12/2026 : clé de l'idole, gouffres). Si l'une change sans que GENERATOR_VERSION
+-- Empreintes de référence (GENERATOR_VERSION = 11, depuis le 06/12/2026 : portes de sortie). Si l'une change sans que GENERATOR_VERSION
 -- ait été incrémenté, la génération n'est plus reproductible : c'est une régression.
 local REFERENCE = {
-  { seed = 1, difficulty = 1, fingerprint = 681457308 },
-  { seed = 12345, difficulty = 3, fingerprint = 956307312 },
-  { seed = 987654321, difficulty = 5, fingerprint = 2027078059 },
-  { seed = 42, difficulty = 2, fingerprint = 4028560094 },
-  { seed = 2026, difficulty = 4, fingerprint = 4086434575 },
+  { seed = 1, difficulty = 1, fingerprint = 340985971 },
+  { seed = 12345, difficulty = 3, fingerprint = 524134085 },
+  { seed = 987654321, difficulty = 5, fingerprint = 1621605819 },
+  { seed = 42, difficulty = 2, fingerprint = 3018607272 },
+  { seed = 2026, difficulty = 4, fingerprint = 317560818 },
 }
 
 return {
   { name = "empreintes de référence (reproductibilité)", fn = function()
-    h.is_true(generator.GENERATOR_VERSION == 10, "GENERATOR_VERSION a changé : mettre à jour les références")
+    h.is_true(generator.GENERATOR_VERSION == 11, "GENERATOR_VERSION a changé : mettre à jour les références")
     for _, ref in ipairs(REFERENCE) do
       local t = generator.generate(ref.seed, ref.difficulty)
       local fp = generator.fingerprint(t)
@@ -118,14 +118,38 @@ return {
     for d = 1, 5 do
       for s = 1, 40 do
         local t = generator.generate(s * 29 + d, d)
-        local last = t.locks[#t.locks]
+        local last
+        for _, l in ipairs(t.locks) do if not l.exit then last = l end end
         h.is_true(last and last.kind == "key", "dernier verrou = clé")
         local found = false
         for _, dr in ipairs(t.doors) do
-          local e = t.edges[dr.edge]
-          if dr.lock == last.id and (e.a == t.treasure_room or e.b == t.treasure_room) then found = true end
+          local e = dr.edge and t.edges[dr.edge]
+          if e and dr.lock == last.id and (e.a == t.treasure_room or e.b == t.treasure_room) then found = true end
         end
         h.is_true(found, "porte de la salle de l'idole")
+      end
+    end
+  end },
+  { name = "portes de sortie : une porte par sortie, une seule clé des sorties dans une salle ordinaire", fn = function()
+    for d = 1, 5 do
+      for s = 1, 40 do
+        local t = generator.generate(s * 37 + d, d)
+        local exit_lock
+        for _, l in ipairs(t.locks) do if l.exit then exit_lock = l end end
+        h.is_true(exit_lock ~= nil and exit_lock.kind == "key", "clé des sorties")
+        local room = t.rooms[exit_lock.room]
+        h.is_true(room.role ~= "secret" and room.role ~= "vault" and exit_lock.room ~= t.treasure_room, "salle de la clé")
+        for i, ex in ipairs(t.exits) do
+          local n = 0
+          for _, dr in ipairs(t.doors) do
+            if dr.exit == i then
+              n = n + 1
+              h.is_true(dr.lock == exit_lock.id, "porte ouverte par la clé des sorties")
+              h.is_true(t.tiles[dr.ty * t.size + dr.tx + 1] == grid.DOOR, "case de porte")
+            end
+          end
+          h.is_true(n == 1, "une porte par sortie")
+        end
       end
     end
   end },

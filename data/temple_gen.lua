@@ -42,7 +42,10 @@ return {
   chasms = { 1, 1, 1, 2, 2 },
   -- Rivières à piranhas (06/12/2026), par difficulté : coulent du haut en bas d'une salle (au moins 6 cases
   -- de large), 2 cases d'eau à traverser à gué. Les piranhas : data/dangers.lua (section piranha).
-  rivers = { 1, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
+  rivers = { 1, 1, 1, 1, 2 },
+  -- Portes de sortie (06/12/2026) : chaque sortie a une porte ; une seule « clé des sorties », dans un
+  -- coffre, les ouvre toutes. L'entrée reste ouverte (mais un éboulement peut la boucher, D06).
+  exit_doors = true,      -- par difficulté : dalles qui lèvent des pics derrière le joueur
 
   -- 06/12/2026 : pièges à loup (2 sur 3) et pics du sol (1 sur 3) ; flammes et sol fragile retirés
   -- (fléchettes retirées le 03/12/2026). Les anciens temples gardent leurs pièges.
