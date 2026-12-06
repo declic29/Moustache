@@ -27,6 +27,9 @@ local WorldMap = {}
 WorldMap.__index = WorldMap
 
 local REVEAL_TIME = 1.6   -- s : ouverture du brouillard sur un temple découvert
+-- Opacité du brouillard sur les zones non explorées (06/12/2026 : 0,93 → 0,62, pour deviner les autres
+-- chemins possibles sous le voile)
+local FOG_ALPHA = 0.62
 local MESSAGE_TIME = 3.5  -- s par message d'arrivée
 local MEDALS = { bronze = "bronze", silver = "argent", gold = "or" }
 
@@ -384,7 +387,7 @@ function WorldMap:draw_fog()
   end
   lg.push("all")
   lg.setCanvas(self.fog)
-  lg.clear(0.02, 0.035, 0.02, 0.93)
+  lg.clear(0.02, 0.035, 0.02, FOG_ALPHA)
   -- trous : le brouillard (couleur et opacité) est multiplié par l'image inverse du halo
   lg.setBlendMode("multiply", "premultiplied")
   lg.setColor(1, 1, 1, 1)
