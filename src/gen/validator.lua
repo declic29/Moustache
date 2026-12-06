@@ -149,6 +149,21 @@ function validator.run(T, cfg, p)
     if not found then fail("V11", "salle au trésor sans dalle") end
   end
 
+  -- V12 (06/12/2026) : chaque mur de salle secrète ou de salle au trésor donne sur une case atteignable
+  -- (jamais sur le vide d'un gouffre)
+  for _, list in ipairs({ T.secrets or {}, T.vaults or {} }) do
+    for _, s in ipairs(list) do
+      local ok = false
+      local room = T.rooms[s.room]
+      for k = 1, 4 do
+        local x, y = s.wall[1] + grid.DX[k], s.wall[2] + grid.DY[k]
+        local inside = room and x >= room.x and y >= room.y and x < room.x + room.w and y < room.y + room.h
+        if not inside and all_open[idx(size, x, y)] then ok = true end
+      end
+      if not ok then fail("V12", "mur secret ou de salle au trésor face au vide") end
+    end
+  end
+
   -- V10 : dalles sur une case de sol, pics des pièges sur une case de couloir libre
   for _, pl in ipairs(T.plates or {}) do
     if tiles[idx(size, pl.tx, pl.ty)] ~= grid.FLOOR then fail("V10", "dalle hors du sol") end

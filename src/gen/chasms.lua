@@ -23,6 +23,12 @@ function chasms.place(r, L, count)
   local function key(x, y) return y * size + x + 1 end
   reserved[key(L.treasure.tx, L.treasure.ty)] = true
   for _, lk in ipairs(L.locks) do reserved[key(lk.tx, lk.ty)] = true end
+  -- murs des salles secrètes et des salles au trésor : le gouffre ne doit jamais passer devant
+  -- (06/12/2026 : une salle au trésor s'ouvrait sur le vide et restait inaccessible)
+  local hidden = {}
+  for _, list in ipairs({ L.secrets or {}, L.vaults or {} }) do
+    for _, s in ipairs(list) do hidden[key(s.wall[1], s.wall[2])] = true end
+  end
 
   -- Rangées possibles d'une salle : bande sans ouverture sur les côtés, ni case réservée.
   -- 2 rangées de sol de chaque côté si la salle est assez haute, sinon 1.
@@ -33,6 +39,7 @@ function chasms.place(r, L, count)
       local ok = true
       for y = cy, cy + BAND_H - 1 do
         if at(room.x - 1, y) ~= grid.WALL or at(room.x + room.w, y) ~= grid.WALL then ok = false end
+        if hidden[key(room.x - 1, y)] or hidden[key(room.x + room.w, y)] then ok = false end
         for x = room.x, room.x + room.w - 1 do
           if at(x, y) ~= grid.FLOOR or reserved[key(x, y)] then ok = false end
         end

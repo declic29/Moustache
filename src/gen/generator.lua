@@ -26,7 +26,8 @@ local generator = {}
 -- 7 (06/12/2026) : gouffres franchis par un pont de corde.
 -- 8 (06/12/2026) : rivières à piranhas.
 -- 9 (06/12/2026) : aucune créature sur un piège ni à côté.
-generator.GENERATOR_VERSION = 9
+-- 10 (06/12/2026) : clé ancienne toujours présente (porte de l'idole), gouffre jamais devant un mur secret.
+generator.GENERATOR_VERSION = 10
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

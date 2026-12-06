@@ -69,6 +69,36 @@ function Lighting:apply()
   lg.push("all")
   lg.setCanvas(self.canvas)
   lg.origin()
+  local fog = self.fog
+  if fog then
+    -- Brouillard (06/12/2026) : les lumières n'éclairent que les zones déjà vues (masque), puis
+    -- lumière ambiante : presque noire partout, éclairée dans les zones découvertes.
+    -- Image du masque : 1 pixel par case, blanc = vu, lissée (bords adoucis).
+    local d, e = fog.dark, fog.explored
+    local fx, fy = math.floor(-fog.cam_x), math.floor(-fog.cam_y)
+    lg.clear(0, 0, 0, 1)
+    lg.setBlendMode("add")
+    for i = 1, self.count do
+      local l = self.lights[i]
+      local s = l.radius / self.light_radius
+      lg.setColor(l.r, l.g, l.b, 1)
+      lg.draw(self.light_image, math.floor(l.x - l.radius), math.floor(l.y - l.radius), 0, s, s)
+    end
+    lg.setBlendMode("multiply", "premultiplied")
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(fog.image, fx, fy, 0, fog.ts, fog.ts)
+    lg.setBlendMode("add")
+    lg.setColor(d[1], d[2], d[3], 1)
+    lg.rectangle("fill", 0, 0, self.canvas:getWidth(), self.canvas:getHeight())
+    lg.setColor(e[1] - d[1], e[2] - d[2], e[3] - d[3], 1)
+    lg.draw(fog.image, fx, fy, 0, fog.ts, fog.ts)
+    lg.setCanvas(world_canvas)
+    lg.setBlendMode("multiply", "premultiplied")
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(self.canvas, 0, 0)
+    lg.pop()
+    return
+  end
   lg.clear(ambient[1], ambient[2], ambient[3], 1)
   lg.setBlendMode("add")
   for i = 1, self.count do

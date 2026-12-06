@@ -201,6 +201,10 @@ Spécification initiale :
 
 ## 8. Éclairage
 
+**Brouillard (06/12/2026, GAME_RULES §19)** : le canevas de lumière est noir, les lumières y sont ajoutées puis masquées par l'image des cases découvertes (1 pixel par case, filtrage linéaire : bords adoucis), puis la lumière ambiante est ajoutée (presque noire partout, 0,55 dans les zones découvertes). Les nuages de poussière sont dessinés avant l'éclairage (cachés dans le noir).
+
+**Chrono de l'évasion (06/12/2026)** : en haut au centre, dans le cadre du compteur d'or étiré (découpe en 9 : coins, bords, fond), même agrandissement que le portrait ; le cadre rougit en pulsant sous 10 s.
+
 - Zones sombres : calque d'obscurité multiplicatif ; « trous » de lumière autour des torches murales, de la torche du joueur et de certains objets (or, reliques qui scintillent).
 - Lumière **pixelisée** (dégradés par paliers, éventuellement tramés) plutôt que des dégradés lisses, pour rester cohérente avec le pixel art.
 - La torche révèle des **indices** (inscriptions, fissures de passages secrets, pièges cachés) dessinés sur une couche visible seulement sous la lumière.

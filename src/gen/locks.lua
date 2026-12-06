@@ -79,6 +79,9 @@ function locks.place(r, L, count, kinds)
     local room_id = r:pick(candidates)
     local room = rooms[room_id]
     local kind = r:pick(kinds)
+    -- 06/12/2026 : la dernière porte (celle de la salle de l'idole) s'ouvre toujours avec la clé
+    -- ancienne, cachée dans un coffre
+    if i == count then kind = "key" end
     local tx, ty
     if kind == "lever" then
       -- levier contre le mur du haut de la salle

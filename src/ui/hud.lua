@@ -80,6 +80,33 @@ function Hud:draw_portrait(info, font)
   return self.portrait_bottom
 end
 
+-- Cadre décoratif étirable (découpe en 9 du cadre du compteur d'or : coins, bords, fond)
+function Hud:draw_frame(x, y, w, h, k)
+  local img = self.gold_frame
+  local iw, ih = img:getDimensions()
+  local b = 6 -- px de la bordure dans l'image
+  if not self.frame_quads then
+    local q = function(qx, qy, qw, qh) return love.graphics.newQuad(qx, qy, qw, qh, iw, ih) end
+    self.frame_quads = {
+      tl = q(0, 0, b, b), t = q(b, 0, iw - 2 * b, b), tr = q(iw - b, 0, b, b),
+      l = q(0, b, b, ih - 2 * b), c = q(b, b, iw - 2 * b, ih - 2 * b), r = q(iw - b, b, b, ih - 2 * b),
+      bl = q(0, ih - b, b, b), bm = q(b, ih - b, iw - 2 * b, b), br = q(iw - b, ih - b, b, b),
+    }
+  end
+  local Q, lg = self.frame_quads, love.graphics
+  local bk = b * k
+  local sx, sy = (w - 2 * bk) / (iw - 2 * b), (h - 2 * bk) / (ih - 2 * b)
+  lg.draw(img, Q.c, x + bk, y + bk, 0, sx, sy)
+  lg.draw(img, Q.t, x + bk, y, 0, sx, k)
+  lg.draw(img, Q.bm, x + bk, y + h - bk, 0, sx, k)
+  lg.draw(img, Q.l, x, y + bk, 0, k, sy)
+  lg.draw(img, Q.r, x + w - bk, y + bk, 0, k, sy)
+  lg.draw(img, Q.tl, x, y, 0, k, k)
+  lg.draw(img, Q.tr, x + w - bk, y, 0, k, k)
+  lg.draw(img, Q.bl, x, y + h - bk, 0, k, k)
+  lg.draw(img, Q.br, x + w - bk, y + h - bk, 0, k, k)
+end
+
 -- Une vie vient d'être perdue : le cœur n° index s'efface en fondu (en montant et en rétrécissant)
 function Hud:lose_life(index)
   self.fade = { index = index, t0 = love.timer.getTime() }
@@ -358,7 +385,8 @@ function Hud:draw(info)
     y = ly
   end
 
-  -- Compte à rebours de l'évasion : gros chiffres sous l'or, rouges et clignotants sous 10 s
+  -- Compte à rebours de l'évasion : gros chiffres en haut au centre, dans un cadre décoratif
+  -- (même cadre que le portrait et le compteur d'or, 06/12/2026), rouges et clignotants sous 10 s
   if info.countdown then
     local big = text.get("title")
     lg.setFont(big)
@@ -367,15 +395,32 @@ function Hud:draw(info)
     local bw = big:getWidth(label)
     local bx = math.floor(safe.x + (safe.w - bw) / 2)
     local by = math.floor(y + fh + mm(2))
-    lg.setColor(0, 0, 0, 0.5)
-    lg.rectangle("fill", bx - mm(2), by - mm(0.5), bw + mm(4), big:getHeight() + mm(1), mm(1))
     local urgent = tl < 10
+    local bottom = nil
+    if self.gold_frame then
+      local pfw = self.frame and self.frame:getWidth() or 58
+      local k = math.max(2, math.floor(mm(pcfg.size_mm) / pfw))
+      local pad = mm(2.5)
+      local fw2 = bw + pad * 2 + 12 * k
+      local fh2 = math.max(big:getHeight() + pad, self.gold_frame:getHeight() * k * 0.75)
+      local fx = math.floor(safe.x + (safe.w - fw2) / 2)
+      local fy = math.floor(safe.y + mm(2))
+      local pulse = urgent and (0.5 + 0.5 * math.sin(love.timer.getTime() * 12)) or 0
+      lg.setColor(1, 1 - 0.5 * pulse, 1 - 0.6 * pulse, 1)
+      self:draw_frame(fx, fy, fw2, fh2, k)
+      bx = math.floor(fx + (fw2 - bw) / 2)
+      by = math.floor(fy + (fh2 - big:getHeight()) / 2)
+      bottom = fy + fh2 + mm(1)
+    else
+      lg.setColor(0, 0, 0, 0.5)
+      lg.rectangle("fill", bx - mm(2), by - mm(0.5), bw + mm(4), big:getHeight() + mm(1), mm(1))
+    end
     if urgent and math.floor(tl * 4) % 2 == 0 then lg.setColor(1, 0.25, 0.15, 1)
     elseif urgent then lg.setColor(1, 0.6, 0.4, 1)
     else lg.setColor(1, 0.92, 0.6, 1) end
     shadowed(label, bx, by)
     lg.setFont(font)
-    y = by + big:getHeight() - fh -- les messages passent sous le chrono
+    y = (bottom or (by + big:getHeight())) - fh -- les messages passent sous le chrono
   end
 
   -- Accessoires au clavier (sur mobile, les charges sont sur les boutons)

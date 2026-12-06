@@ -111,6 +111,36 @@ function TempleRenderer.new(map, temple, biome)
   return self
 end
 
+-- Brouillard (06/12/2026) : image d'une case par pixel, blanche là où le chat a déjà vu.
+-- explored : table indice de case → true (celle de la scène, persistante).
+function TempleRenderer:set_fog(explored, spec)
+  local w, h = self.map.w, self.map.h
+  self.explored = explored
+  self.fog_data = love.image.newImageData(w, h)
+  self.fog_data:mapPixel(function() return 0, 0, 0, 1 end)
+  for i in pairs(explored) do -- remplissage : ordre sans effet
+    local x, y = (i - 1) % w, math.floor((i - 1) / w)
+    self.fog_data:setPixel(x, y, 1, 1, 1, 1)
+  end
+  self.fog_image = love.graphics.newImage(self.fog_data)
+  self.fog_image:setFilter("linear", "linear") -- bords adoucis entre zones vues et noir
+  self.lighting.fog = { image = self.fog_image, ts = self.set.def.tile_size, dark = spec.dark,
+                        explored = spec.explored, cam_x = 0, cam_y = 0 }
+  self.fog_dirty = false
+end
+
+function TempleRenderer:reveal(i)
+  if not self.fog_data then return end
+  local w = self.map.w
+  self.fog_data:setPixel((i - 1) % w, math.floor((i - 1) / w), 1, 1, 1, 1)
+  self.fog_dirty = true
+end
+
+-- Case vue (ou pas de brouillard) : les lumières des zones jamais vues restent éteintes
+function TempleRenderer:seen(tx, ty)
+  return not self.explored or self.explored[ty * self.map.w + tx + 1] == true
+end
+
 function TempleRenderer:update(dt)
   self.time = self.time + dt
 end
@@ -1115,7 +1145,7 @@ function TempleRenderer:ambient_fall(px, py)
       local d = math.max(math.abs(tx - ptx), math.abs(ty - pty))
       -- case de sol libre à 2 cases au moins du chat, pas déjà sous une chute ;
       -- de préférence au pied d'un mur (les pierres se détachent de la paroi), sinon du plafond
-      if d >= 2 and map:get(tx, ty) == 0 and not busy[ty * map.w + tx] then
+      if d >= 2 and map:get(tx, ty) == 0 and not busy[ty * map.w + tx] and self:seen(tx, ty) then
         local wall = map:get(tx, ty - 1) == 1 or map:get(tx - 1, ty) == 1 or map:get(tx + 1, ty) == 1
         local list = wall and walls or open
         list[#list + 1] = { tx, ty }
@@ -1236,25 +1266,29 @@ end
 function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
   local L, ts = self.lighting, self.set.def.tile_size
   L:begin_frame()
+  if L.fog then
+    L.fog.cam_x, L.fog.cam_y = cam_x, cam_y
+    if self.fog_dirty then self.fog_image:replacePixels(self.fog_data); self.fog_dirty = false end
+  end
   local lh = self.character and self.character.def.light_height or 10
   local radius = (self.items and self.items:torch_active()) and dcfg.items.torch.light or 60
   L:add(px - cam_x, py - lh - cam_y, radius, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
   local flicker = (math.floor(self.time * 10) % 3) * 2
   for _, t in ipairs(self.tilemap.torches) do
-    if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
+    if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(t.tx, t.ty) then
       L:add(t.tx * ts + 8 - cam_x, t.ty * ts + 2 - cam_y, 52 + flicker, 1.0, 0.88, 0.50)
     end
   end
   local temple = self.temple
   if temple then
     for _, ex in ipairs(temple.exits) do
-      if visible(ex.tx, ex.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
+      if visible(ex.tx, ex.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(ex.tx, ex.ty) then
         L:add(ex.tx * ts + 8 - cam_x, ex.ty * ts + 8 - cam_y, 40, 0.9, 0.9, 0.7)
       end
     end
     -- Cascade : reflet bleuté qui ondule
     local wf = self.waterfall
-    if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 64, vh + 64) then
+    if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 64, vh + 64) and self:seen(wf.tx, wf.ty) then
       local l = self.set.def.waterfall.light
       local f = math.sin(self.time * 3) * 3
       L:add(wf.tx * ts + 8 - cam_x, (wf.ty + 1) * ts - 10 - cam_y, l.radius + f, l.color[1], l.color[2], l.color[3])
@@ -1262,13 +1296,13 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
     -- Lanternes et foyers du décor : lumière chaude qui vacille un peu
     for i, pr in ipairs(self.props or {}) do
       local l = pr.def.light
-      if l and visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw + 64, vh + 64) then
+      if l and visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw + 64, vh + 64) and self:seen(pr.tx, pr.ty) then
         local f = math.sin(self.time * 7 + i * 1.7) * 2 + math.sin(self.time * 13 + i) * 1
         L:add(pr.tx * ts + 8 - cam_x, (pr.ty + 1) * ts - l.dy - cam_y, l.radius + f, 1.0, 0.82, 0.48)
       end
     end
     local tr = temple.treasure
-    if visible(tr.tx, tr.ty, ts, cam_x, cam_y, vw + 48, vh + 48) then
+    if visible(tr.tx, tr.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(tr.tx, tr.ty) then
       L:add(tr.tx * ts + 8 - cam_x, tr.ty * ts - cam_y, 36, 0.3, 0.9, 0.9)
     end
   end
@@ -1290,10 +1324,11 @@ function TempleRenderer:draw(px, py, player, camera)
   for i = 1, self.draw_count do
     self:draw_entry(self.draw_list[i], cam_x, cam_y)
   end
+  -- nuages de poussière et éclats : avant l'éclairage (le brouillard les cache dans le noir)
+  self:draw_bursts(cam_x, cam_y)
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)
   self.lighting:apply()
   self:draw_collapse_warnings(cam_x, cam_y)
-  self:draw_bursts(cam_x, cam_y)
   self:draw_target_marker(cam_x, cam_y)
   self:draw_torch_reveal(px, py, cam_x, cam_y)
 end

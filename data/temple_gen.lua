@@ -14,9 +14,9 @@ return {
 
   -- Par difficulté (1 à 5). Tailles revues à la baisse pour viser < 10 min d'exploration.
   difficulties = {
-    { size = 40, rooms = { 7, 9 },   room_size = { 4, 8 },  locks = { 0, 1 }, secrets = { 1, 1 }, exits = { 1, 2 },
+    { size = 40, rooms = { 7, 9 },   room_size = { 4, 8 },  locks = { 1, 1 }, secrets = { 1, 1 }, exits = { 1, 2 },
       traps = 2,  creatures = 1, collapses = 1, countdown_factor = 3.0, coins_per_room = { 2, 4 } },
-    { size = 48, rooms = { 9, 11 },  room_size = { 4, 8 },  locks = { 1, 1 }, secrets = { 1, 1 }, exits = { 1, 3 },
+    { size = 48, rooms = { 9, 11 },  room_size = { 4, 8 },  locks = { 1, 2 }, secrets = { 1, 1 }, exits = { 1, 3 },
       traps = 4,  creatures = 2, collapses = 2, countdown_factor = 2.6, coins_per_room = { 2, 4 } },
     { size = 56, rooms = { 11, 13 }, room_size = { 4, 9 },  locks = { 1, 2 }, secrets = { 1, 2 }, exits = { 1, 3 },
       traps = 6,  creatures = 3, collapses = 2, countdown_factor = 2.2, coins_per_room = { 2, 5 } },

@@ -250,7 +250,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | D24 | Évasion par l'entrée : destination et rang | Rang et records comme une sortie (M08) ; destination : retour au nœud d'origine (Mission 09) | Mission 08–09 |
 | D25 | Oxygène dans le monde sous-marin | **Hypothèse retenue** : jauge qui baisse doucement, poches d'air et bouteilles pour la remplir | Mission 16 |
 | D26 | Enchaînement des temples sur la carte | **Hypothèse retenue** : chaque sortie révèle un temple différent (embranchements), les 6 mondes dans l'ordre | Mission 09 |
-| D27 | Brouillard dans le temple | **Hypothèse retenue** : jamais vu = noir, déjà visité = assombri, autour du chat = net | Mission 09 |
+| D27 | Brouillard dans le temple | **Décidé le 06/12/2026** (demande du développeur) : jamais vu = presque noir, à peine perceptible ; ce que le chat voit (ligne de vue de 5 cases, arrêtée par les murs) se découvre et **reste éclairé** ; la mini-carte se dessine au fur et à mesure avec les cases vues. Voir §19. | Mission 08 |
 | D28 | Les 9 vies : santé dans un temple et conséquence à 0 vie | Proposition : 3 cœurs dans un temple ; perdre tous ses cœurs = 1 vie perdue et retour à l'entrée du temple (carte et secrets conservés) ; à 0 vie, retour sur la carte, le temple est à refaire et les vies remontent à 9, mais le badge « 9 vies » de ce monde est perdu | Mission 07 |
 | D29 | Fragments de carte | **Appliqué (04/12/2026)** : un fragment par temple, dans un coffre choisi d'après la seed du temple (de préférence un coffre ordinaire ; le coffre de la salle secrète garde sa relique). À l'ouverture, la carte sort du coffre et flotte ; E (« Ramasser ») la prend. Acquis définitivement. Temple caché à 5 fragments : Mission 09 | Mission 06–09 |
 | D30 | Tenues du chat | Proposition : une tenue par monde (relique du temple caché) + quelques tenues pour des paliers de reliques ; dessinées par-dessus le chat dans les 4 directions | Mission 09 (gain) et 11 (menu) |
@@ -348,3 +348,9 @@ But : donner un enjeu à la recherche des pièces pendant l'exploration (sans co
 | Coffre du fragment (un par temple, coffre ordinaire tiré d'après la seed) | Le fragment de carte, qui sort du coffre et se ramasse (E). |
 | Coffre de la salle secrète | La relique. |
 | Autres coffres | Provisoirement 5 pièces d'or (`chest_gold`) ; contenus à définir plus tard. |
+
+## 19. Brouillard, clé de l'idole et gouffres (06/12/2026) [IMPLÉMENTÉ]
+
+- **Brouillard** : le labyrinthe est presque noir (lumière ambiante 0,035). Le chat découvre les cases qu'il voit : rayon de 5 cases, en ligne de vue (les murs arrêtent le regard mais se découvrent eux-mêmes ; un gouffre ne cache rien). Les cases découvertes restent éclairées (lumière ambiante 0,55) et sont sauvegardées. La lumière du chat, des torches, lanternes, sorties, cascade et de l'idole n'éclaire que les zones déjà vues : on ne devine pas les couloirs derrière les murs. Bords adoucis entre zones vues et noir. La mini-carte n'affiche que les cases découvertes. Réglages : `fog` dans `data/interactions.lua`.
+- **Clé de l'idole** : chaque temple a au moins un verrou, et la dernière porte (celle de la salle de l'idole) s'ouvre toujours avec la clé ancienne, cachée dans un coffre (générateur version 10). Les autres verrous restent au hasard (clé, levier, dalle) ; difficulté 2 : 1 ou 2 verrous.
+- **Gouffres** : un gouffre ne passe jamais devant le mur d'une salle secrète ou d'une salle au trésor. Règle de validation **V12** : chaque mur secret ou de salle au trésor donne sur une case atteignable.

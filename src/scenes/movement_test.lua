@@ -135,6 +135,7 @@ function MovementTest.new(options)
   self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
   if self.state then
     self.minimap = Minimap.new(self.map, self.temple, self.state)
+    self.renderer:set_fog(self.explored, icfg.fog)
     self:mark_explored()
     self.gold_at_start = self.state.progression.gold_total or 0
     -- Reprise pendant une évasion : même temps écoulé, éboulements passés réappliqués
@@ -667,15 +668,31 @@ function MovementTest:mark_explored()
   local cx, cy = math.floor(self.player.x / ts), math.floor(self.player.y / ts)
   if cx == self.last_explored_x and cy == self.last_explored_y then return end
   self.last_explored_x, self.last_explored_y = cx, cy
-  local r = EXPLORE_RADIUS
+  -- 06/12/2026 : seulement ce que le chat voit (ligne de vue arrêtée par les murs, qui eux se découvrent)
+  local r = (icfg.fog and icfg.fog.reveal_tiles) or EXPLORE_RADIUS
+  local map = self.map
+  local function visible_from(x1, y1)
+    local x, y = cx, cy
+    local dx, dy = math.abs(x1 - cx), -math.abs(y1 - cy)
+    local sx, sy = cx < x1 and 1 or -1, cy < y1 and 1 or -1
+    local err = dx + dy
+    while not (x == x1 and y == y1) do
+      if not (x == cx and y == cy) and map:blocks_sight(x, y) then return false end
+      local e2 = 2 * err
+      if e2 >= dy then err = err + dy; x = x + sx end
+      if e2 <= dx then err = err + dx; y = y + sy end
+    end
+    return true
+  end
   for dy = -r, r do
     for dx = -r, r do
       local x, y = cx + dx, cy + dy
-      if dx * dx + dy * dy <= r * r and x >= 0 and y >= 0 and x < w and y < h then
+      if dx * dx + dy * dy <= r * r + 1 and x >= 0 and y >= 0 and x < w and y < h then
         local i = y * w + x + 1
-        if not self.explored[i] then
+        if not self.explored[i] and visible_from(x, y) then
           self.explored[i] = true
           self.explored_count = self.explored_count + 1
+          self.renderer:reveal(i)
           if self.minimap then self.minimap:mark_dirty() end
         end
       end
