@@ -128,7 +128,10 @@ function validator.run(T, cfg, p)
 
   -- V9 : budgets de la difficulté
   if #T.traps > p.traps then fail("V9", "trop de pièges") end
-  if #T.creatures > p.creatures then fail("V9", "trop de créatures") end
+  -- plafond : créatures de la difficulté, ou serpents garantis + autres créatures (populate)
+  local snakes = cfg.snakes and cfg.snakes[p.index or 1] or 0
+  local cap = math.max(p.creatures, snakes + math.max(0, p.creatures - 2))
+  if #T.creatures > cap then fail("V9", "trop de créatures") end
   if #T.exits < 1 or #T.exits > 3 then fail("V9", "nombre de sorties hors de 1 à 3") end
 
   -- V11 : chaque salle au trésor a sa dalle, sur une case atteignable (secrets ouverts)

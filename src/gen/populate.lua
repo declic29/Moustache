@@ -88,9 +88,15 @@ function populate.run(r, L, p, cfg)
       local x, y = place_in(L.rooms[r:pick(hosts)], 1)
       if x then L.traps[#L.traps + 1] = { tx = x, ty = y, kind = r:pick(cfg.trap_kinds) } end
     end
-    for _ = 1, p.creatures do
+    -- Serpents garantis (cfg.snakes), puis les autres créatures (araignées, scorpions)
+    local snakes = cfg.snakes and cfg.snakes[p.index or 1] or 0
+    local others = {}
+    for _, k in ipairs(cfg.creature_kinds) do if k ~= "snake" then others[#others + 1] = k end end
+    local total = math.max(p.creatures, snakes + math.max(0, p.creatures - 2))
+    for n = 1, total do
       local x, y = place_in(L.rooms[r:pick(hosts)], 1)
-      if x then L.creatures[#L.creatures + 1] = { tx = x, ty = y, kind = r:pick(cfg.creature_kinds) } end
+      local kind = n <= snakes and "snake" or (#others > 0 and r:pick(others) or r:pick(cfg.creature_kinds))
+      if x then L.creatures[#L.creatures + 1] = { tx = x, ty = y, kind = kind } end
     end
   end
 end

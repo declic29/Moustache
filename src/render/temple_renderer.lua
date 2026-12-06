@@ -52,6 +52,22 @@ function TempleRenderer.new(map, temple, biome)
   -- Coffre animé
   self.chest_opened_at = {}
   self.key_chest_opened_at = {}
+  -- Serpent animé (planche du développeur)
+  local ok_snake, snake = pcall(require, "data.creatures.snake")
+  if ok_snake and love.filesystem.getInfo(snake.image, "file") then
+    self.snake_def = snake
+    self.snake_image = love.graphics.newImage(snake.image)
+    self.snake_image:setFilter("nearest", "nearest")
+    self.snake_quads = {}
+    local L = snake.layout
+    local iw, ih = self.snake_image:getDimensions()
+    for name, row in pairs(L.rows) do
+      self.snake_quads[name] = {}
+      for f = 1, row.frames do
+        self.snake_quads[name][f] = love.graphics.newQuad((f - 1) * L.cell_w, row.row * L.cell_h, L.cell_w, L.cell_h, iw, ih)
+      end
+    end
+  end
   local ca = self.set.def.chest_anim
   if ca and love.filesystem.getInfo(ca.image, "file") then
     self.chest_image = love.graphics.newImage(ca.image)
@@ -667,8 +683,39 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
   end
 end
 
+-- Serpent animé : une animation par état (data/creatures/snake.lua), retourné quand il regarde à gauche
+function TempleRenderer:draw_snake(cr, cam_x, cam_y)
+  local lg = love.graphics
+  local sd = self.snake_def
+  local st = sd.states[cr.state] or sd.states.sleep
+  local quads = self.snake_quads[st.anim]
+  local n = #quads
+  local f = math.floor((cr.state_t or 0) * st.fps)
+  if st.once then f = math.min(f, n - 1) else f = (f + cr.index) % n end
+  local L = sd.layout
+  local x = math.floor(cr.x - cam_x + 0.5)
+  local y = math.floor(cr.y + cr.hh + 2 - cam_y + 0.5)
+  lg.setColor(0, 0, 0, 0.3)
+  lg.ellipse("fill", x, y - 1, 7, 2)
+  lg.setColor(1, 1, 1, 1)
+  local flip = cr.facing < 0
+  lg.draw(self.snake_image, quads[f + 1], x, y, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
+  if cr.state == "alert" then -- annonce de la charge
+    lg.setColor(1, 0.9, 0.2, 1)
+    lg.rectangle("fill", x - 1, y - L.cell_h - 8, 2, 6)
+    lg.rectangle("fill", x - 1, y - L.cell_h, 2, 2)
+  elseif cr.state == "sleep" then -- petits « z » bleus qui montent
+    local k = (self.time * 0.8 + cr.index * 0.3) % 1
+    lg.setColor(0.55, 0.75, 1, 1 - k)
+    local zx, zy = x + 6 + math.floor(k * 4), math.floor(y - 18 - k * 8)
+    lg.line(zx, zy, zx + 3, zy, zx, zy + 3, zx + 3, zy + 3)
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
 -- Créature vivante (position en pixels, regard gauche/droite, état du serpent)
 function TempleRenderer:draw_creature(cr, cam_x, cam_y)
+  if cr.kind == "snake" and self.snake_image then return self:draw_snake(cr, cam_x, cam_y) end
   local def, set = self.set.def, self.set
   local lg = love.graphics
   local frames = def[cr.kind] or def.spider

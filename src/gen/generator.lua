@@ -19,7 +19,8 @@ local generator = {}
 -- 2 (03/12/2026) : herses de pics et dalles de pression (verrou « plate », dalles surprise).
 -- 3 (03/12/2026) : plus de pièges à fléchettes.
 -- 4 (04/12/2026) : salles au trésor ouvertes par une dalle.
-generator.GENERATOR_VERSION = 4
+-- 5 (06/12/2026) : 2 à 3 serpents garantis par temple.
+generator.GENERATOR_VERSION = 5
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)

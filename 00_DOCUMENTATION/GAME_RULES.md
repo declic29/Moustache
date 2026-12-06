@@ -288,7 +288,7 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 | Flammes | Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
 | Sol fragile | Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
 | Araignée | Patrouille d'un mur à l'autre de sa salle. 1 cœur. |
-| Serpent | Dort (« z ») ; s'éveille si le chat passe à 3 cases en vue, affiche « ! » (0,5 s), charge en ligne droite, puis se repose. Poison. |
+| Serpent | Animé (planche du développeur, 06/12/2026) : dort enroulé (« z »), s'éveille si le chat passe à 3 cases en vue (tête levée, gueule ouverte, « ! » pendant 0,5 s), ondule en ligne droite vers le chat, puis s'enroule et se rendort. Poison. **2 serpents garantis par temple (difficultés 1 à 3), 3 aux difficultés 4 et 5**, en plus des autres créatures (générateur version 5, `snakes` dans `data/temple_gen.lua`). |
 | Scorpion | Erre dans sa salle en changeant de direction. 1 cœur. |
 | Sablier (1 / Espace) | Ralentit pièges et créatures (×0,4) pendant 5 s ; le chat n'est pas ralenti. 2 par visite. Effet sur le compte à rebours : Mission 08. |
 | Torche (2) | Grande lumière pendant 30 s et étincelles sur les murs secrets à 5 cases. 2 par visite. |

@@ -33,6 +33,8 @@ return {
   -- Salles au trésor (04/12/2026) : petites salles murées remplies de pièces, ouvertes par une dalle
   -- de la salle voisine ; les pièces disparaissent peu après l'ouverture (data/interactions.lua)
   vaults = { 2, 3 },
+  -- Serpents garantis par difficulté (06/12/2026) : les autres créatures s'y ajoutent
+  snakes = { 2, 2, 2, 3, 3 },
   vault_coins = { 4, 7 },
   closing_traps = { 0, 1, 1, 1, 2 },      -- par difficulté : dalles qui lèvent des pics derrière le joueur
 

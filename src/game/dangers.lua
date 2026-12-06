@@ -188,6 +188,9 @@ function Dangers:update_creatures(dt, p, health)
   local cfgc = self.cfg.creatures
   for _, cr in ipairs(self.creatures) do
     cr.prev_x, cr.prev_y = cr.x, cr.y
+    -- temps passé dans l'état courant (animations) : remis à zéro à chaque changement d'état
+    if cr.state ~= cr.anim_state then cr.anim_state, cr.state_t = cr.state, 0 end
+    cr.state_t = (cr.state_t or 0) + dt
     local spec = cfgc[cr.kind]
     if cr.kind == "spider" then
       local bx = self:move_creature(cr, cr.vx * dt, 0)
