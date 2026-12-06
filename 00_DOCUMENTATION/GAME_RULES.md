@@ -275,7 +275,7 @@ Par temple et par couple (temple, sortie) : meilleur temps d'évasion, meilleur 
 | Passage secret | Mur fissuré ; le bouton d'action sans cible **fouille** les 4 cases voisines et la case devant le joueur ; le mur s'ouvre. |
 | Sortie | Découverte quand elle est vue (D05) ; message et couleur verte sur la carte. |
 | Assistance de proximité | Petite flèche au-dessus de l'élément ciblé (le plus proche, de préférence devant le joueur, à 20 px au plus) ; libellé au-dessus du bouton tactile ou « E : … » au clavier. |
-| Mini-carte | En haut à droite, seules les cases explorées ; appui dessus ou touche M / Tab pour l'agrandir. |
+| Mini-carte | En haut à droite, seules les cases explorées ; appui dessus ou touche M / Tab pour l'agrandir. Le chat y est représenté par sa tête (portrait), qui suit sa position en temps réel (06/12/2026). |
 
 | Herse de pics | Troisième sorte de verrou (avec la clé et le levier) : des pics bloquent un couloir **sans faire de dégâts** (décision du 03/12/2026) ; ils se baissent quand le joueur marche sur la dalle de pression du verrou, placée dans la zone déjà accessible. À proximité : « Pics ». |
 | Dalle secrète | Une salle secrète sur deux a une dalle dans la salle voisine : marcher dessus ouvre le mur fissuré. |
@@ -298,7 +298,7 @@ Générateur : `GENERATOR_VERSION` = 2 (les temples déjà sauvegardés ne chang
 | Flammes | (Anciens temples seulement depuis le 06/12/2026.) Bouche au sol : fumée (annonce 0,7 s), puis jet de flammes (1 s). |
 | Sol fragile | (Anciens temples seulement depuis le 06/12/2026.) Se fissure sous le chat (0,7 s), puis s'effondre : s'il est encore dessus, il perd un cœur et remonte sur la dernière case sûre. Le trou se referme après 4 s. |
 | Écart des pièges (06/12/2026) | Aucune créature n'est placée sur un piège ni sur une case voisine (générateur version 9). |
-| Araignée | Patrouille d'un mur à l'autre de sa salle. 1 cœur. |
+| Araignée | **Retirée le 06/12/2026** (trop petite, on la voyait mal ; générateur version 14). Reste gérée pour les temples déjà sauvegardés : patrouille d'un mur à l'autre de sa salle, 1 cœur. |
 | Serpent | Animé (planche du développeur, 06/12/2026) : dort enroulé (« z »), s'éveille si le chat passe à 3 cases en vue (tête levée, gueule ouverte, « ! » pendant 0,5 s), ondule en ligne droite vers le chat, puis s'enroule et se rendort. Poison. **2 serpents garantis par temple (difficultés 1 à 3), 3 aux difficultés 4 et 5**, en plus des autres créatures (générateur version 5, `snakes` dans `data/temple_gen.lua`). |
 | Scorpion | Erre dans sa salle en changeant de direction. 1 cœur. |
 | Sablier (1 / Espace) | Ralentit pièges et créatures (×0,4) pendant 5 s ; le chat n'est pas ralenti. 2 par visite. Effet sur le compte à rebours : Mission 08. |

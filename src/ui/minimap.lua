@@ -5,6 +5,7 @@
 local display = require("src.platform.display")
 local GridMap = require("src.game.grid_map")
 local cfg = require("data.interactions").minimap
+local pcfg = require("data.dangers").portraits
 
 local Minimap = {}
 Minimap.__index = Minimap
@@ -106,6 +107,21 @@ function Minimap:contains(px, py)
   return px >= r.x and py >= r.y and px < r.x + r.w and py < r.y + r.h
 end
 
+-- Tête du chat (planche des portraits, data/dangers.lua) : chargée une fois
+function Minimap:head()
+  if self.head_image == nil then
+    self.head_image = false
+    if love.filesystem.getInfo(pcfg.image, "file") then
+      self.head_image = love.graphics.newImage(pcfg.image)
+      self.head_image:setFilter("nearest", "nearest")
+      local idx = 1
+      for i, name in ipairs(pcfg.order) do if name == "neutral" then idx = i end end
+      self.head_quad = love.graphics.newQuad((idx - 1) * pcfg.size, 0, pcfg.size, pcfg.size, self.head_image:getDimensions())
+    end
+  end
+  return self.head_image or nil, self.head_quad
+end
+
 -- player_x, player_y : position du joueur en pixels du monde
 function Minimap:draw(controls, player_x, player_y)
   local r = self:layout(controls)
@@ -121,11 +137,21 @@ function Minimap:draw(controls, player_x, player_y)
   lg.rectangle("line", r.x - pad + 0.5, r.y - pad + 0.5, r.w + pad * 2 - 1, r.h + pad * 2 - 1)
   lg.setColor(1, 1, 1, 1)
   lg.draw(self.image, r.x, r.y, 0, k, k)
-  -- Joueur : point clignotant
-  if math.floor(love.timer.getTime() * 3) % 3 ~= 0 then
+  -- Joueur : la tête du chat (06/12/2026), qui suit sa position en temps réel ; point rouge si la
+  -- planche des portraits manque
+  local px, py = r.x + player_x / ts * k, r.y + player_y / ts * k
+  local head, quad = self:head()
+  if head then
+    local size = math.max(10, math.floor(display.mm(self.large and 7 or 5)))
+    local s = size / pcfg.size
+    lg.setColor(0, 0, 0, 0.5)
+    lg.circle("fill", math.floor(px), math.floor(py + size * 0.08), size * 0.42)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(head, quad, math.floor(px - size / 2), math.floor(py - size / 2), 0, s, s)
+  elseif math.floor(love.timer.getTime() * 3) % 3 ~= 0 then
     lg.setColor(1, 0.25, 0.2, 1)
     local dot = math.max(2, k * 1.2)
-    lg.rectangle("fill", math.floor(r.x + player_x / ts * k - dot / 2), math.floor(r.y + player_y / ts * k - dot / 2), dot, dot)
+    lg.rectangle("fill", math.floor(px - dot / 2), math.floor(py - dot / 2), dot, dot)
   end
   lg.pop()
 end

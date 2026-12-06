@@ -90,7 +90,7 @@ function populate.run(r, L, p, cfg)
       local x, y = place_in(L.rooms[r:pick(hosts)], 1)
       if x then L.traps[#L.traps + 1] = { tx = x, ty = y, kind = r:pick(cfg.trap_kinds) } end
     end
-    -- Serpents garantis (cfg.snakes), puis les autres créatures (araignées, scorpions)
+    -- Serpents garantis (cfg.snakes), puis les autres créatures (scorpions ; plus d'araignées depuis le 06/12/2026)
     local snakes = cfg.snakes and cfg.snakes[p.index or 1] or 0
     local others = {}
     for _, k in ipairs(cfg.creature_kinds) do if k ~= "snake" then others[#others + 1] = k end end

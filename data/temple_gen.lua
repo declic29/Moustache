@@ -54,5 +54,6 @@ return {
   -- 06/12/2026 : pièges à loup (2 sur 3) et pics du sol (1 sur 3) ; flammes et sol fragile retirés
   -- (fléchettes retirées le 03/12/2026). Les anciens temples gardent leurs pièges.
   trap_kinds = { "bear_trap", "bear_trap", "spikes" },
-  creature_kinds = { "spider", "snake", "scorpion" },
+  -- 06/12/2026 : plus d'araignées (trop petites, on les voyait mal) ; anciennement { "spider", "snake", "scorpion" }
+  creature_kinds = { "snake", "scorpion" },
 }
