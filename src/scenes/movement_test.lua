@@ -686,14 +686,13 @@ function MovementTest:handle_events(events)
       sfx.play("found")
     elseif t == "garment_out" then
       self.renderer:garment_out()
-      self.hud:message(string.format("%s %s sort du coffre ! (E pour %s ramasser)",
-        e.garment.article, e.garment.name:lower(), e.garment.pronoun))
+      self.hud:message(e.garment.out)
       sfx.play("found")
     elseif t == "garment" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
       if self.renderer.character then self.renderer.character:set_garments(self.state.progression.garments) end
-      self.hud:message(e.garment.name .. " ! Le chat le porte désormais.")
+      self.hud:message(e.garment.worn)
       self.save_soon = true
     elseif t == "fragment" then
       self.player:celebrate()

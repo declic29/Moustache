@@ -178,6 +178,8 @@ Un vêtement par labyrinthe, trouvé dans un coffre (`data/garments.lua`, règle
 
 Premier vêtement : **short d'aventurier** (`_sources/garments/make_short.py`) : hanches kaki sur 4 à 5 rangées au-dessus des jambes, ombrées d'après le pelage, ceinture brun foncé et boucle dorée sur la vue de face ; de dos, il dépasse sous le sac.
 
+Deuxième : **bottes de randonnée** (`_sources/garments/make_boots.py`) : les 4 dernières rangées des pattes en cuir brun (revers sombre en haut), élargies d'un pixel de chaque côté et entourées d'un contour sombre, pour qu'elles se lisent malgré la petite taille ; une rangée de pelage reste visible entre le short et les bottes.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

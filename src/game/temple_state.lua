@@ -101,11 +101,16 @@ function TempleState.new(temple, map, options)
   if #candidates > 0 then
     self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
   end
-  -- Vêtement du chat (data/garments.lua, 07/12/2026) : dans un coffre ordinaire de son labyrinthe,
-  -- de préférence un autre que celui du fragment (sinon il sort après le fragment)
+  -- Vêtement du chat (data/garments.lua, 07/12/2026) : le prochain pas encore trouvé, dans un coffre
+  -- ordinaire, de préférence un autre que celui du fragment (sinon il sort après le fragment).
+  -- Un labyrinthe ne donne qu'un vêtement (progress.garment_taken).
   self.garment_taken = p.garment_taken == true
-  for _, g in ipairs(require("data.garments")) do
-    if g.world == self.world and g.temple == self.temple_key then self.garment = g end
+  if not self.garment_taken and options.temple_key then
+    local owned = {}
+    for _, id in ipairs(self.progression.garments or {}) do owned[id] = true end
+    for _, g in ipairs(require("data.garments")) do
+      if not owned[g.id] and not self.garment then self.garment = g end
+    end
   end
   if self.garment and #temple.chests > 0 then
     local free = {}
@@ -383,6 +388,7 @@ function TempleState:take_garment()
   if not self:garment_waiting() then return end
   self.garment_taken = true
   self.progress.garment_taken = true
+  self.progress.garment_id = self.garment.id
   local prog = self.progression
   prog.garments = prog.garments or {}
   local known = false

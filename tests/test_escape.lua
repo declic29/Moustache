@@ -198,7 +198,7 @@ return {
     local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)) })
     h.is_true(not st2:fragment_waiting(), "plus de fragment à la visite suivante")
   end },
-  { name = "vêtement (short) : coffre du 1er labyrinthe, sort après le fragment, porté pour la suite", fn = function()
+  { name = "vêtements : short dans le 1er labyrinthe, bottes dans le suivant, sort après le fragment, porté pour la suite", fn = function()
     for _, n_chests in ipairs({ 1, 3 }) do
       local t
       for seed = 1, 800 do
@@ -213,8 +213,6 @@ return {
       h.is_true(gc ~= nil and st.garment.id == "short", "le short est dans un coffre de n1")
       h.is_true(t.chests[gc].content ~= "relic", "pas le coffre de la relique")
       if n_chests == 3 then h.is_true(gc ~= st.fragment_chest, "un autre coffre que le fragment") end
-      local other = TempleState.new(t, GridMap.from_temple(t, TS), { temple_key = "n2" })
-      h.is_true(other.garment_chest == nil, "pas de short ailleurs")
       st:open_chest(gc)
       local outs = 0
       for _, e in ipairs(st:take_events()) do if e.type == "garment_out" then outs = outs + 1 end end
@@ -236,6 +234,14 @@ return {
       eq(prog.garments[1], "short", "porté pour la suite")
       local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)), temple_key = "n1" })
       h.is_true(not st2:garment_waiting(), "plus de short à la visite suivante")
+      -- labyrinthe suivant (quel qu'il soit) : les bottes ; puis plus rien quand tout est trouvé
+      local nxt = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n3" })
+      eq(nxt.garment.id, "boots", "les bottes dans le labyrinthe suivant")
+      prog.garments[2] = "boots"
+      local last = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n4" })
+      h.is_true(last.garment_chest == nil, "rien quand tout est trouvé")
+      local vis = TempleState.new(t, GridMap.from_temple(t, TS), {})
+      h.is_true(vis.garment == nil, "rien dans le visualiseur")
     end
   end },
   { name = "salles au trésor : la dalle ouvre le mur, les pièces disparaissent après le délai", fn = function()
