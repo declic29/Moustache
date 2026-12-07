@@ -79,6 +79,13 @@ function TempleRenderer.new(map, temple, biome)
     self.fragment_image = love.graphics.newImage("assets/gfx/map_fragment.png")
     self.fragment_image:setFilter("nearest", "nearest")
   end
+  self.garment_images = {}
+  for _, g in ipairs(require("data.garments")) do
+    if love.filesystem.getInfo(g.icon, "file") then
+      self.garment_images[g.id] = love.graphics.newImage(g.icon)
+      self.garment_images[g.id]:setFilter("nearest", "nearest")
+    end
+  end
   local art = self.set.def.artifact
   if art and love.filesystem.getInfo(art.image, "file") then
     self.artifact_image = love.graphics.newImage(art.image)
@@ -933,6 +940,11 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
       local c = t.chests[st.fragment_chest]
       if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then self:push(c.ty * ts + 15, "fragment", c.tx, c.ty) end
     end
+    -- Vêtement du chat : même chose (data/garments.lua)
+    if st and st.garment_waiting and st:garment_waiting() and self.garment_images[st.garment.id] then
+      local c = t.chests[st.garment_chest]
+      if visible(c.tx, c.ty, ts, cam_x, cam_y, vw, vh) then self:push(c.ty * ts + 15, "garment", c.tx, c.ty) end
+    end
     for i_lock, l in ipairs(t.locks) do
       if visible(l.tx, l.ty, ts, cam_x, cam_y, vw, vh) then
         if l.kind == "key" and self.chest_image and st then
@@ -1047,6 +1059,11 @@ end
 -- Dessin -----------------------------------------------------------------------
 
 -- Orientation horizontale à partir des 8 directions (1=E … 8=NE) ; N et S gardent la précédente
+-- Vêtement sorti après le fragment du même coffre : sa montée part de ce moment-là
+function TempleRenderer:garment_out()
+  self.garment_out_at = self.time - 0.3
+end
+
 function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
   self.character:draw(px - cam_x, py - cam_y, player, self.time, 1)
 end
@@ -1121,11 +1138,13 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     self:draw_prop(e.a, cam_x, cam_y)
   elseif kind == "grass" then
     self:draw_grass_item(e.a, cam_x, cam_y)
-  elseif kind == "fragment" then
+  elseif kind == "fragment" or kind == "garment" then
     -- montée de 0,7 s depuis le coffre (après l'ouverture du couvercle), puis flottement et éclat
-    local img = self.fragment_image
+    local st = self.state
+    local img = kind == "fragment" and self.fragment_image or self.garment_images[st.garment.id]
     local w, h = img:getDimensions()
-    local t0 = self.chest_opened_at[self.state.fragment_chest]
+    local t0 = self.chest_opened_at[kind == "fragment" and st.fragment_chest or st.garment_chest]
+    if kind == "garment" and st.garment_chest == st.fragment_chest then t0 = self.garment_out_at end
     local rise = 1
     if t0 then rise = math.max(0, math.min(1, (self.time - t0 - 0.3) / 0.7)) end
     local ease = 1 - (1 - rise) * (1 - rise)

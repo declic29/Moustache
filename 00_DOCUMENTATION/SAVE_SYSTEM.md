@@ -144,6 +144,7 @@ Les réglages sont séparés : une corruption de la progression ne doit pas réi
   progression = {
     gold_total = 1530,
     relics = { "r2", "r7" },                   -- ids du catalogue
+    garments = { "short" },                    -- vêtements portés par le chat (data/garments.lua, 07/12/2026)
     stats = { runs=14, escapes=9, deaths=5 },
   },
   meta = { play_time = 5321.5, created = 1764600000 },

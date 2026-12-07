@@ -170,6 +170,14 @@ Planche « tileset_grass_platform » du développeur, pensée pour une vue de c�
 - **Souche moussue et racines épineuses** : au pied du mur du fond, au plus 2 souches et 1 racine par temple (décor, sans danger).
 Palette de 12 tons plus des verts, fleurs et bruns de racine ajoutés à la main. Jamais sur un piège, une créature, un coffre, une dalle, une clé, une porte, une pièce ou l'idole. Décor seul (aucun effet sur la génération). Non utilisés : plateformes longues, planche, bloc moussu, bloc percé. Réglages : `grass` et `chasm.dirt` dans `data/tilesets/jungle.lua`.
 
+## 5 novodecies. Vêtements du chat (07/12/2026)
+
+Un vêtement par labyrinthe, trouvé dans un coffre (`data/garments.lua`, règle D31). Pour chacun, la planche du développeur donne :
+- **l'objet** qui sort du coffre et flotte (une vue réduite à environ 20 px de large) ;
+- **le vêtement porté** : le chat ne fait que 34 px de haut, un dessin collé par-dessus ne suivrait pas la marche. Un script « teint » donc la bonne zone du chat, image par image, dans les couleurs du vêtement, et produit un calque par planche (`assets/gfx/cat_<animation>__<vêtement>.png`), dessiné par-dessus le chat (`CharacterSprite:set_garments`). Les calques se superposent dans l'ordre de `data/garments.lua`.
+
+Premier vêtement : **short d'aventurier** (`_sources/garments/make_short.py`) : hanches kaki sur 4 à 5 rangées au-dessus des jambes, ombrées d'après le pelage, ceinture brun foncé et boucle dorée sur la vue de face ; de dos, il dépasse sous le sac.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

@@ -198,6 +198,46 @@ return {
     local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)) })
     h.is_true(not st2:fragment_waiting(), "plus de fragment à la visite suivante")
   end },
+  { name = "vêtement (short) : coffre du 1er labyrinthe, sort après le fragment, porté pour la suite", fn = function()
+    for _, n_chests in ipairs({ 1, 3 }) do
+      local t
+      for seed = 1, 800 do
+        local c = generator.generate(seed, 3)
+        local free = 0
+        for _, ch in ipairs(c.chests) do if ch.content ~= "relic" then free = free + 1 end end
+        if (n_chests == 1 and free == 1) or (n_chests == 3 and free >= 2) then t = c break end
+      end
+      local progress, prog = {}, { gold_total = 0, relics = {} }
+      local st = TempleState.new(t, GridMap.from_temple(t, TS), { progress = progress, progression = prog, temple_key = "n1" })
+      local gc = st.garment_chest
+      h.is_true(gc ~= nil and st.garment.id == "short", "le short est dans un coffre de n1")
+      h.is_true(t.chests[gc].content ~= "relic", "pas le coffre de la relique")
+      if n_chests == 3 then h.is_true(gc ~= st.fragment_chest, "un autre coffre que le fragment") end
+      local other = TempleState.new(t, GridMap.from_temple(t, TS), { temple_key = "n2" })
+      h.is_true(other.garment_chest == nil, "pas de short ailleurs")
+      st:open_chest(gc)
+      local outs = 0
+      for _, e in ipairs(st:take_events()) do if e.type == "garment_out" then outs = outs + 1 end end
+      if gc == st.fragment_chest then
+        eq(outs, 0, "attend le fragment")
+        h.is_true(not st:garment_waiting(), "pas encore")
+        st:take_fragment()
+        for _, e in ipairs(st:take_events()) do if e.type == "garment_out" then outs = outs + 1 end end
+      end
+      eq(outs, 1, "le short sort du coffre")
+      eq(prog.gold_total, 0, "pas d'or dans ce coffre")
+      local c = t.chests[gc]
+      st:update(c.tx * TS + 8, (c.ty + 1) * TS + 8, 5, 4, 7)
+      h.is_true(st.target and st.target.kind == "garment", "short ciblé")
+      st:interact(c.tx * TS + 8, (c.ty + 1) * TS + 8, 7)
+      local got
+      for _, e in ipairs(st:take_events()) do if e.type == "garment" then got = e end end
+      h.is_true(got ~= nil, "short ramassé")
+      eq(prog.garments[1], "short", "porté pour la suite")
+      local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)), temple_key = "n1" })
+      h.is_true(not st2:garment_waiting(), "plus de short à la visite suivante")
+    end
+  end },
   { name = "salles au trésor : la dalle ouvre le mur, les pièces disparaissent après le délai", fn = function()
     local icfg = require("data.interactions")
     local t = generator.generate(11, 3)

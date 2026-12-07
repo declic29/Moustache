@@ -101,6 +101,20 @@ function TempleState.new(temple, map, options)
   if #candidates > 0 then
     self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
   end
+  -- Vêtement du chat (data/garments.lua, 07/12/2026) : dans un coffre ordinaire de son labyrinthe,
+  -- de préférence un autre que celui du fragment (sinon il sort après le fragment)
+  self.garment_taken = p.garment_taken == true
+  for _, g in ipairs(require("data.garments")) do
+    if g.world == self.world and g.temple == self.temple_key then self.garment = g end
+  end
+  if self.garment and #temple.chests > 0 then
+    local free = {}
+    for _, i in ipairs(candidates) do
+      if i ~= self.fragment_chest and temple.chests[i].content ~= "relic" then free[#free + 1] = i end
+    end
+    if #free == 0 then free = { self.fragment_chest or 1 } end
+    self.garment_chest = free[rng.hash32(temple.seed or 0, 777) % #free + 1]
+  end
   self.carrying = false                         -- vrai pendant l'évasion
 
   -- Index par case (une case porte au plus un élément de chaque sorte)
@@ -344,7 +358,7 @@ function TempleState:open_chest(i)
       vr[#vr + 1] = relic_index
     end
     self:emit("relic", { chest = i, secret = c.secret ~= nil })
-  elseif i == self.fragment_chest then
+  elseif i == self.fragment_chest or i == self.garment_chest then
     self:emit("chest", { chest = i, value = 0, secret = c.secret ~= nil })
   else
     local value = self.cfg.chest_gold
@@ -354,6 +368,27 @@ function TempleState:open_chest(i)
   if i == self.fragment_chest and not self.fragment_taken then
     self:emit("fragment_out", { chest = i })
   end
+  if self:garment_waiting() then self:emit("garment_out", { chest = i, garment = self.garment }) end
+end
+
+-- Vêtement sorti de son coffre (coffre ouvert, vêtement pas encore ramassé ; après le fragment s'ils
+-- partagent le coffre)
+function TempleState:garment_waiting()
+  local c = self.garment_chest
+  return c ~= nil and not self.garment_taken and self.chests_opened[c] == true
+    and not (c == self.fragment_chest and self:fragment_waiting())
+end
+
+function TempleState:take_garment()
+  if not self:garment_waiting() then return end
+  self.garment_taken = true
+  self.progress.garment_taken = true
+  local prog = self.progression
+  prog.garments = prog.garments or {}
+  local known = false
+  for _, id in ipairs(prog.garments) do if id == self.garment.id then known = true end end
+  if not known then prog.garments[#prog.garments + 1] = self.garment.id end
+  self:emit("garment", { garment = self.garment })
 end
 
 -- Coffre de clé ancienne (à la place de la clé posée au sol) : s'ouvre, la clé en sort et flotte
@@ -385,6 +420,9 @@ function TempleState:take_fragment()
   for _, k in ipairs(list) do if k == self.temple_key then known = true end end
   if not known then list[#list + 1] = self.temple_key end
   self:emit("fragment", { count = #list })
+  if self.garment_chest == self.fragment_chest and self:garment_waiting() then
+    self:emit("garment_out", { chest = self.garment_chest, garment = self.garment })
+  end
 end
 
 function TempleState:reveal_secret(i)
@@ -561,6 +599,14 @@ function TempleState:find_target(x, y, facing)
       return { kind = "fragment", tx = c.tx, ty = c.ty - 2, actionable = true, label = "Ramasser" }
     end
   end
+  -- Vêtement qui flotte au-dessus de son coffre ouvert : prioritaire
+  if self:garment_waiting() then
+    local c = t.chests[self.garment_chest]
+    local cx, cy = c.tx * ts + ts / 2, c.ty * ts + ts / 2
+    if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 4) ^ 2 then
+      return { kind = "garment", tx = c.tx, ty = c.ty - 2, actionable = true, label = "Ramasser" }
+    end
+  end
   -- Artefact (statue haute : on peut l'atteindre d'un peu plus loin). D13 : pas de confirmation.
   if not self.carrying and t.treasure then
     local tr = t.treasure
@@ -595,6 +641,8 @@ function TempleState:interact(x, y, facing)
     self:take_key(target.index)
   elseif target and target.kind == "fragment" then
     self:take_fragment()
+  elseif target and target.kind == "garment" then
+    self:take_garment()
   elseif target and target.kind == "artifact" then
     self:emit("artifact", { replay = self.artifact_taken })
   elseif target and target.kind == "door" then

@@ -25,6 +25,27 @@ function CharacterSprite.load(name)
   return self
 end
 
+-- Vêtements portés (data/garments.lua, ids de progression.garments) : calques dessinés par-dessus
+-- chaque image (même découpe), dans l'ordre de data/garments.lua
+function CharacterSprite:set_garments(ids)
+  local owned = {}
+  for _, id in ipairs(ids or {}) do owned[id] = true end
+  self.layers = {}
+  for _, g in ipairs(require("data.garments")) do
+    if owned[g.id] and g.layer then
+      local layer = {}
+      for anim_name, a in pairs(self.anims) do -- chargement : ordre sans effet
+        local path = a.def.image:gsub("%.png$", "__" .. g.layer .. ".png")
+        if love.filesystem.getInfo(path, "file") then
+          layer[anim_name] = love.graphics.newImage(path)
+          layer[anim_name]:setFilter("nearest", "nearest")
+        end
+      end
+      self.layers[#self.layers + 1] = layer
+    end
+  end
+end
+
 -- Dessine le personnage, pieds en (x, y) (pixels d'écran ou de monde déjà décalés).
 -- player : facing, distance, jump_progress(), speed() ; time : horloge de l'animation de repos ;
 -- scale : agrandissement (1 dans les temples, entier sur la carte).
@@ -68,6 +89,16 @@ function CharacterSprite:draw(x, y, player, time, scale)
   if view == "" then mirror = self.flip ~= (anim.def.facing == "left") end
   love.graphics.draw(anim.image, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
     anim.def.anchor_x, anim.def.anchor_y)
+  for _, layer in ipairs(self.layers or {}) do
+    local img
+    for anim_name, a in pairs(self.anims) do -- recherche de l'animation courante : ordre sans effet
+      if a == anim then img = layer[anim_name] end
+    end
+    if img then
+      love.graphics.draw(img, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
+        anim.def.anchor_x, anim.def.anchor_y)
+    end
+  end
 end
 
 return CharacterSprite

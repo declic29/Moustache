@@ -115,6 +115,7 @@ function WorldMap.new(options)
   self.walker = MapWalker.new(self.world.current_node)
   self.selected = self.world.current_node
   self.sprite = CharacterSprite.load(game_cfg.player_character or "hero")
+  if self.sprite then self.sprite:set_garments(self.progression.garments) end -- vêtements portés
   self.cat = Player.new(0, 0)
   self.cat.facing = 3
   self.controls = TouchControls.new({ items = false })

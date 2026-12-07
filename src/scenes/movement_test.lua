@@ -132,6 +132,9 @@ function MovementTest.new(options)
   -- Le rendu est créé après l'état : portes ouvertes et murs révélés sont déjà sur la carte
   self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
   self.renderer.state = self.state
+  if self.state and self.renderer.character then
+    self.renderer.character:set_garments(self.state.progression.garments) -- vêtements portés
+  end
   self.renderer.dangers, self.renderer.health, self.renderer.items = self.dangers, self.health, self.items
   self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
   if self.state then
@@ -681,6 +684,17 @@ function MovementTest:handle_events(events)
     elseif t == "fragment_out" then
       self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
       sfx.play("found")
+    elseif t == "garment_out" then
+      self.renderer:garment_out()
+      self.hud:message(string.format("%s %s sort du coffre ! (E pour %s ramasser)",
+        e.garment.article, e.garment.name:lower(), e.garment.pronoun))
+      sfx.play("found")
+    elseif t == "garment" then
+      self.player:celebrate()
+      self:react(dcfg.portraits.joy)
+      if self.renderer.character then self.renderer.character:set_garments(self.state.progression.garments) end
+      self.hud:message(e.garment.name .. " ! Le chat le porte désormais.")
+      self.save_soon = true
     elseif t == "fragment" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
