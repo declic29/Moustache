@@ -593,7 +593,13 @@ function WorldMap:draw_hint()
   local safe, mm = display.safe, display.mm
   local font = text.get("normal")
   lg.setFont(font)
-  local hint = "Action : entrer dans le " .. def.name
+  -- « Le Machu Miaou » → « entrer dans le Machu Miaou », « Les Ruines… » → « dans les Ruines… »
+  local name = def.name
+  local art, rest = name:match("^(L[ea]s?) (.+)$")
+  if art then name = art:lower() .. " " .. rest
+  elseif name:match("^L'") then name = "l'" .. name:sub(3)
+  else name = "le " .. name end
+  local hint = "Action : entrer dans " .. name
   local hw = font:getWidth(hint)
   local x = math.floor(safe.x + (safe.w - hw) / 2)
   local y = math.floor(safe.y + safe.h - font:getHeight() - mm(6))

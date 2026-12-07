@@ -19,15 +19,15 @@ return {
       background = "assets/gfx/world_jungle_bg.png", -- la même, floutée, pour les bords de l'écran
       nodes = {
         -- temple à gauche (pagode)
-        { id = "n1", name = "Temple des Racines",  difficulty = 1, x = 0.135, y = 0.635, links = { "n2", "n3" } },
+        { id = "n1", name = "Le Temple du Poil Sacré",  difficulty = 1, x = 0.135, y = 0.635, links = { "n2", "n3" } },
         -- château en haut à gauche, au sommet de l'escalier
-        { id = "n2", name = "Temple du Serpent",   difficulty = 2, x = 0.215, y = 0.235, links = { "n4", "n3" } },
+        { id = "n2", name = "Le Sanctuaire du Grand Ronron",  difficulty = 2, x = 0.215, y = 0.235, links = { "n4", "n3" } },
         -- fort à droite, au bout de la grande clairière
-        { id = "n3", name = "Temple des Lianes",   difficulty = 2, x = 0.760, y = 0.515, links = { "n4", "n2" } },
+        { id = "n3", name = "Le Temple du Griffe Sacrée",  difficulty = 2, x = 0.760, y = 0.515, links = { "n4", "n2" } },
         -- hutte sur le rocher, en haut, au pied de son escalier
-        { id = "n4", name = "Temple de la Cascade", difficulty = 3, x = 0.685, y = 0.285, links = { "n5", "n2" } },
+        { id = "n4", name = "Le Machu Miaou", difficulty = 3, x = 0.685, y = 0.285, links = { "n5", "n2" } },
         -- forteresse au bord de l'eau, en bas à droite
-        { id = "n5", name = "Temple du Jaguar",    difficulty = 4, x = 0.745, y = 0.790, links = { "next_world" } },
+        { id = "n5", name = "Les Ruines de Chat-Pultec",  difficulty = 4, x = 0.745, y = 0.790, links = { "next_world" } },
       },
       -- Temple caché : apparaît quand les 5 fragments de carte du monde sont réunis (D29) ;
       -- la petite hutte au bord de la plage

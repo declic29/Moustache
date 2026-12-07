@@ -205,14 +205,14 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 - [ ] L'or en haut affiche « trouvées / total » pour le temple ; tout ramasser donne « Trésor complet ! ».
 
 ## 11. Mission 09 — Carte du monde
-- [ ] Nouvelle partie : la carte s'ouvre, seul le Temple des Racines est visible (le reste sous le brouillard), le chat est dessus.
+- [ ] Nouvelle partie : la carte s'ouvre, seul le Temple du Poil Sacré est visible (le reste sous le brouillard), le chat est dessus.
 - [ ] Le chat apparaît en entier à côté du temple ; le bouton d'action (en bas à droite) entre dans le temple. Joystick : le chat suit les chemins balisés, s'arrête sur le temple suivant (fiche du temple en haut à gauche, invite « Action : entrer… » en bas).
 - [ ] Pause → « Retour à la carte » : on revient sur la carte, rien de nouveau n'apparaît.
 - [ ] Évasion réussie par une sortie : écran de résultat → « Continuer » → carte : le brouillard s'ouvre sur un nouveau temple, le chemin se trace, message « Nouveau temple découvert ».
 - [ ] Revenir dans le premier temple et sortir par une autre sortie : l'autre branche apparaît.
 - [ ] Le temple réussi a un sommet doré et un fanion ; sa fiche montre le record et la médaille.
 - [ ] Après les 5 fragments : le Sanctuaire perdu (temple violet) apparaît.
-- [ ] Sortie du Temple du Jaguar : panneau « Le Souterrain (à venir) ».
+- [ ] Sortie des Ruines de Chat-Pultec : panneau « Le Souterrain (à venir) ».
 - [ ] Au clavier (PC) : flèches pour marcher sur les chemins, E ou Entrée pour entrer, Échap pour le titre.
 - [ ] Fermer l'application dans un temple puis relancer : « Reprendre le temple » reprend au même endroit ; ensuite le retour mène bien à la carte.
 
