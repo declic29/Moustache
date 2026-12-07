@@ -637,7 +637,7 @@ function MovementTest:handle_events(events)
       sfx.play("key") -- son de clé (06/12/2026)
       self.save_soon = true
     elseif t == "door_unlocked" then
-      hud:message(e.exit and "J'ouvre avec la clé !" or "J'ouvre la porte avec la clé ancienne !")
+      hud:message(e.exit and "J'ouvre avec la clé !" or "J'ouvre la porte avec la clé spéciale !")
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       self.save_soon = true
     elseif t == "lever" then
