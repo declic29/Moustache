@@ -633,7 +633,7 @@ function MovementTest:handle_events(events)
     elseif t == "key" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message(e.exit and "J'ai la clé des sorties ! Elle ouvre les portes de sortie." or "J'ai une clé ancienne !")
+      hud:message(e.exit and "Et hop !" or "J'ai une clé ancienne !")
       sfx.play("key") -- son de clé (06/12/2026)
       self.save_soon = true
     elseif t == "door_unlocked" then
