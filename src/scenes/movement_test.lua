@@ -678,7 +678,7 @@ function MovementTest:handle_events(events)
       self.renderer:key_chest_opened(e.lock)
       local l = self.temple.locks[e.index]
       hud:message(l and l.exit and "Une clé pour sortir !"
-        or "Une clé ancienne sort du coffre !")
+        or "Une clé spéciale sort du coffre !")
       sfx.play("found") -- trouvaille magique (06/12/2026)
       self.save_soon = true
     elseif t == "fragment_out" then
