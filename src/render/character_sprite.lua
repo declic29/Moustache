@@ -49,7 +49,8 @@ end
 -- Dessine le personnage, pieds en (x, y) (pixels d'écran ou de monde déjà décalés).
 -- player : facing, distance, jump_progress(), speed() ; time : horloge de l'animation de repos ;
 -- scale : agrandissement (1 dans les temples, entier sur la carte).
-function CharacterSprite:draw(x, y, player, time, scale)
+-- flash (facultatif) : teinte { r, g, b } du corps (vêtements compris), ex. vert quand empoisonné.
+function CharacterSprite:draw(x, y, player, time, scale, flash)
   scale = scale or 1
   local flip = FLIP_BY_FACING[player.facing]
   if flip ~= nil then self.flip = flip end
@@ -87,18 +88,23 @@ function CharacterSprite:draw(x, y, player, time, scale)
   -- Les vues de face/de dos ne sont jamais retournées ; le profil l'est selon l'orientation
   local mirror = false
   if view == "" then mirror = self.flip ~= (anim.def.facing == "left") end
-  love.graphics.draw(anim.image, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
-    anim.def.anchor_x, anim.def.anchor_y)
-  for _, layer in ipairs(self.layers or {}) do
-    local img
-    for anim_name, a in pairs(self.anims) do -- recherche de l'animation courante : ordre sans effet
-      if a == anim then img = layer[anim_name] end
-    end
-    if img then
-      love.graphics.draw(img, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
-        anim.def.anchor_x, anim.def.anchor_y)
+  local function body()
+    love.graphics.draw(anim.image, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
+      anim.def.anchor_x, anim.def.anchor_y)
+    for _, layer in ipairs(self.layers or {}) do
+      local img
+      for anim_name, a in pairs(self.anims) do -- recherche de l'animation courante : ordre sans effet
+        if a == anim then img = layer[anim_name] end
+      end
+      if img then
+        love.graphics.draw(img, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
+          anim.def.anchor_x, anim.def.anchor_y)
+      end
     end
   end
+  if flash then love.graphics.setColor(flash[1], flash[2], flash[3], 1) end -- teinte (le pelage orange vire au vert)
+  body()
+  love.graphics.setColor(1, 1, 1, 1)
 end
 
 return CharacterSprite

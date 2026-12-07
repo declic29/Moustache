@@ -633,7 +633,7 @@ function MovementTest:handle_events(events)
     elseif t == "key" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message(e.exit and "Et hop !" or "J'ai une clé ancienne !")
+      hud:message(e.exit and "Et hop !" or "J'ai pris la clé !")
       sfx.play("key") -- son de clé (06/12/2026)
       self.save_soon = true
     elseif t == "door_unlocked" then
@@ -930,7 +930,7 @@ function MovementTest:draw()
     self.hud:draw({
       gold = st.progression.gold_total,
       temple_gold = { g_taken, g_total },
-      vault_time = st:vault_time_left(),
+      -- vault_time : chrono des salles au trésor retiré de l'écran (07/12/2026, demande du développeur)
       keys = st:key_count(),
       exit_key = st:has_exit_key(),
       hearts = self.health.hearts, max_hearts = self.health.max, poisoned = self.health:poisoned(),

@@ -1065,18 +1065,22 @@ function TempleRenderer:garment_out()
 end
 
 function TempleRenderer:draw_character(px, py, player, cam_x, cam_y)
-  self.character:draw(px - cam_x, py - cam_y, player, self.time, 1)
+  -- empoisonné : le corps flashe en vert par intermittence jusqu'à l'antidote (07/12/2026)
+  local h = self.health
+  local flash = nil
+  if h and h:poisoned() and (self.time % 0.5) < 0.18 then flash = { 0.3, 1.0, 0.25 } end
+  self.character:draw(px - cam_x, py - cam_y, player, self.time, 1, flash)
 end
 
 function TempleRenderer:draw_hero(px, py, player, cam_x, cam_y)
   local h = self.health
   if h and h.invulnerable > 0 and math.floor(self.time * 14) % 2 == 0 then return end -- clignote
-  if h and h:poisoned() then love.graphics.setColor(0.7, 1.0, 0.6, 1) end
   if self.character then
     self:draw_character(px, py, player, cam_x, cam_y)
     love.graphics.setColor(1, 1, 1, 1)
     return
   end
+  if h and h:poisoned() then love.graphics.setColor(0.7, 1.0, 0.6, 1) end -- héros provisoire
   local def, set = self.set.def, self.set
   local h = def.hero
   local dir = HERO_DIR[player.facing]
