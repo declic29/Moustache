@@ -237,7 +237,7 @@ return {
       -- labyrinthe suivant (quel qu'il soit) : les bottes ; puis plus rien quand tout est trouvé
       local nxt = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n3" })
       eq(nxt.garment.id, "boots", "les bottes dans le labyrinthe suivant")
-      prog.garments[2] = "boots"
+      for i, g in ipairs(require("data.garments")) do prog.garments[i] = g.id end
       local last = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n4" })
       h.is_true(last.garment_chest == nil, "rien quand tout est trouvé")
       local vis = TempleState.new(t, GridMap.from_temple(t, TS), {})
