@@ -30,6 +30,7 @@ function TempleRenderer.new(map, temple, biome)
   self:place_bones()
   self:place_waterfall()
   self:place_props()
+  self:place_grass()
   self:place_branches()
   self:load_bridges()
   self:load_rivers()
@@ -345,11 +346,20 @@ function TempleRenderer:load_bridges()
     return
   end
   local ts = def.tile_size
+  -- Paroi de terre (planche du développeur, 07/12/2026) : blocs de 32 × 32 px, la hauteur de la bande
+  if def.chasm.dirt and love.filesystem.getInfo(def.chasm.dirt, "file") then
+    self.dirt_image = love.graphics.newImage(def.chasm.dirt)
+    self.dirt_image:setFilter("nearest", "nearest")
+    local dw, dh = self.dirt_image:getDimensions()
+    self.dirt_quads = {}
+    for i = 0, 7 do self.dirt_quads[i + 1] = love.graphics.newQuad(i * 16, 0, 16, 32, dw, dh) end
+  end
   self.chasm_image = love.graphics.newImage(def.chasm.image)
   self.chasm_image:setFilter("nearest", "nearest")
   local cw, chh = self.chasm_image:getDimensions()
   self.chasm_quads = {}
   for i = 1, 4 do self.chasm_quads[i] = love.graphics.newQuad((i - 1) * ts, 0, ts, ts, cw, chh) end
+  self.chasm_lip_quad = love.graphics.newQuad(2 * ts, ts - 3, ts, 3, cw, chh) -- rebord de la tuile de vide
   self.bridge_image = love.graphics.newImage(def.bridge.image)
   self.bridge_image:setFilter("nearest", "nearest")
   local iw, ih = self.bridge_image:getDimensions()
@@ -406,7 +416,29 @@ function TempleRenderer:draw_bridges(cam_x, cam_y, vw, vh)
       for y = c.y, c.y + c.h - 1 do
         for x = c.x, c.x + c.w - 1 do
           local q = (y == c.y and 1 or 3) + (x % 2)
+          if self.dirt_image then q = 3 + (x % 2) end -- vide derrière la paroi de terre
           love.graphics.draw(self.chasm_image, self.chasm_quads[q], x * ts - cam_x, y * ts - cam_y)
+        end
+      end
+      if self.dirt_image then
+        -- paroi de terre du bord opposé : bout gauche, milieux (parfois l'arête de poisson), bout droit ;
+        -- chaque bloc de 32 px est posé en deux moitiés de 16 px
+        local seed = (self.temple and self.temple.seed) or 0
+        for x = c.x, c.x + c.w - 1 do
+          local half = (x - c.x) % 2
+          local q
+          if x == c.x then q = 1
+          elseif x == c.x + c.w - 1 then q = 6
+          else
+            local pair = math.floor((x - c.x) / 2)
+            local fish = dhash(seed, c.x * 31 + c.y, pair) % 7 == 0
+            q = (fish and 7 or 3) + half
+          end
+          love.graphics.draw(self.dirt_image, self.dirt_quads[q], x * ts - cam_x, c.y * ts - cam_y)
+        end
+        -- rebord côté joueur (bas de la bande)
+        for x = c.x, c.x + c.w - 1 do
+          love.graphics.draw(self.chasm_image, self.chasm_lip_quad, x * ts - cam_x, (c.y + c.h) * ts - 3 - cam_y)
         end
       end
       local b = br.b
@@ -508,6 +540,137 @@ end
 -- Placement décidé au rendu (seed du temple + numéro de salle) : identique à chaque visite.
 -- Au sol : sur l'anneau de bord de la salle, jamais devant une ouverture (couloir, porte).
 -- Au mur : sur la rangée du haut, contre le mur.
+-- Herbes, buttes, souches et racines (planche du développeur, 07/12/2026) ---------------
+-- Décor seulement (aucun effet sur le jeu ni sur la génération), placé avec parcimonie :
+-- touffes et buttes d'herbe au sol (triées en profondeur), herbes retombantes accrochées en haut des
+-- murs (au-dessus de la face du mur), souches et racines épineuses au pied des murs.
+
+function TempleRenderer:place_grass()
+  self.grass = {}
+  self.grass_hang = {}
+  local spec, t = self.set.def.grass, self.temple
+  if not spec or not t or not love.filesystem.getInfo(spec.image, "file") then return end
+  local layout = require(spec.layout)
+  self.grass_image = love.graphics.newImage(spec.image)
+  self.grass_image:setFilter("nearest", "nearest")
+  local iw, ih = self.grass_image:getDimensions()
+  self.grass_quads, self.grass_size = {}, {}
+  for name, rr in pairs(layout) do -- chargement : ordre sans effet
+    self.grass_quads[name] = love.graphics.newQuad(rr.x, rr.y, rr.w, rr.h, iw, ih)
+    self.grass_size[name] = { rr.w, rr.h }
+  end
+  local map, w, ts = self.map, self.map.w, self.set.def.tile_size
+  local busy = self.decor_busy or {}
+  local taken = {}
+  local function key(x, y) return y * w + x + 1 end
+  local function block(x, y, r)
+    r = r or 0
+    for dy = -r, r do for dx = -r, r do taken[key(x + dx, y + dy)] = true end end
+  end
+  for _, tr in ipairs(t.traps or {}) do block(tr.tx, tr.ty, 1) end
+  for _, c in ipairs(t.creatures or {}) do block(c.tx, c.ty, 1) end
+  for _, list in ipairs({ t.chests or {}, t.plates or {}, t.locks or {}, t.doors or {}, t.gold or {} }) do
+    for _, e in ipairs(list) do if e.tx then block(e.tx, e.ty) end end
+  end
+  block(t.treasure.tx, t.treasure.ty, 1)
+  local function free(x, y)
+    return map:get(x, y) == 0 and not busy[key(x, y)] and not taken[key(x, y)]
+  end
+  -- empreinte au sol d'un élément posé en bas au milieu de la case (x, y)
+  local function fits(name, x, y)
+    local sw = self.grass_size[name][1]
+    local x0 = math.floor((x * ts + ts / 2 - sw / 2) / ts)
+    local x1 = math.floor((x * ts + ts / 2 + sw / 2 - 1) / ts)
+    for xx = x0, x1 do if not free(xx, y) then return false end end
+    return true, x0, x1
+  end
+  local function claim(x0, x1, y)
+    for xx = x0, x1 do taken[key(xx, y)] = true end
+  end
+  local seed = t.seed or 0
+  local stumps, thorns = 0, 0
+  for id, room in ipairs(t.rooms) do
+    if room.role ~= "vault" and room.w >= 3 and room.h >= 3 then
+      local area = room.w * room.h
+      -- 1) touffe ou butte d'herbe au sol
+      if dhash(seed, id, 800) % 1000 < spec.ground_permille then
+        local names = spec.small
+        if area >= spec.big_area and dhash(seed, id, 801) % 3 == 0 then names = spec.big
+        elseif area >= spec.mid_area and dhash(seed, id, 802) % 2 == 0 then names = spec.mid end
+        local name = names[dhash(seed, id, 803) % #names + 1]
+        for attempt = 1, 12 do
+          local x = room.x + dhash(seed, id, 810 + attempt) % room.w
+          local y = room.y + dhash(seed, id, 830 + attempt) % room.h
+          local ok, x0, x1 = fits(name, x, y)
+          if ok then
+            claim(x0, x1, y)
+            self.grass[#self.grass + 1] = { name = name, tx = x, ty = y, flip = dhash(seed, id, 850) % 2 == 1 }
+            break
+          end
+        end
+      end
+      -- 2) herbes retombantes en haut du mur du fond (au-dessus de cases de sol libres)
+      if dhash(seed, id, 860) % 1000 < spec.hang_permille then
+        local n = 1 + dhash(seed, id, 861) % spec.hang_max
+        for k = 1, n do
+          local x = room.x + dhash(seed, id, 870 + k) % room.w
+          local torch = false
+          for _, tc in ipairs(self.tilemap.torches or {}) do
+            if tc.ty == room.y - 1 and math.abs(tc.tx - x) <= 1 then torch = true end
+          end
+          if not torch and map:get(x, room.y - 1) == 1 and map:get(x, room.y) == 0 then
+            local dup = false
+            for _, hg in ipairs(self.grass_hang) do if hg.ty == room.y - 1 and math.abs(hg.tx - x) < 2 then dup = true end end
+            if not dup then
+              self.grass_hang[#self.grass_hang + 1] = { name = (k % 2 == 1) and "hang_left" or "hang_right",
+                                                        tx = x, ty = room.y - 1 }
+            end
+          end
+        end
+      end
+      -- 3) souche ou racines épineuses au pied du mur du fond (rare)
+      local want = (stumps < spec.stumps_max and dhash(seed, id, 880) % 1000 < spec.stump_permille and "stump")
+        or (thorns < spec.thorns_max and dhash(seed, id, 881) % 1000 < spec.thorn_permille and "thorns") or nil
+      if want then
+        for attempt = 1, 8 do
+          local x = room.x + dhash(seed, id, 890 + attempt) % room.w
+          local y = room.y
+          local ok, x0, x1 = fits(want, x, y)
+          if ok and map:get(x, y - 1) == 1 then
+            claim(x0, x1, y)
+            self.grass[#self.grass + 1] = { name = want, tx = x, ty = y, flip = dhash(seed, id, 899) % 2 == 1 }
+            if want == "stump" then stumps = stumps + 1 else thorns = thorns + 1 end
+            break
+          end
+        end
+      end
+    end
+  end
+end
+
+function TempleRenderer:draw_grass_item(g, cam_x, cam_y)
+  local ts = self.set.def.tile_size
+  local sw, sh = self.grass_size[g.name][1], self.grass_size[g.name][2]
+  local x = math.floor(g.tx * ts + ts / 2 - cam_x)
+  local y = math.floor((g.ty + 1) * ts + 1 - cam_y)
+  love.graphics.draw(self.grass_image, self.grass_quads[g.name], x, y, 0, g.flip and -1 or 1, 1,
+    math.floor(sw / 2), sh)
+end
+
+-- Herbes accrochées en haut des murs : par-dessus la face du mur, derrière tout le reste
+function TempleRenderer:draw_grass_hang(cam_x, cam_y, vw, vh)
+  if not self.grass_hang or #self.grass_hang == 0 then return end
+  local ts = self.set.def.tile_size
+  love.graphics.setColor(1, 1, 1, 1)
+  for _, g in ipairs(self.grass_hang) do
+    if visible(g.tx, g.ty, ts, cam_x, cam_y, vw + 32, vh + 32) then
+      local sw = self.grass_size[g.name][1]
+      love.graphics.draw(self.grass_image, self.grass_quads[g.name],
+        math.floor(g.tx * ts + ts / 2 - sw / 2 - cam_x), math.floor(g.ty * ts + 2 - cam_y))
+    end
+  end
+end
+
 -- Branches d'arbre au-dessus des allées (07/12/2026) ------------------------------------
 
 function TempleRenderer:place_branches()
@@ -858,6 +1021,10 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
     if wf and visible(wf.tx, wf.ty, ts, cam_x, cam_y, vw + 48, vh + 96) then
       self:push(wf.ty * ts + 1, "waterfall")
     end
+    -- Herbes, souches, racines (triées en profondeur)
+    for _, g in ipairs(self.grass or {}) do
+      if visible(g.tx, g.ty, ts, cam_x, cam_y, vw + 64, vh + 32) then self:push(g.ty * ts + 12, "grass", g) end
+    end
     -- Éléments de décor (triés en profondeur : le chat passe devant ou derrière)
     for _, pr in ipairs(self.props or {}) do
       if visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw, vh) then
@@ -952,6 +1119,8 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     self:draw_rising(l.exit and self.exit_key_image or self.key_image, l.tx, l.ty, self.key_chest_opened_at[l.id], cam_x, cam_y)
   elseif kind == "prop" then
     self:draw_prop(e.a, cam_x, cam_y)
+  elseif kind == "grass" then
+    self:draw_grass_item(e.a, cam_x, cam_y)
   elseif kind == "fragment" then
     -- montée de 0,7 s depuis le coffre (après l'ouverture du couvercle), puis flottement et éclat
     local img = self.fragment_image
@@ -1380,6 +1549,7 @@ function TempleRenderer:draw(px, py, player, camera)
   local bob = self:update_bridges(px, py)
   self:draw_rivers(cam_x, cam_y, vw, vh)
   self:draw_bridges(cam_x, cam_y, vw, vh)
+  self:draw_grass_hang(cam_x, cam_y, vw, vh)
   self.tilemap:draw_torches(cam_x, cam_y, vw, vh, self.time)
   self:draw_traps(cam_x, cam_y, vw, vh)
   self:draw_bones(cam_x, cam_y, vw, vh)

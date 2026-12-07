@@ -159,6 +159,15 @@ Icônes provisoires 24×24 dessinées par code (`_sources/worldmap/make_map_icon
 
 Planche du développeur (2 branches moussues avec lianes) convertie en pixel art (×0,062 : 104×41 et 121×70 px, palette de 12 tons plus 3 tons de mousse, contour) par `_sources/branches/make_branches.py`. Dans les temples de jungle : jusqu'à 5 branches (environ 3 par temple), placées de façon déterministe par le rendu (aucun effet sur le jeu ni sur la génération), au-dessus du sol des salles, parfois retournées. Effet de hauteur : ombre aplatie au sol, la branche flotte 10 px au-dessus et se décale légèrement avec la caméra (parallaxe 6 %). Dessinées au-dessus du chat (il passe dessous) et des créatures, avant l'éclairage (cachées par le brouillard). Quand le chat est dessous, la branche devient transparente (40 %). Jamais au-dessus d'un piège, d'une créature (et de ses cases voisines), d'un coffre, d'une dalle, d'une clé, d'une porte, de l'idole, de l'entrée ou d'une sortie. Réglages : `branches` dans `data/tilesets/jungle.lua`.
 
+## 5 octodecies. Herbes, souches, racines et parois de gouffre (07/12/2026)
+
+Planche « tileset_grass_platform » du développeur, pensée pour une vue de côté, adaptée à la vue 3/4 par `_sources/grass/make_grass.py` (seuls les éléments qui s'y prêtent sont utilisés) :
+- **Parois de terre** (blocs de terre et de pierres, ×0,118 → 32×32 px, sans contour) : paroi du bord opposé des gouffres, sur toute la hauteur de la bande de vide (bout gauche, milieux en moitiés de 16 px, parfois le bloc à l'arête de poisson, bout droit), avec le rebord de terre côté joueur.
+- **Touffes et buttes d'herbe** (×0,06) : au sol, triées en profondeur ; une dans environ 4 salles sur 10 (buttes dans les salles moyennes, grande butte dans les grandes).
+- **Herbes retombantes** : accrochées en haut du mur du fond (par-dessus la face du mur, à l'écart des torches) dans environ 1 salle sur 2.
+- **Souche moussue et racines épineuses** : au pied du mur du fond, au plus 2 souches et 1 racine par temple (décor, sans danger).
+Palette de 12 tons plus des verts, fleurs et bruns de racine ajoutés à la main. Jamais sur un piège, une créature, un coffre, une dalle, une clé, une porte, une pièce ou l'idole. Décor seul (aucun effet sur la génération). Non utilisés : plateformes longues, planche, bloc moussu, bloc percé. Réglages : `grass` et `chasm.dirt` dans `data/tilesets/jungle.lua`.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

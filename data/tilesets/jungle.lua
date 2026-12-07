@@ -79,7 +79,8 @@ return {
   -- (_sources/bridge/make_bridge.py), 12 images : 1 au repos, 2–8 le pont tangue quand on marche
   -- dessus, 9–12 il se stabilise. Vide : tuiles dessinées par code (_sources/bridge/make_chasm.py),
   -- 1–2 paroi rocheuse (rangée du haut), 3–4 vide avec le rebord côté joueur (rangée du bas).
-  chasm = { image = "assets/gfx/chasm_jungle.png" },
+  chasm = { image = "assets/gfx/chasm_jungle.png",
+            dirt = "assets/gfx/chasm_dirt.png" }, -- paroi de terre (planche du développeur, 07/12/2026)
   bridge = { image = "assets/gfx/bridge_jungle.png", frames = 12,
              sway = { 2, 3, 4, 5, 6, 7, 8 }, settle = { 9, 10, 11, 12 }, fps = 10,
              bob = { [3] = 1, [5] = 1, [7] = 1 } }, -- le chat s'enfonce d'1 px sur ces images
@@ -98,6 +99,16 @@ return {
   -- Quand le plafond cède : tas (image « pile ») + images « fall » jouées par-dessus.
   collapse = { image = "assets/gfx/rock_collapse.png", frames = 18, pile = 1, fall = { 6, 18 }, fps = 13,
                sink = 2 }, -- px : le pied du tas descend un peu sous la case
+
+  -- Herbes, buttes, souches et racines (planche « tileset_grass_platform » du développeur, 07/12/2026,
+  -- _sources/grass/make_grass.py). Avec parcimonie : une touffe ou butte dans environ 4 salles sur 10,
+  -- des herbes retombantes en haut du mur du fond dans environ 1 salle sur 2, au plus 2 souches et
+  -- 1 racine épineuse par temple. Jamais sur un piège, une créature, un coffre, une dalle, une pièce…
+  grass = { image = "assets/gfx/decor_grass.png", layout = "data.decor_grass_layout",
+            ground_permille = 400, mid_area = 24, big_area = 48,
+            small = { "tuft_small", "tuft_rock", "tuft_mid" }, mid = { "mound" }, big = { "mound_big" },
+            hang_permille = 500, hang_max = 2,
+            stumps_max = 2, stump_permille = 250, thorns_max = 1, thorn_permille = 150 },
 
   -- Branches d'arbre au-dessus des allées (planche du développeur, 07/12/2026,
   -- _sources/branches/make_branches.py) : 2 branches (cases de 121×70 px, posées en bas).
