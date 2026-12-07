@@ -104,7 +104,7 @@ Modèles du développeur en perspective isométrique (057-…, 058-…), illisib
 
 Premier artefact : **statue d'ange dorée** (pixel art du développeur, 42×65), pour le monde de la jungle. Affichée à sa taille d'origine au centre de la salle du trésor (environ deux fois la hauteur du chat), avec un halo doré qui pulse et des éclats de lumière. Une réduction à 40 px a été essayée : l'ange n'était plus reconnaissable. À terme, un artefact par monde (`artifact` dans le fichier du tileset). Ramassage et évasion : Mission 08.
 
-**07/12/2026 : l'artefact de la jungle devient une paire de chaussettes en or massif** (planche du développeur, 20 vues ; on garde la vue de trois-quarts, la plus lisible, réduite à 43×39 px par `_sources/artifacts/make_artifacts.py`). Elles flottent doucement au-dessus de leur ombre (`float = true` dans `artifact`), avec le même halo et les mêmes éclats. Elles apparaissent aussi sur l'écran de résultat. La statue d'ange reste dans le projet.
+**07/12/2026 : l'artefact de la jungle devient une paire de chaussettes en or massif** (planche du développeur, 20 vues ; on garde la vue de trois-quarts, la plus lisible, réduite à 36×33 px (la taille du chat) par `_sources/artifacts/make_artifacts.py`). Elles flottent doucement au-dessus de leur ombre (`float = true` dans `artifact`), avec le même halo et les mêmes éclats. Elles apparaissent aussi sur l'écran de résultat. La statue d'ange reste dans le projet.
 
 ## 5 sexies. Coffre animé (04/12/2026)
 

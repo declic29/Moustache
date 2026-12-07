@@ -7,8 +7,8 @@ from PIL import Image
 
 ARTIFACTS = [("statue_of_angel", "angel", 40)]   # fichier source, nom, hauteur au sol (px)
 # Chaussettes en or massif (planche du développeur, 07/12/2026) : 20 vues, on garde la 2e de la
-# 1re rangée (trois-quarts, la plus lisible) réduite à ×0,2 (43 × 39 px), palette de 10 tons + reflet.
-SOCKS = ("golden_socks_sheet", "socks", (338, 30, 554, 229), 0.2)
+# 1re rangée (trois-quarts, la plus lisible) réduite à ×0,165 (taille du chat), palette de 10 tons + reflet.
+SOCKS = ("golden_socks_sheet", "socks", (338, 30, 554, 229), 0.165)
 OUTLINE = (24, 16, 12, 255)
 
 
