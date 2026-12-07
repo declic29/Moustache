@@ -9,6 +9,10 @@ local overlay = require("src.ui.debug_overlay")
 local Pause = {}
 Pause.__index = Pause
 
+local function sound_label()
+  return love.audio.getVolume() > 0 and "Son : activé" or "Son : coupé"
+end
+
 local function debug_label()
   return overlay.visible and "Débogage : oui" or "Débogage : non"
 end
@@ -34,6 +38,15 @@ function Pause.new(extra)
       self.buttons[#self.buttons + 1] = widgets.button(entry)
     end
   end
+  -- Couper / remettre tous les sons du jeu (volume général), mémorisé dans les réglages
+  local sound_button
+  sound_button = widgets.button({ label = sound_label(), on_press = function()
+    local muted = love.audio.getVolume() > 0
+    love.audio.setVolume(muted and 0 or 1)
+    require("src.progression.session").settings:set("muted", muted)
+    sound_button.label = sound_label()
+  end })
+  self.buttons[#self.buttons + 1] = sound_button
   local debug_button
   debug_button = widgets.button({ label = debug_label(), on_press = function()
     overlay.toggle()

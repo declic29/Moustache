@@ -60,6 +60,7 @@ function app.load()
   local overlay_setting = session.settings:get("debug_overlay")
   if overlay_setting == nil then overlay_setting = game_cfg.debug_overlay end
   overlay.init(timing, overlay_setting)
+  love.audio.setVolume(session.settings:get("muted") and 0 or 1) -- sons coupés depuis le menu pause
 
   events.subscribe("app_suspend", function()
     active_touch_count = 0
