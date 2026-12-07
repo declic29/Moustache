@@ -30,6 +30,7 @@ function TempleRenderer.new(map, temple, biome)
   self:place_bones()
   self:place_waterfall()
   self:place_props()
+  self:place_branches()
   self:load_bridges()
   self:load_rivers()
   self:load_collapse()
@@ -507,6 +508,121 @@ end
 -- Placement décidé au rendu (seed du temple + numéro de salle) : identique à chaque visite.
 -- Au sol : sur l'anneau de bord de la salle, jamais devant une ouverture (couloir, porte).
 -- Au mur : sur la rangée du haut, contre le mur.
+-- Branches d'arbre au-dessus des allées (07/12/2026) ------------------------------------
+
+function TempleRenderer:place_branches()
+  self.branches = {}
+  local spec, t = self.set.def.branches, self.temple
+  if not spec or not t or not love.filesystem.getInfo(spec.image, "file") then return end
+  self.branch_image = love.graphics.newImage(spec.image)
+  self.branch_image:setFilter("nearest", "nearest")
+  local iw, ih = self.branch_image:getDimensions()
+  self.branch_quads = {}
+  for i = 1, spec.count do
+    self.branch_quads[i] = love.graphics.newQuad((i - 1) * spec.cell_w, 0, spec.cell_w, spec.cell_h, iw, ih)
+  end
+  -- cases interdites sous une branche : ce qu'on doit toujours voir
+  local map, w = self.map, self.map.w
+  local ts = self.set.def.tile_size
+  local forbid = {}
+  local function no(x, y, r)
+    r = r or 0
+    for dy = -r, r do
+      for dx = -r, r do forbid[(y + dy) * w + (x + dx) + 1] = true end
+    end
+  end
+  for _, tr in ipairs(t.traps or {}) do no(tr.tx, tr.ty) end
+  for _, c in ipairs(t.creatures or {}) do no(c.tx, c.ty, 1) end
+  for _, list in ipairs({ t.chests or {}, t.plates or {}, t.locks or {}, t.doors or {} }) do
+    for _, e in ipairs(list) do if e.tx then no(e.tx, e.ty) end end
+  end
+  no(t.treasure.tx, t.treasure.ty, 1)
+  for _, ex in ipairs(t.exits or {}) do no(ex.tx, ex.ty, 1) end
+  if t.entrance then no(t.entrance.tx, t.entrance.ty, 1) end
+  local seed = t.seed or 0
+  for id, room in ipairs(t.rooms) do
+    if #self.branches >= spec.max then break end
+    if room.role ~= "vault" and room.role ~= "secret" and room.w >= spec.min_room and room.h >= 3
+       and dhash(seed, id, 700) % 1000 < spec.per_room_permille then
+      for attempt = 1, 24 do
+        local v = dhash(seed, id, 710 + attempt) % spec.count + 1
+        local flip = dhash(seed, id, 720 + attempt) % 2 == 1
+        local ax = room.x + dhash(seed, id, 730 + attempt) % room.w
+        local ay = room.y + dhash(seed, id, 740 + attempt) % room.h
+        -- empreinte : cases couvertes par l'image posée en bas au milieu de (ax, ay)
+        local x0 = math.floor((ax * ts + ts / 2 - spec.cell_w / 2) / ts)
+        local x1 = math.floor((ax * ts + ts / 2 + spec.cell_w / 2 - 1) / ts)
+        local y0 = math.floor(((ay + 1) * ts - spec.cell_h - spec.lift) / ts)
+        local ok, floor = map:get(ax, ay) == 0, 0
+        for y = y0, ay do
+          for x = x0, x1 do
+            if forbid[y * w + x + 1] then ok = false end
+            if map:get(x, y) == 0 then floor = floor + 1 end
+          end
+        end
+        -- au-dessus du labyrinthe, pas d'une autre branche
+        for _, b in ipairs(self.branches) do
+          if math.abs(b.tx - ax) < 6 and math.abs(b.ty - ay) < 4 then ok = false end
+        end
+        if ok and floor >= 4 then
+          self.branches[#self.branches + 1] = { tx = ax, ty = ay, v = v, flip = flip, alpha = 1,
+                                                x0 = x0, x1 = x1, y0 = y0, y1 = ay }
+          break
+        end
+      end
+    end
+  end
+end
+
+-- Position d'écran d'une branche (avec le décalage de hauteur)
+function TempleRenderer:branch_xy(b, cam_x, cam_y, vw, vh)
+  local spec, ts = self.set.def.branches, self.set.def.tile_size
+  local wx, wy = b.tx * ts + ts / 2, (b.ty + 1) * ts
+  local sx, sy = wx - cam_x, wy - cam_y
+  local px = (sx - vw / 2) * spec.parallax
+  local py = (sy - vh / 2) * spec.parallax
+  return sx + px, sy + py - spec.lift, sx, sy
+end
+
+function TempleRenderer:draw_branch_shadows(cam_x, cam_y, vw, vh)
+  if not self.branches or #self.branches == 0 then return end
+  local spec = self.set.def.branches
+  local lg = love.graphics
+  for _, b in ipairs(self.branches) do
+    if visible(b.tx, b.ty, self.set.def.tile_size, cam_x, cam_y, vw + spec.cell_w, vh + spec.cell_h) then
+      local _, _, sx, sy = self:branch_xy(b, cam_x, cam_y, vw, vh)
+      lg.setColor(0, 0, 0, spec.shadow)
+      -- ombre aplatie sur le sol, sous la branche
+      lg.draw(self.branch_image, self.branch_quads[b.v], math.floor(sx), math.floor(sy), 0,
+        b.flip and -1 or 1, 0.45, spec.cell_w / 2, spec.cell_h)
+    end
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
+function TempleRenderer:draw_branches(px, py, cam_x, cam_y, vw, vh, dt)
+  if not self.branches or #self.branches == 0 then return end
+  local spec, ts = self.set.def.branches, self.set.def.tile_size
+  local lg = love.graphics
+  -- silhouette du chat à l'écran (pieds en px, py ; environ 16 × 24 px)
+  local cx0, cx1, cy0, cy1 = px - cam_x - 8, px - cam_x + 8, py - cam_y - 24, py - cam_y
+  for _, b in ipairs(self.branches) do
+    local x, y = self:branch_xy(b, cam_x, cam_y, vw, vh)
+    -- le chat dessous (les images se recouvrent, avec une marge) : la branche devient transparente
+    local m = 4
+    local under = cx1 > x - spec.cell_w / 2 + m and cx0 < x + spec.cell_w / 2 - m
+      and cy1 > y - spec.cell_h + m and cy0 < y - m
+    local target = under and spec.fade or 1
+    b.alpha = b.alpha + (target - b.alpha) * math.min(1, (dt or 0.016) * 8)
+    if visible(b.tx, b.ty, ts, cam_x, cam_y, vw + spec.cell_w, vh + spec.cell_h) then
+      lg.setColor(1, 1, 1, b.alpha)
+      lg.draw(self.branch_image, self.branch_quads[b.v], math.floor(x), math.floor(y), 0,
+        b.flip and -1 or 1, 1, spec.cell_w / 2, spec.cell_h)
+    end
+  end
+  lg.setColor(1, 1, 1, 1)
+end
+
 function TempleRenderer:place_props()
   self.props = {}
   local ok, pdef = pcall(require, "data.props")
@@ -1268,10 +1384,15 @@ function TempleRenderer:draw(px, py, player, camera)
   self:draw_traps(cam_x, cam_y, vw, vh)
   self:draw_bones(cam_x, cam_y, vw, vh)
   self:draw_plates(cam_x, cam_y, vw, vh)
+  self:draw_branch_shadows(cam_x, cam_y, vw, vh)
   self:collect(px, py + bob, player, cam_x, cam_y, vw, vh)
   for i = 1, self.draw_count do
     self:draw_entry(self.draw_list[i], cam_x, cam_y)
   end
+  -- branches au-dessus de tout (le chat passe dessous), avant l'éclairage (brouillard)
+  local now = self.time
+  self:draw_branches(px, py, cam_x, cam_y, vw, vh, now - (self.branch_time or now))
+  self.branch_time = now
   -- nuages de poussière et éclats : avant l'éclairage (le brouillard les cache dans le noir)
   self:draw_bursts(cam_x, cam_y)
   self:collect_lights(px, py, cam_x, cam_y, vw, vh)

@@ -99,6 +99,18 @@ return {
   collapse = { image = "assets/gfx/rock_collapse.png", frames = 18, pile = 1, fall = { 6, 18 }, fps = 13,
                sink = 2 }, -- px : le pied du tas descend un peu sous la case
 
+  -- Branches d'arbre au-dessus des allées (planche du développeur, 07/12/2026,
+  -- _sources/branches/make_branches.py) : 2 branches (cases de 121×70 px, posées en bas).
+  -- Dessinées au-dessus du chat (il passe dessous), avec une ombre au sol et un léger décalage selon
+  -- la caméra (effet de hauteur). Transparentes quand le chat est dessous. Jamais au-dessus d'un
+  -- piège, d'une créature, d'un coffre, d'une dalle, d'une pièce, d'une porte ou d'une sortie.
+  branches = { image = "assets/gfx/branches_jungle.png", count = 2, cell_w = 121, cell_h = 70,
+               max = 5, per_room_permille = 450, min_room = 5,
+               parallax = 0.06,   -- décalage selon la caméra (plus haut que le sol)
+               lift = 10,         -- px : la branche flotte au-dessus de son ombre
+               fade = 0.4,        -- opacité quand le chat est dessous
+               shadow = 0.22 },   -- opacité de l'ombre au sol
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },
