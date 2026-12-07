@@ -109,7 +109,7 @@ function WorldMap.new(options)
       self.messages[#self.messages + 1] = "J'ai réussi tous les temples de la jungle !"
     end
   else
-    self.messages[1] = "Je dois poursuivre ma route pour explorer les temples !"
+    self.messages[1] = "Partons à l'aventure !"
   end
   self.message_t = 0
   -- Le chat dit les messages dans des bulles de BD (07/12/2026)
