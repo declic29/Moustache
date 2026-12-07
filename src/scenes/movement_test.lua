@@ -722,7 +722,7 @@ function MovementTest:handle_events(events)
       self.save_soon = true
     elseif t == "door_locked" then
       local hints = { lever = "Un levier doit l'ouvrir quelque part…", plate = "Une dalle doit baisser ces pics quelque part…",
-                      exit = "Une porte de sortie… il me faut la clé des sorties (dans un coffre)." }
+                      exit = "Une porte fermée pour l'instant." }
       hud:message(hints[e.kind] or "Il me manque la clé de cette pièce !")
     elseif t == "nothing" then
       hud:message("Rien de caché ici.")
