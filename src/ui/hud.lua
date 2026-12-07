@@ -28,7 +28,8 @@ function Hud.new()
   -- Compteur d'or : pile de pièces (illustration du développeur) dans un cadre du même style
   self.gold_icon = load_image("assets/gfx/gold_icon.png")
   self.gold_frame = load_image("assets/gfx/gold_frame.png")
-  self.hourglass_icon = load_image("assets/gfx/hourglass_icon.png") -- compteur de sabliers (07/12/2026)
+  self.hourglass_icon = load_image("assets/gfx/hourglass_icon.png") -- compteurs d'accessoires (07/12/2026)
+  self.antidote_icon = load_image("assets/gfx/antidote_icon.png")
   self.portrait_quads = {}
   if self.portraits then
     for i, name in ipairs(pcfg.order) do
@@ -378,34 +379,43 @@ function Hud:draw(info)
     if info.exit_key then
       exit_key_icon(tx + tw + mm(2) + (info.keys or 0) * key_step + mm(1), y + (gh - fh) / 2, fh)
     end
-    -- Sabliers restants : même cadre, à la suite de l'or (07/12/2026) ; grisé sans charge, lueur bleue
-    -- pendant l'effet
+    -- Accessoires à la suite de l'or, dans le même cadre (07/12/2026) : sabliers puis antidotes.
+    -- Grisé sans charge ; lueur qui pulse : bleue pendant le sablier, verte si empoisonné avec un antidote.
     local it = info.items
-    if it and self.hourglass_icon then
+    local function counter(icon, charges, label, glow, label_color)
       local hx = math.floor(self.gold_right + mm(3))
-      local charges = it.charges.hourglass or 0
-      local active = (it.hourglass or 0) > 0
-      if active then
-        lg.setColor(0.4, 0.6, 1, 0.35 + 0.15 * math.sin(love.timer.getTime() * 6))
+      if glow then
+        lg.setColor(glow[1], glow[2], glow[3], 0.35 + 0.15 * math.sin(love.timer.getTime() * 6))
         lg.rectangle("fill", hx - k, y - k, gw + 2 * k, gh + 2 * k, 3 * k, 3 * k)
       end
       lg.setColor(1, 1, 1, 1)
       lg.draw(self.gold_frame, hx, y, 0, k, k)
-      local hw, hh = self.hourglass_icon:getWidth() * k, self.hourglass_icon:getHeight() * k
-      if charges == 0 and not active then lg.setColor(0.45, 0.45, 0.45, 1) end
-      lg.draw(self.hourglass_icon, math.floor(hx + (gw - hw) / 2), math.floor(y + (gh - hh) / 2), 0, k, k)
-      local label = active and string.format("%d s", math.ceil(it.hourglass)) or ("×" .. charges)
+      local hw, hh = icon:getWidth() * k, icon:getHeight() * k
+      if charges == 0 and not glow then lg.setColor(0.45, 0.45, 0.45, 1) end
+      lg.draw(icon, math.floor(hx + (gw - hw) / 2), math.floor(y + (gh - hh) / 2), 0, k, k)
       local lw = big:getWidth(label)
       local lx = hx + gw + mm(2)
       lg.setColor(0, 0, 0, 0.45)
       lg.rectangle("fill", lx - mm(1), ty - mm(0.5), lw + mm(2), big:getHeight() + mm(1), mm(1))
       lg.setFont(big)
-      if active then lg.setColor(0.6, 0.8, 1, 1)
+      if label_color then lg.setColor(label_color)
       elseif charges == 0 then lg.setColor(0.6, 0.6, 0.6, 1)
       else lg.setColor(1, 0.86, 0.35, 1) end
       shadowed(label, lx, ty)
       lg.setFont(font)
       self.gold_right = lx + lw + mm(1)
+    end
+    if it and self.hourglass_icon then
+      local charges = it.charges.hourglass or 0
+      local active = (it.hourglass or 0) > 0
+      counter(self.hourglass_icon, charges, active and string.format("%d s", math.ceil(it.hourglass)) or ("×" .. charges),
+        active and { 0.4, 0.6, 1 } or nil, active and { 0.6, 0.8, 1, 1 } or nil)
+    end
+    if it and self.antidote_icon then
+      local charges = it.charges.antidote or 0
+      local needed = info.poisoned and charges > 0
+      counter(self.antidote_icon, charges, "×" .. charges, needed and { 0.3, 1, 0.3 } or nil,
+        needed and { 0.6, 1, 0.55, 1 } or nil)
     end
     -- le chrono reste en haut au centre ; minuteur et messages passent sous le cadre de l'or
     y = y + gh - fh

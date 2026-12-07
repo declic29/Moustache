@@ -198,6 +198,8 @@ Illustration du développeur (stèle de pierre dans la jungle, chapeau, torche, 
 
 À la suite du compteur d'or, dans le même cadre doré (même échelle) : icône de sablier en pixel art (22×30, `_sources/ui/make_hourglass_icon.py`, provisoire en attendant une illustration du développeur) et « ×N » en grands chiffres dorés. Sans charge : grisé. Pendant l'effet : lueur bleue qui pulse autour du cadre et secondes restantes en bleu.
 
+Puis l'**antidote**, même présentation (fiole verte à bouchon de liège, 22×30, `_sources/ui/make_antidote_icon.py`, provisoire) : quand le chat est empoisonné et qu'il reste un antidote, lueur verte qui pulse et chiffre vert.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.
