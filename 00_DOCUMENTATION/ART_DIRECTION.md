@@ -190,6 +190,10 @@ Planche de bulles animées du développeur (sur un faux damier gris, retiré par
 - Texte façon lettrage de BD : police **Bangers** (licence OFL, `assets/fonts/`), grande (environ 5,5 mm), encre brun-noir, centrée, sur 3 lignes au plus en général ; espace insécable devant « ! ? : ; ».
 - Durée : selon la longueur du texte (au moins 2,2 s) ; si d'autres bulles attendent, la bulle en cours est écourtée (au moins 1,2 s).
 
+## 5 unvicies. Menu pause (07/12/2026)
+
+Illustration du développeur (stèle de pierre dans la jungle, chapeau, torche, boussole), réduite ×0,25 en pixel art (`_sources/ui/make_pause_panel.py` → `assets/gfx/pause_panel.png`) et affichée centrée, agrandie d'un facteur entier, sur un voile sombre. Pas de titre « PAUSE ». Les 6 cases orange sont les boutons (`data/pause_panel_layout.lua`), libellés en lettrage BD (Bangers) brun foncé avec un léger reflet clair, la case s'éclaire à l'appui. S'il y a plus de 6 fonctions (visualiseur de développement), « Débogage » est retiré du panneau (il reste au clavier).
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

@@ -9,6 +9,31 @@ local overlay = require("src.ui.debug_overlay")
 local Pause = {}
 Pause.__index = Pause
 
+-- Panneau illustré (stèle de la jungle, 07/12/2026) : 6 cases = 6 boutons, texte en lettrage BD
+local PANEL_IMAGE = "assets/gfx/pause_panel.png"
+local SLOTS = require("data.pause_panel_layout")
+local FONT_PATH = "assets/fonts/Bangers-Regular.ttf"
+local panel, fonts = nil, {}
+
+local function panel_image()
+  if panel == nil then
+    panel = false
+    if love.filesystem.getInfo(PANEL_IMAGE, "file") then
+      panel = love.graphics.newImage(PANEL_IMAGE)
+      panel:setFilter("nearest", "nearest")
+    end
+  end
+  return panel or nil
+end
+
+local function bd_font(size)
+  if not fonts[size] then
+    fonts[size] = love.filesystem.getInfo(FONT_PATH, "file") and love.graphics.newFont(FONT_PATH, size)
+      or love.graphics.newFont(size)
+  end
+  return fonts[size]
+end
+
 local function sound_label()
   return love.audio.getVolume() > 0 and "Son : activé" or "Son : coupé"
 end
@@ -61,11 +86,33 @@ function Pause.new(extra)
       on_press = function() love.event.quit() end,
     })
   end
+  -- 6 cases sur le panneau : sans place pour tout, le débogage (aussi au clavier) passe en dernier
+  if panel_image() and #self.buttons > #SLOTS then
+    for i, b in ipairs(self.buttons) do
+      if b == debug_button then table.remove(self.buttons, i) break end
+    end
+    while #self.buttons > #SLOTS do table.remove(self.buttons, #self.buttons - 1) end
+  end
   self:layout()
   return self
 end
 
 function Pause:layout()
+  local img = panel_image()
+  if img then
+    -- panneau centré, agrandi d'un facteur entier (pixel art), les boutons sur les cases
+    local safe = display.safe
+    local iw, ih = img:getDimensions()
+    local k = math.max(1, math.floor(math.min(safe.h * 0.96 / ih, safe.w * 0.9 / iw)))
+    self.k = k
+    self.px = math.floor(safe.x + (safe.w - iw * k) / 2)
+    self.py = math.floor(safe.y + (safe.h - ih * k) / 2)
+    for i, button in ipairs(self.buttons) do
+      local s = SLOTS[i]
+      button:set_rect(self.px + s.x * k, self.py + s.y * k, s.w * k, s.h * k)
+    end
+    return
+  end
   -- Grille : 1 colonne jusqu'à 2 boutons, 2 colonnes au-delà (l'écran paysage est peu haut)
   local safe = display.safe
   local n = #self.buttons
@@ -105,6 +152,28 @@ function Pause:draw()
   love.graphics.origin()
   love.graphics.setColor(0, 0, 0, 0.6)
   love.graphics.rectangle("fill", 0, 0, display.units_w, display.units_h)
+
+  local img = panel_image()
+  if img then
+    local lg, k = love.graphics, self.k
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(img, self.px, self.py, 0, k, k)
+    for _, button in ipairs(self.buttons) do
+      local font = bd_font(math.max(14, math.floor(button.h * 0.78)))
+      if button.down then -- appui : la case s'éclaire
+        lg.setColor(1, 1, 0.85, 0.35)
+        lg.rectangle("fill", button.x, button.y, button.w, button.h, 2 * k, 2 * k)
+      end
+      lg.setFont(font)
+      local ty = math.floor(button.y + (button.h - font:getHeight()) / 2 + k * 0.5)
+      lg.setColor(1, 0.92, 0.7, 0.6) -- léger reflet clair sous le texte, gravé dans la pierre
+      lg.printf(button.label, math.floor(button.x), ty + k, math.floor(button.w), "center")
+      lg.setColor(0.28, 0.13, 0.04, 1)
+      lg.printf(button.label, math.floor(button.x), ty, math.floor(button.w), "center")
+    end
+    lg.pop()
+    return
+  end
 
   local safe = display.safe
   local title = text.get("title")
