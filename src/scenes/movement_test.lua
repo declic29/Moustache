@@ -648,7 +648,7 @@ function MovementTest:handle_events(events)
       if not self.escape then self:start_escape(0) end
     elseif t == "plate" then
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
-      hud:message(e.opened > 0 and "Clic ! J'entends des pics se baisser…" or "Clic !")
+      hud:message(e.opened > 0 and "Clic ! J'entends des pics se baisser…" or "Quelque chose a bougé !")
       self.save_soon = true
     elseif t == "trap_closed" then
       cam:shake(icfg.lever_shake[1] + 1, icfg.lever_shake[2])
@@ -656,7 +656,7 @@ function MovementTest:handle_events(events)
       sfx.play("spikes")
       self.save_soon = true
     elseif t == "plate_click" then
-      hud:message("Clic !")
+      hud:message("Quelque chose a bougé !")
       self.save_soon = true
     elseif t == "vault_open" then
       cam:shake(icfg.secret_shake[1] + 1, 0.35)
@@ -677,7 +677,7 @@ function MovementTest:handle_events(events)
     elseif t == "key_chest_open" then
       self.renderer:key_chest_opened(e.lock)
       local l = self.temple.locks[e.index]
-      hud:message(l and l.exit and "La clé des sorties sort du coffre !"
+      hud:message(l and l.exit and "Une clé pour sortir !"
         or "Une clé ancienne sort du coffre !")
       sfx.play("found") -- trouvaille magique (06/12/2026)
       self.save_soon = true
