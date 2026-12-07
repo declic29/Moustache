@@ -53,7 +53,7 @@ return {
 
   -- Artefact de la salle du trésor (pixel art du développeur, taille d'origine) :
   -- statue d'ange dorée pour le monde de la jungle. Un artefact par monde à terme.
-  artifact = { image = "assets/gfx/artifact_angel.png", glow = { 1.0, 0.8, 0.35 } },
+  artifact = { image = "assets/gfx/artifact_socks.png", glow = { 1.0, 0.8, 0.35 }, float = true }, -- chaussettes en or massif (07/12/2026)
 
   -- Coffre en bois animé (pixel art du développeur, 16 px) : planche de 10 colonnes × 2 rangées.
   -- Images numérotées de 1 à 20, rangée par rangée (1–10 en haut, 11–20 en bas).

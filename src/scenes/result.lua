@@ -25,7 +25,8 @@ function Result.new(data, on_continue)
   self.pausable = false
   self.time = 0
   self.buttons = { widgets.button({ label = "Continuer", on_press = function() on_continue() end }) }
-  local art = "assets/gfx/artifact_angel.png"
+  local def = require("data.tilesets.jungle").artifact
+  local art = def and def.image or "assets/gfx/artifact_angel.png"
   if love.filesystem.getInfo(art, "file") then
     self.artifact = love.graphics.newImage(art)
     self.artifact:setFilter("nearest", "nearest")

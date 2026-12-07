@@ -6,6 +6,9 @@
 from PIL import Image
 
 ARTIFACTS = [("statue_of_angel", "angel", 40)]   # fichier source, nom, hauteur au sol (px)
+# Chaussettes en or massif (planche du développeur, 07/12/2026) : 20 vues, on garde la 2e de la
+# 1re rangée (trois-quarts, la plus lisible) réduite à ×0,2 (43 × 39 px), palette de 10 tons + reflet.
+SOCKS = ("golden_socks_sheet", "socks", (338, 30, 554, 229), 0.2)
 OUTLINE = (24, 16, 12, 255)
 
 
@@ -53,3 +56,12 @@ if __name__ == "__main__":
         im = im.crop(im.getbbox())
         im.save("assets/gfx/artifact_" + name + ".png")
         print(name, im.size)
+    import sys
+    sys.path.insert(0, "_sources/grass")
+    sys.path.insert(0, "_sources/items")
+    import make_grass as mg
+    src, name, box, scale = SOCKS
+    sheet = Image.open("_sources/artifacts/" + src + ".png").convert("RGBA")
+    im = mg.convert(sheet, {name: box}, scale, 10, [(255, 246, 190)])[name]
+    im.save("assets/gfx/artifact_" + name + ".png")
+    print(name, im.size)

@@ -1182,23 +1182,25 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     local frames = def[e.c] or def.spider
     cell(frames[math.floor(self.time * 3 + e.a) % 2 + 1], e.a, e.b)
   elseif kind == "treasure" and self.artifact_image then
-    -- Artefact : statue posée au centre de sa case, halo doré qui pulse, éclats de lumière
+    -- Artefact : posé au centre de sa case (ou flottant au-dessus, def.float), halo doré qui pulse,
+    -- éclats de lumière
     local img = self.artifact_image
     local w, h = img:getDimensions()
     local cx, by = e.a * ts + ts / 2 - cam_x, e.b * ts + ts - 1 - cam_y
     local pulse = 0.5 + 0.5 * math.sin(self.time * 2.5)
     local glow = def.artifact.glow
+    local lift = def.artifact.float and math.floor(3 + 2 * math.sin(self.time * 2)) or 0
     lg.setColor(glow[1], glow[2], glow[3], 0.10 + 0.08 * pulse)
-    lg.ellipse("fill", cx, by - h * 0.55, w * 0.75, h * 0.6)
-    lg.setColor(0, 0, 0, 0.35)
-    lg.ellipse("fill", cx, by - 1, w * 0.45, 3)
+    lg.ellipse("fill", cx, by - lift - h * 0.55, w * 0.75, h * 0.6)
+    lg.setColor(0, 0, 0, 0.35 - lift * 0.03)
+    lg.ellipse("fill", cx, by - 1, w * 0.45 - lift, 3)
     lg.setColor(1, 1, 1, (self.state and self.state.artifact_taken) and 0.4 or 1)
-    lg.draw(img, math.floor(cx - w / 2), math.floor(by - h))
+    lg.draw(img, math.floor(cx - w / 2), math.floor(by - lift - h))
     lg.setColor(1, 1, 1, 1)
     local k = math.floor(self.time * 4) % 8
     if k < 3 then
-      local pts = { { -14, -50 }, { 12, -40 }, { -4, -60 } }
-      local p = pts[k + 1]
+      local pts = { { -0.33, 0.77 }, { 0.29, 0.62 }, { -0.1, 0.92 } }   -- en fraction de la taille
+      local p = { pts[k + 1][1] * w, -pts[k + 1][2] * h - lift }
       lg.setColor(1, 0.97, 0.7, 0.95)
       lg.rectangle("fill", math.floor(cx + p[1]) - 1, math.floor(by + p[2]), 3, 1)
       lg.rectangle("fill", math.floor(cx + p[1]), math.floor(by + p[2]) - 1, 1, 3)
