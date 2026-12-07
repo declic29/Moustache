@@ -17,6 +17,7 @@ local dcfg = require("data.dangers")
 local actions = require("src.input.actions")
 local TouchControls = require("src.ui.touch_controls")
 local CharacterSprite = require("src.render.character_sprite")
+local SpeechBubble = require("src.ui.speech_bubble")
 local MapWalker = require("src.world.map_walker")
 local Player = require("src.game.player")
 local game_cfg = require("data.game")
@@ -88,29 +89,32 @@ function WorldMap.new(options)
     for _, id in ipairs(out.revealed or {}) do
       self.reveal_at[id] = 0.4
       local d = world_map.node_def(id)
-      self.messages[#self.messages + 1] = "Nouveau temple découvert : " .. d.name
+      self.messages[#self.messages + 1] = "Je vois un nouveau temple : " .. d.name .. " !"
     end
     if out.hidden then
       self.reveal_at[out.hidden] = 0.4
-      self.messages[#self.messages + 1] = "Les 5 fragments réunis ! Un temple caché apparaît : "
-        .. world_map.node_def(out.hidden).name
+      self.messages[#self.messages + 1] = "J'ai les 5 fragments ! Un temple caché apparaît : "
+        .. world_map.node_def(out.hidden).name .. " !"
     end
     if out.next_world then
-      self.messages[#self.messages + 1] = out.next_world.name .. " : un nouveau monde t'attend… (à venir)"
+      self.messages[#self.messages + 1] = out.next_world.name .. " : un nouveau monde m'attend… (à venir)"
     end
     if out.badge then
-      self.messages[#self.messages + 1] = "Badge « 9 vies » gagné : la jungle sans perdre une seule vie !"
+      self.messages[#self.messages + 1] = "Badge « 9 vies » ! J'ai traversé la jungle sans perdre une seule vie !"
     end
     for _, o in ipairs(out.outfits or {}) do
-      self.messages[#self.messages + 1] = "Nouvelle tenue gagnée : " .. o.name
+      self.messages[#self.messages + 1] = "J'ai gagné une nouvelle tenue : " .. o.name .. " !"
     end
     if #self.messages == 0 and options.from and out.world_done then
-      self.messages[#self.messages + 1] = "Tous les temples de la jungle sont réussis !"
+      self.messages[#self.messages + 1] = "J'ai réussi tous les temples de la jungle !"
     end
   else
-    self.messages[1] = "Guide le chat sur les chemins, puis Action pour entrer dans un temple"
+    self.messages[1] = "Je suis les chemins… Action pour entrer dans un temple !"
   end
   self.message_t = 0
+  -- Le chat dit les messages dans des bulles de BD (07/12/2026)
+  self.bubble = SpeechBubble.new()
+  for _, m in ipairs(self.messages) do self.bubble:say(m) end
   -- Le chat, sur le temple où il se trouve
   self.walker = MapWalker.new(self.world.current_node)
   self.selected = self.world.current_node
@@ -261,6 +265,7 @@ end
 
 function WorldMap:update(dt)
   self.time = self.time + dt
+  self.bubble:update(dt)
   for id, t in pairs(self.reveal_at) do self.reveal_at[id] = t + dt end -- avance : ordre sans effet
   if #self.messages > 0 then
     self.message_t = self.message_t + dt
@@ -498,6 +503,7 @@ function WorldMap:draw_nodes()
     local x, y = r.x + mx * r.s, r.y + my * r.s
     if self.walker.at then x, y = x + 13 * k, y + 2 * k end -- arrêté : à côté de l'entrée du temple
     self.sprite:draw(x, y, self.cat, self.time, k)
+    self.cat_head = { x + 4 * k, y - 34 * k }
   end
 end
 
@@ -599,10 +605,16 @@ function WorldMap:draw_hint()
 end
 
 function WorldMap:draw_message()
-  local m = self.messages[1]
-  if not m then return end
   local lg = love.graphics
   local safe, mm = display.safe, display.mm
+  if self.bubble.image and self.cat_head then
+    local top = math.floor(math.max(safe.y + mm(2), (self.status_bottom or safe.y) + mm(2)))
+    self.bubble:draw(self.cat_head[1], self.cat_head[2],
+      { x = safe.x + mm(2), y = top, w = safe.w - mm(4), h = safe.y + safe.h - top - mm(2) })
+    return
+  end
+  local m = self.messages[1]
+  if not m then return end
   local font = text.get("normal")
   lg.setFont(font)
   local mw = font:getWidth(m)

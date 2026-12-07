@@ -5,6 +5,7 @@ local display = require("src.platform.display")
 local text = require("src.ui.text")
 local cfg = require("data.interactions")
 local pcfg = require("data.dangers").portraits
+local SpeechBubble = require("src.ui.speech_bubble")
 local MAX_LIVES = require("data.dangers").health.lives_per_world
 local FADE = 1.2 -- s : fondu d'un cœur de vie perdu
 
@@ -21,6 +22,7 @@ end
 function Hud.new()
   local self = setmetatable({}, Hud)
   self.messages = {}
+  self.bubble = SpeechBubble.new() -- les messages sont dits par le héros, dans une bulle de BD
   self.portraits = load_image(pcfg.image)
   self.frame = load_image(pcfg.frame)
   -- Compteur d'or : pile de pièces (illustration du développeur) dans un cadre du même style
@@ -161,6 +163,7 @@ function Hud.paw(x, y, s, full, poisoned)
 end
 
 function Hud:message(str)
+  self.bubble:say(str)
   -- un même message répété remet simplement son minuteur à zéro
   for _, m in ipairs(self.messages) do
     if m.text == str then m.time = cfg.message_duration; return end
@@ -170,6 +173,7 @@ function Hud:message(str)
 end
 
 function Hud:update(dt)
+  self.bubble:update(dt)
   for i = #self.messages, 1, -1 do
     local m = self.messages[i]
     m.time = m.time - dt
@@ -475,9 +479,11 @@ function Hud:draw(info)
     lg.setFont(font)
   end
 
-  -- Messages : sous l'or, au centre
+  -- Messages : dans une bulle de BD au-dessus du héros (info.speaker : sa tête à l'écran) ; sinon
+  -- sous l'or, au centre
   local my = y + fh + mm(3)
-  for _, m in ipairs(self.messages) do
+  local in_bubble = info.speaker and self.bubble.image
+  for _, m in ipairs(in_bubble and {} or self.messages) do
     local a = math.min(1, m.time / 0.3)
     local mw = font:getWidth(m.text)
     local mx = math.floor(safe.x + (safe.w - mw) / 2)
@@ -508,6 +514,19 @@ function Hud:draw(info)
     shadowed(label, lx, ly)
   end
   lg.pop()
+end
+
+-- Bulle de BD du héros (dessinée par la scène après la mini-carte, pour passer par-dessus) :
+-- speaker = tête du héros à l'écran ; la bulle reste sous la rangée du haut (cœurs, or)
+function Hud:draw_bubble(speaker)
+  if not (speaker and self.bubble.image) then return end
+  local safe, mm = display.safe, display.mm
+  local top = safe.y + mm(14)
+  love.graphics.push("all")
+  love.graphics.origin()
+  self.bubble:draw(speaker[1], speaker[2],
+    { x = safe.x + mm(2), y = top, w = safe.w - mm(4), h = safe.y + safe.h - top - mm(2) })
+  love.graphics.pop()
 end
 
 return Hud

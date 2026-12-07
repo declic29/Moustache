@@ -6,16 +6,16 @@
 -- L'ordre de la liste est aussi l'ordre de superposition sur le chat.
 --   icon : l'objet qui sort du coffre ; layer : calques assets/gfx/cat_<animation>__<layer>.png
 --   (générés par _sources/garments/make_<layer>.py), dessinés par-dessus le chat ;
---   out / worn : messages à la sortie du coffre et au ramassage.
+--   out / worn : ce que dit le chat à la sortie du coffre et au ramassage (bulle de BD).
 -- Pour en ajouter un : une ligne ici + son script de conversion (planche du développeur).
 return {
   { id = "short", name = "Short d'aventurier", icon = "assets/gfx/garment_short.png", layer = "short",
-    out = "Un short d'aventurier sort du coffre ! (E pour le ramasser)",
-    worn = "Short d'aventurier ! Le chat le porte désormais." },
+    out = "Un short d'aventurier sort du coffre !",
+    worn = "Un short d'aventurier ! Je le mets tout de suite." },
   { id = "boots", name = "Bottes de randonnée", icon = "assets/gfx/garment_boots.png", layer = "boots",
-    out = "Des bottes de randonnée sortent du coffre ! (E pour les ramasser)",
-    worn = "Bottes de randonnée ! Le chat les porte désormais." },
+    out = "Des bottes de randonnée sortent du coffre !",
+    worn = "Des bottes de randonnée ! Je les enfile tout de suite." },
   { id = "vest", name = "Veste d'aventurier", icon = "assets/gfx/garment_vest.png", layer = "vest",
-    out = "Une veste d'aventurier sort du coffre ! (E pour la ramasser)",
-    worn = "Veste d'aventurier ! Le chat la porte désormais." },
+    out = "Une veste d'aventurier sort du coffre !",
+    worn = "Une veste d'aventurier ! Je la mets tout de suite." },
 }

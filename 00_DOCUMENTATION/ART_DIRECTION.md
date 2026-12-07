@@ -182,6 +182,14 @@ Deuxième : **bottes de randonnée** (`_sources/garments/make_boots.py`) : les 4
 
 Troisième : **veste d'aventurier ouverte, sans manches** (`_sources/garments/make_vest.py`) : le torse, de sous la tête jusqu'à la ceinture, en cuir brun-roux ; de profil, seule la bande du torse (les bras restent nus) ; de face, le torse visible entre les bretelles du sac reste en pelage, bordé de sombre (veste ouverte), et les pans couvrent les côtés ; de dos, le sac la cache presque entièrement. Les fonds gris semi-transparents de la planche sont ignorés.
 
+## 5 vicies. Bulles de BD (07/12/2026)
+
+Planche de bulles animées du développeur (sur un faux damier gris, retiré par `_sources/ui/make_bubbles.py`), réduite ×0,25 → `assets/gfx/speech_bubbles.png` : bulles 1-3 apparition, 5-6 bulle calme, 7-8 bulle avec « ! » (textes qui contiennent « ! »), 10-12 disparition (`src/ui/speech_bubble.lua`).
+- La bulle part de la tête du chat (queue sur lui) ; près du bord droit, elle est retournée (queue à droite) ; si le chat est tout en haut de l'écran, elle passe à côté de lui.
+- Elle s'étire autour du texte : seules une colonne et une rangée au milieu du corps sont allongées, le contour, la queue et les « ! » gardent leurs pixels (agrandis d'un facteur entier).
+- Texte façon lettrage de BD : police **Bangers** (licence OFL, `assets/fonts/`), grande (environ 5,5 mm), encre brun-noir, centrée, sur 3 lignes au plus en général ; espace insécable devant « ! ? : ; ».
+- Durée : selon la longueur du texte (au moins 2,2 s) ; si d'autres bulles attendent, la bulle en cours est écourtée (au moins 1,2 s).
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

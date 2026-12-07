@@ -228,7 +228,7 @@ function MovementTest:start_escape(elapsed)
     self.alarm_flash = 1.0
     -- le temple commence à s'effondrer autour du chat
     for _ = 1, ecfg.urgency.alarm_falls or 2 do self.renderer:ambient_fall(self.player.x, self.player.y) end
-    self.hud:message("Le temple s'effondre ! Trouve une sortie !")
+    self.hud:message("Le temple s'effondre ! Je dois trouver une sortie !")
     self.save_soon = true
   end
 end
@@ -359,7 +359,7 @@ function MovementTest:handle_escape_events(events)
     elseif t == "collapse_warn" then
       self.camera:shake(ecfg.warn_shake, ecfg.warn_time)
       self.red_flash = ecfg.urgency.flash[2]
-      self.hud:message("Grondement… le plafond va céder !")
+      self.hud:message("Ça gronde… le plafond va céder !")
     elseif t == "tile_changed" then
       self.renderer:tile_changed(e.tx, e.ty)
       self.renderer.tilemap:set_rubble(e.tx, e.ty)
@@ -371,8 +371,8 @@ function MovementTest:handle_escape_events(events)
       self.renderer:dust_burst(e.tiles)
       self.renderer:collapse_burst(e.tiles)
       if e.kind == "entrance" then
-        self.hud:message(self.state:has_exit_key() and "Un rocher bouche l'entrée ! Prends une porte de sortie"
-          or "Un rocher bouche l'entrée ! Trouve la clé des sorties !")
+        self.hud:message(self.state:has_exit_key() and "Un rocher bouche l'entrée ! Je prends une porte de sortie !"
+          or "Un rocher bouche l'entrée ! Il me faut la clé des sorties !")
       end
       if e.crushed then
         -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
@@ -456,7 +456,7 @@ function MovementTest:finish_dying()
     self.player.vx, self.player.vy = 0, 0
     self.caught = 0
     actions.reset()
-    self.hud:message("Tu te relèves… l'idole est toujours là. Vite !")
+    self.hud:message("Je me relève… l'idole est toujours avec moi. Vite !")
     self.save_soon = true
     return
   end
@@ -525,7 +525,7 @@ function MovementTest:fixed_update(step)
       self:escape_success(exit_key, exit_label)
       return
     elseif exit_key and st.artifact_taken and exit_key ~= "entrance" then
-      self.hud:message("Tu quittes le temple")
+      self.hud:message("Je quitte le temple.")
       self:persist_now()
       if self.on_exit then self.on_exit({ exit = tonumber(tostring(exit_key):match("^e(%d+)$")) }) end
       return
@@ -538,7 +538,7 @@ function MovementTest:fixed_update(step)
       local r = ecfg.hint_tiles * ts
       if dx * dx + dy * dy < r * r then
         self.artifact_hint = true
-        self.hud:message("L'artefact ! Le prendre fera s'effondrer le temple.")
+        self.hud:message("L'artefact ! Si je le prends, le temple va s'effondrer…")
       end
     end
   end
@@ -559,13 +559,13 @@ function MovementTest:use_item(i)
   local label = ITEM_NAMES[name] or "?"
   local hud = self.hud
   if result == "used" then
-    if name == "hourglass" then hud:message("Le temps ralentit…")
-    elseif name == "torch" then hud:message("La torche s'allume")
-    else hud:message("Poison soigné !") end
+    if name == "hourglass" then hud:message("Le temps ralentit autour de moi…")
+    elseif name == "torch" then hud:message("J'allume ma torche.")
+    else hud:message("Ouf, le poison est soigné !") end
     self.save_soon = true
-  elseif result == "empty" then hud:message("Plus de " .. label:lower())
-  elseif result == "useless" then hud:message("Tu n'es pas empoisonné")
-  elseif result == "active" then hud:message(label .. " déjà en cours") end
+  elseif result == "empty" then hud:message("Je n'ai plus de " .. label:lower() .. "…")
+  elseif result == "useless" then hud:message("Je ne suis pas empoisonné.")
+  elseif result == "active" then hud:message(label .. " : j'en profite déjà !") end
   self.last_action, self.last_action_time = label, clock.real_time
 end
 
@@ -584,7 +584,7 @@ function MovementTest:handle_danger_events(events)
       self.hurt_flash = 0.25
       self:react(dcfg.portraits.hurt)
     elseif t == "poisoned" then
-      self.hud:message("Empoisonné ! Antidote : bouton 3")
+      self.hud:message("Je suis empoisonné ! Vite, un antidote (touche 3) !")
     elseif t == "cured" then
       -- message déjà donné par l'accessoire
     elseif t == "spikes_up" or t == "bear_snap" then
@@ -602,16 +602,16 @@ function MovementTest:handle_danger_events(events)
       self.player.x, self.player.y, self.player.prev_x, self.player.prev_y = e.x, e.y, e.x, e.y
       self.player.vx, self.player.vy = 0, 0
       self.camera:shake(3, 0.25)
-      self.hud:message("Clac ! Pris au piège !")
+      self.hud:message("Clac ! Je suis pris au piège !")
     elseif t == "creature_hit" and e.kind == "piranha" then
-      self.hud:message("Croc ! Un piranha ! Sors vite de l'eau")
+      self.hud:message("Aïe ! Un piranha ! Je sors vite de l'eau !")
     elseif t == "fell" then
       if e.x then
         self.player.x, self.player.y = e.x, e.y
         self.player.prev_x, self.player.prev_y = e.x, e.y
         self.player.vx, self.player.vy = 0, 0
       end
-      self.hud:message("Le sol s'effondre !")
+      self.hud:message("Le sol s'effondre sous mes pattes !")
     elseif t == "tile_changed" then
       self.renderer:tile_changed(e.tx, e.ty)
       if self.minimap then self.minimap:mark_dirty() end
@@ -633,26 +633,26 @@ function MovementTest:handle_events(events)
     elseif t == "key" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message(e.exit and "Clé des sorties ! Elle ouvre les portes de sortie" or "Clé ancienne !")
+      hud:message(e.exit and "J'ai la clé des sorties ! Elle ouvre les portes de sortie." or "J'ai une clé ancienne !")
       sfx.play("key") -- son de clé (06/12/2026)
       self.save_soon = true
     elseif t == "door_unlocked" then
-      hud:message(e.exit and "La clé des sorties ouvre la porte" or "La clé ancienne ouvre la porte")
+      hud:message(e.exit and "J'ouvre la porte avec la clé des sorties !" or "J'ouvre la porte avec la clé ancienne !")
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       self.save_soon = true
     elseif t == "lever" then
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
-      hud:message(e.opened > 0 and "Un mécanisme s'ouvre au loin…" or "Clac !")
+      hud:message(e.opened > 0 and "J'entends un mécanisme s'ouvrir au loin…" or "Clac !")
       self.save_soon = true
     elseif t == "artifact" then
       if not self.escape then self:start_escape(0) end
     elseif t == "plate" then
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
-      hud:message(e.opened > 0 and "Clic ! Des pics se baissent…" or "Clic !")
+      hud:message(e.opened > 0 and "Clic ! J'entends des pics se baisser…" or "Clic !")
       self.save_soon = true
     elseif t == "trap_closed" then
       cam:shake(icfg.lever_shake[1] + 1, icfg.lever_shake[2])
-      hud:message("Clac ! Des pics surgissent derrière toi !")
+      hud:message("Clac ! Des pics surgissent derrière moi !")
       sfx.play("spikes")
       self.save_soon = true
     elseif t == "plate_click" then
@@ -661,28 +661,28 @@ function MovementTest:handle_events(events)
     elseif t == "vault_open" then
       cam:shake(icfg.secret_shake[1] + 1, 0.35)
       self.renderer:dust_burst({ { e.tx, e.ty } })
-      hud:message("Un passage s'ouvre ! Vite, les pièces vont disparaître !")
+      hud:message("Un passage s'ouvre ! Vite, avant que les pièces disparaissent !")
       self.save_soon = true
     elseif t == "vault_vanish" then
       self.renderer:coin_vanish(e.tiles)
       if e.lost > 0 then
-        hud:message(string.format("Trop tard… %d pièce%s envolée%s", e.lost, e.lost > 1 and "s" or "", e.lost > 1 and "s" or ""))
+        hud:message(string.format("Trop tard… j'ai raté %d pièce%s !", e.lost, e.lost > 1 and "s" or ""))
       end
       self.save_soon = true
     elseif t == "all_gold" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message("Trésor complet ! Toutes les pièces du temple !")
+      hud:message("J'ai trouvé toutes les pièces du temple !")
       self.save_soon = true
     elseif t == "key_chest_open" then
       self.renderer:key_chest_opened(e.lock)
       local l = self.temple.locks[e.index]
-      hud:message(l and l.exit and "La clé des sorties sort du coffre ! (E pour la ramasser)"
-        or "Une clé ancienne sort du coffre ! (E pour la ramasser)")
+      hud:message(l and l.exit and "La clé des sorties sort du coffre !"
+        or "Une clé ancienne sort du coffre !")
       sfx.play("found") -- trouvaille magique (06/12/2026)
       self.save_soon = true
     elseif t == "fragment_out" then
-      self.hud:message("Une carte sort du coffre ! (E pour la ramasser)")
+      self.hud:message("Une carte sort du coffre !")
       sfx.play("found")
     elseif t == "garment_out" then
       self.renderer:garment_out()
@@ -697,12 +697,12 @@ function MovementTest:handle_events(events)
     elseif t == "fragment" then
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      self.hud:message(string.format("Fragment de carte ! (%d/5)", e.count))
+      self.hud:message(string.format("Un fragment de carte ! J'en ai %d sur 5.", e.count))
       self.save_soon = true
     elseif t == "chest" then
       self.renderer:chest_opened(e.chest)
       if e.value > 0 then
-        hud:message(string.format("Coffre : %d pièces d'or", e.value))
+        hud:message(string.format("%d pièces d'or dans ce coffre !", e.value))
         sfx.play("coin")
       end
       self.save_soon = true
@@ -710,22 +710,22 @@ function MovementTest:handle_events(events)
       self.renderer:chest_opened(e.chest)
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
-      hud:message("Une relique !")
+      hud:message("Une relique ! Quelle trouvaille !")
       self.save_soon = true
     elseif t == "secret" then
       cam:shake(icfg.secret_shake[1], icfg.secret_shake[2])
-      hud:message(string.format("Passage secret ! (%d/%d)", e.found, e.total))
+      hud:message(string.format("Un passage secret ! (%d/%d)", e.found, e.total))
       self.save_soon = true
     elseif t == "exit" then
-      hud:message(string.format("Sortie découverte ! (%d/%d)", e.found, e.total))
+      hud:message(string.format("J'ai découvert une sortie ! (%d/%d)", e.found, e.total))
       self.minimap:mark_dirty()
       self.save_soon = true
     elseif t == "door_locked" then
-      local hints = { lever = "Un levier l'ouvre quelque part", plate = "Une dalle baisse ces pics quelque part",
-                      exit = "Porte de sortie : il faut la clé des sorties (dans un coffre)" }
-      hud:message(hints[e.kind] or "Il faut la clé ancienne")
+      local hints = { lever = "Un levier doit l'ouvrir quelque part…", plate = "Une dalle doit baisser ces pics quelque part…",
+                      exit = "Une porte de sortie… il me faut la clé des sorties (dans un coffre)." }
+      hud:message(hints[e.kind] or "Il me faut la clé ancienne.")
     elseif t == "nothing" then
-      hud:message("Rien de caché ici")
+      hud:message("Rien de caché ici.")
     end
   end
 end
@@ -940,8 +940,13 @@ function MovementTest:draw()
       items = self.items,
       prompt = (not self.dying and target) and target.label or nil,
       controls = self.controls,
+      -- tête du chat à l'écran : la bulle de BD part de là (au-dessus des oreilles)
+      speaker = { display.logical_to_units(px - self.camera.x + 2, py + p.hh - self.camera.y - 34) },
     })
     self.minimap:draw(self.controls, px, py)
+    if not self.dying then
+      self.hud:draw_bubble({ display.logical_to_units(px - self.camera.x + 2, py + p.hh - self.camera.y - 34) })
+    end
     if self.dying then self.hud:draw_death(self.dying, dcfg.death.duration) end
   end
 end
