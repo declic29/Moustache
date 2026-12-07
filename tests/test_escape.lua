@@ -212,7 +212,7 @@ return {
       local gc = st.garment_chest
       h.is_true(gc ~= nil and st.garment.id == "short", "le short est dans un coffre de n1")
       h.is_true(t.chests[gc].content ~= "relic", "pas le coffre de la relique")
-      if n_chests == 3 then h.is_true(gc ~= st.fragment_chest, "un autre coffre que le fragment") end
+      h.is_true(gc ~= st.fragment_chest, "un autre coffre que la carte")
       st:open_chest(gc)
       local outs = 0
       for _, e in ipairs(st:take_events()) do if e.type == "garment_out" then outs = outs + 1 end end
@@ -243,6 +243,34 @@ return {
       local vis = TempleState.new(t, GridMap.from_temple(t, TS), {})
       h.is_true(vis.garment == nil, "rien dans le visualiseur")
     end
+  end },
+  { name = "un objet par coffre : relique, carte et vêtement jamais dans le même coffre (400 temples)", fn = function()
+    local added = 0
+    for seed = 1, 400 do
+      local t = generator.generate(seed, 1 + seed % 4)
+      local map = GridMap.from_temple(t, TS)
+      local progress = {}
+      local st = TempleState.new(t, map, { progress = progress, progression = { gold_total = 0, relics = {} },
+                                           temple_key = "n1" })
+      local fc, gc = st.fragment_chest, st.garment_chest
+      h.is_true(fc and gc, "carte et vêtement ont un coffre (temple " .. seed .. ")")
+      h.is_true(fc ~= gc, "pas le même coffre (temple " .. seed .. ")")
+      h.is_true(t.chests[fc].content ~= "relic" and t.chests[gc].content ~= "relic", "pas la relique")
+      local c = t.chests[gc]
+      h.is_true(map:get(c.tx, c.ty) == GridMap.FLOOR, "coffre posé sur le sol")
+      added = added + #progress.extra_chests
+      -- visite suivante (temple régénéré) : le coffre ajouté revient au même endroit, sans doublon
+      local t2 = generator.generate(seed, 1 + seed % 4)
+      local st2 = TempleState.new(t2, GridMap.from_temple(t2, TS), { progress = codec.decode(codec.encode(progress)),
+        progression = { gold_total = 0, relics = {} }, temple_key = "n1" })
+      eq(#t2.chests, #t.chests, "même nombre de coffres")
+      eq(st2.garment_chest, gc, "même coffre pour le vêtement")
+      local st3 = TempleState.new(t2, GridMap.from_temple(t2, TS), { progress = codec.decode(codec.encode(progress)),
+        progression = { gold_total = 0, relics = {} }, temple_key = "n1" })
+      eq(#t2.chests, #t.chests, "pas de doublon si le temple est réutilisé")
+      h.is_true(st3.garment_chest == gc, "toujours le même")
+    end
+    h.is_true(added > 0, "des coffres ont dû être ajoutés")
   end },
   { name = "salles au trésor : la dalle ouvre le mur, les pièces disparaissent après le délai", fn = function()
     local icfg = require("data.interactions")

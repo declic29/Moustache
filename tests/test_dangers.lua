@@ -263,4 +263,23 @@ return {
     end
     h.is_true(bitten, "mordu en traversant")
   end },
+  { name = "piranha : avec les bottes de randonnée, plus de morsure", fn = function()
+    local map = room_map()
+    for y = 1, 5 do map:set(4, y, GridMap.WATER); map:set(5, y, GridMap.WATER) end
+    local t = temple_with()
+    t.rivers = { { room = 1, x = 4, y = 1, w = 2, h = 5 } }
+    local d = Dangers.new(t, map)
+    d.piranha_proof = true
+    local hl = Health.new()
+    local p = { x = 3 * TS + 8, y = 3 * TS + 8, hw = 5, hh = 4, vx = 40, vy = 0 }
+    local blocked = false
+    for _ = 1, 60 * 4 do
+      p.x = p.x + p.vx / 60
+      if p.x > 6 * TS + 8 then p.x, p.vx = 6 * TS + 8, -40 elseif p.x < 3 * TS + 8 then p.x, p.vx = 3 * TS + 8, 40 end
+      d:update(1 / 60, p, hl); hl:update(1 / 60)
+      for _, e in ipairs(d:take_events()) do if e.type == "piranha_blocked" then blocked = true end end
+    end
+    eq(hl.hearts, cfg.health.hearts, "aucun cœur perdu")
+    h.is_true(blocked, "le piranha a tenté de mordre")
+  end },
 }

@@ -93,17 +93,25 @@ function TempleState.new(temple, map, options)
   -- de préférence un coffre ordinaire (le coffre de la salle secrète garde sa relique)
   self.world = options.world or "jungle"
   self.fragment_taken = p.fragment_taken == true
-  local candidates = {}
-  for i, c in ipairs(temple.chests) do
-    if c.content ~= "relic" then candidates[#candidates + 1] = i end
+  -- Un objet par coffre (07/12/2026) : relique, carte, vêtement et or ne partagent jamais un coffre.
+  -- S'il n'y a pas de coffre libre, un coffre est ajouté dans une salle ordinaire (les coffres ne
+  -- bloquent pas le passage) ; sa case est gardée dans la progression du temple (progress.extra_chests).
+  p.extra_chests = p.extra_chests or {}
+  for _, ec in ipairs(p.extra_chests) do self:restore_extra_chest(ec) end
+  local function free_chests(except)
+    local out = {}
+    for i, c in ipairs(temple.chests) do
+      if c.content ~= "relic" and i ~= except then out[#out + 1] = i end
+    end
+    return out
   end
-  if #candidates == 0 then for i = 1, #temple.chests do candidates[i] = i end end
+  local candidates = free_chests()
+  if #candidates == 0 then candidates = { self:add_extra_chest("fragment") } end
   if #candidates > 0 then
     self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
   end
-  -- Vêtement du chat (data/garments.lua, 07/12/2026) : le prochain pas encore trouvé, dans un coffre
-  -- ordinaire, de préférence un autre que celui du fragment (sinon il sort après le fragment).
-  -- Un labyrinthe ne donne qu'un vêtement (progress.garment_taken).
+  -- Vêtement du chat (data/garments.lua, 07/12/2026) : le prochain pas encore trouvé, dans son propre
+  -- coffre (jamais celui de la carte ni de la relique). Un labyrinthe ne donne qu'un vêtement.
   self.garment_taken = p.garment_taken == true
   if not self.garment_taken and options.temple_key then
     local owned = {}
@@ -112,13 +120,13 @@ function TempleState.new(temple, map, options)
       if not owned[g.id] and not self.garment then self.garment = g end
     end
   end
-  if self.garment and #temple.chests > 0 then
-    local free = {}
-    for _, i in ipairs(candidates) do
-      if i ~= self.fragment_chest and temple.chests[i].content ~= "relic" then free[#free + 1] = i end
+  if self.garment then
+    local free = free_chests(self.fragment_chest)
+    for _, ec in ipairs(p.extra_chests) do -- coffre déjà ajouté pour le vêtement à une visite précédente
+      if ec.kind == "garment" then free = { self:chest_index_at(ec.tx, ec.ty) } end
     end
-    if #free == 0 then free = { self.fragment_chest or 1 } end
-    self.garment_chest = free[rng.hash32(temple.seed or 0, 777) % #free + 1]
+    if #free == 0 then free = { self:add_extra_chest("garment") } end
+    if #free > 0 then self.garment_chest = free[rng.hash32(temple.seed or 0, 777) % #free + 1] end
   end
   self.carrying = false                         -- vrai pendant l'évasion
 
@@ -346,6 +354,64 @@ function TempleState:press_plate(i, x, y, hw, hh)
     if pl.secret and not self.secrets_found[pl.secret] then self:reveal_secret(pl.secret) end
   end
   return true
+end
+
+function TempleState:chest_index_at(tx, ty)
+  for i, c in ipairs(self.temple.chests) do
+    if c.tx == tx and c.ty == ty then return i end
+  end
+end
+
+-- Coffre ajouté (visite précédente) : remis dans la liste s'il n'y est pas déjà
+function TempleState:restore_extra_chest(ec)
+  if not self:chest_index_at(ec.tx, ec.ty) then
+    local list = self.temple.chests
+    list[#list + 1] = { tx = ec.tx, ty = ec.ty, content = "gold", extra = ec.kind }
+  end
+end
+
+-- Ajoute un coffre pour un objet qui n'a pas de coffre libre : case de sol libre au cœur d'une salle
+-- ordinaire, choisie d'après la seed (toujours la même pour ce temple). Retourne son indice (ou nil).
+function TempleState:add_extra_chest(kind)
+  local t, map = self.temple, self.map
+  local busy = {}
+  local function mark(x, y) if x and y then busy[y * 10000 + x] = true end end
+  for _, list in ipairs({ t.gold, t.chests, t.locks, t.doors, t.plates or {}, t.traps or {}, t.creatures or {},
+                          t.exits or {} }) do
+    for _, o in ipairs(list) do mark(o.tx, o.ty) end
+  end
+  mark(t.entrance and t.entrance.tx, t.entrance and t.entrance.ty)
+  mark(t.treasure and t.treasure.tx, t.treasure and t.treasure.ty)
+  -- 1) salle ordinaire, à l'écart des objets ; 2) salle ordinaire ; 3) toute salle sauf celle de l'idole
+  local spots = {}
+  for pass = 1, 3 do
+    for _, room in ipairs(t.rooms or {}) do
+      local ok_room = (room.role == "normal" or room.role == "exit") or (pass == 3 and room.role ~= "treasure")
+      if ok_room then
+        for y = room.y + 1, room.y + room.h - 2 do
+          for x = room.x + 1, room.x + room.w - 2 do
+            if map:get(x, y) == GridMap.FLOOR and not busy[y * 10000 + x] then
+              local around = true -- jamais collé à un objet (1re passe)
+              if pass == 1 then
+                for dy = -1, 1 do for dx = -1, 1 do
+                  if busy[(y + dy) * 10000 + x + dx] then around = false end
+                end end
+              end
+              if around then spots[#spots + 1] = { x, y } end
+            end
+          end
+        end
+      end
+    end
+    if #spots > 0 then break end
+  end
+  if #spots == 0 then return nil end
+  local spot = spots[rng.hash32(t.seed or 0, 9191, #self.progress.extra_chests) % #spots + 1]
+  local ec = { kind = kind, tx = spot[1], ty = spot[2] }
+  local list = self.progress.extra_chests
+  list[#list + 1] = ec
+  self:restore_extra_chest(ec)
+  return self:chest_index_at(ec.tx, ec.ty)
 end
 
 function TempleState:open_chest(i)

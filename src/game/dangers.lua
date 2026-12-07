@@ -175,7 +175,11 @@ function Dangers:update_piranhas(dt, p, health)
         local dx, dy = p.x - pr.tx, p.y - pr.ty
         if dx * dx + dy * dy <= spec.bite_radius * spec.bite_radius then
           pr.bitten = true
-          if health:hit(spec.damage) then self:emit("creature_hit", { kind = "piranha" }) end
+          if self.piranha_proof then
+            self:emit("piranha_blocked") -- bottes de randonnée : la morsure ne passe pas (07/12/2026)
+          elseif health:hit(spec.damage) then
+            self:emit("creature_hit", { kind = "piranha" })
+          end
         end
       end
       if pr.timer <= 0 then pr.state, pr.timer = "splash", spec.splash end

@@ -46,6 +46,17 @@ local ACTION_NAMES = {
   item_3 = "Antidote",
 }
 
+-- Protections des vêtements portés (data/garments.lua, champ protects) : bottes → piranhas sans effet
+function MovementTest:apply_garment_protections()
+  if not (self.state and self.dangers) then return end
+  local owned = {}
+  for _, id in ipairs(self.state.progression.garments or {}) do owned[id] = true end
+  self.dangers.piranha_proof = false
+  for _, g in ipairs(require("data.garments")) do
+    if owned[g.id] and g.protects == "piranha" then self.dangers.piranha_proof = true end
+  end
+end
+
 function MovementTest:open_pause()
   local entries
   if self.on_exit then
@@ -135,6 +146,7 @@ function MovementTest.new(options)
   if self.state and self.renderer.character then
     self.renderer.character:set_garments(self.state.progression.garments) -- vêtements portés
   end
+  self:apply_garment_protections()
   self.renderer.dangers, self.renderer.health, self.renderer.items = self.dangers, self.health, self.items
   self.renderer.lighting.preset = session.settings:get("lighting_preset") or 1
   if self.state then
@@ -603,6 +615,11 @@ function MovementTest:handle_danger_events(events)
       self.player.vx, self.player.vy = 0, 0
       self.camera:shake(3, 0.25)
       self.hud:message("Clac ! Je suis pris au piège !")
+    elseif t == "piranha_blocked" then
+      if not self.piranha_told then -- une fois par visite
+        self.piranha_told = true
+        self.hud:message("Ha ! Mes bottes me protègent des piranhas !")
+      end
     elseif t == "creature_hit" and e.kind == "piranha" then
       self.hud:message("Aïe ! Un piranha ! Je sors vite de l'eau !")
     elseif t == "fell" then
@@ -692,6 +709,7 @@ function MovementTest:handle_events(events)
       self.player:celebrate()
       self:react(dcfg.portraits.joy)
       if self.renderer.character then self.renderer.character:set_garments(self.state.progression.garments) end
+      self:apply_garment_protections()
       self.hud:message(e.garment.worn)
       self.save_soon = true
     elseif t == "fragment" then
