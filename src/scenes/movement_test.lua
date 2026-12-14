@@ -595,6 +595,7 @@ function MovementTest:handle_danger_events(events)
       self.camera:shake(2, 0.2)
       self.hurt_flash = 0.25
       self:react(dcfg.portraits.hurt)
+      sfx.play("hurt") -- « aïe » comique à chaque dégât (14/12/2026)
     elseif t == "poisoned" then
       self.hud:message("Je suis empoisonné ! Vite, un antidote (touche 3) !")
     elseif t == "cured" then

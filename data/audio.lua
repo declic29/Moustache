@@ -14,6 +14,8 @@ return {
                                      -- secret (salle au trésor) ; silence final coupé (8 s → 3,5 s), 14/12/2026
     menu_select = { file = "assets/audio/sfx/menu_select.mp3", volume = 0.7 }, -- option validée (menu pause,
                                      -- écran titre) ; silence final coupé (5,7 s → 2,7 s), 14/12/2026
+    hurt = { file = "assets/audio/sfx/hurt.mp3", volume = 0.8 }, -- le héros perd un cœur (coup ou poison),
+                                     -- 14/12/2026 ; 0,8 s, rien à couper
     key = { file = "assets/audio/sfx/key.mp3", volume = 0.8 },   -- clé ramassée (ancienne ou des sorties) ; silence final coupé (8,4 s → 4 s)
   },
 }
