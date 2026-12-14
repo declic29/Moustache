@@ -679,6 +679,7 @@ function MovementTest:handle_events(events)
       cam:shake(icfg.secret_shake[1] + 1, 0.35)
       self.renderer:dust_burst({ { e.tx, e.ty } })
       hud:message("Un passage s'ouvre ! Vite, avant que les pièces disparaissent !")
+      sfx.play("secret_open") -- explosion 8 bits (14/12/2026)
       self.save_soon = true
     elseif t == "vault_vanish" then
       self.renderer:coin_vanish(e.tiles)

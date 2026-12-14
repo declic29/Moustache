@@ -2,6 +2,7 @@
 local display = require("src.platform.display")
 local scenes = require("src.core.scene_manager")
 local text = require("src.ui.text")
+local StoneButton = require("src.ui.stone_button")
 local widgets = require("src.ui.widgets")
 local session = require("src.progression.session")
 local log = require("src.core.log")
@@ -64,6 +65,16 @@ function Title:layout()
   local w = math.floor(display.mm(52))
   local h = math.floor(display.mm(10))
   local gap = math.floor(display.mm(3))
+  -- Boutons « pierre orange » du menu pause (14/12/2026) : hauteur = image × facteur entier
+  if StoneButton.image() then
+    local k = StoneButton.scale_for(math.max(display.mm(11), safe.h * 0.085))
+    self.button_k = k
+    local bh, bw = StoneButton.size(k)
+    h = bh
+    w = math.max(bw, math.floor(display.mm(52)))
+    for _, b in ipairs(self.buttons) do w = math.max(w, math.ceil(StoneButton.width_for(b.label, k))) end
+    gap = math.floor(math.max(display.mm(1.5), k * 3))
+  end
   local total = #self.buttons * h + (#self.buttons - 1) * gap
   local x = math.floor(safe.x + safe.w - w - display.mm(8))
   local y = math.floor(safe.y + (safe.h - total) / 2)
@@ -166,7 +177,9 @@ function Title:draw()
   lg.setColor(0.92, 0.90, 0.84, 1)
   lg.printf(status, left, sy, width)
   local bf = text.get("normal")
-  for _, b in ipairs(self.buttons) do b:draw(bf) end
+  for _, b in ipairs(self.buttons) do
+    if not (self.button_k and StoneButton.draw(b, self.button_k)) then b:draw(bf) end
+  end
   lg.pop()
 end
 
