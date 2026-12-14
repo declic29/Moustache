@@ -200,6 +200,10 @@ Illustration du développeur (stèle de pierre dans la jungle, chapeau, torche, 
 
 Puis l'**antidote**, même présentation (fiole verte à bouchon de liège, 22×30, `_sources/ui/make_antidote_icon.py`, provisoire) : quand le chat est empoisonné et qu'il reste un antidote, lueur verte qui pulse et chiffre vert.
 
+## 5 tervicies. Écran titre (14/12/2026)
+
+Titre « MOUSTACHE » en grand lettrage BD doré (Bangers, ombre portée), « et la patte du destin » dessous en orangé. Fond : illustration du développeur (Moustache fuit le temple qui s'effondre, idole dorée à droite), qui couvre tout l'écran (recadrée au besoin), avec un voile sombre en dégradé en haut à gauche sous le titre et un cartouche sombre sous le texte d'état. Boutons à droite.
+
 ## 6. Personnage principal
 
 **Chat aventurier (personnage par défaut depuis le 03/12/2026).** Sources : rendus 3D d'un chat roux fournis par le développeur (`_sources/cat/walk_*.apng`, 4 directions × 8 images, 12 images/s). Ils ont été **convertis en pixel art 16 bits** par `_sources/cat/make_cat_sprites.py` : réduction par blocs à environ 32 px de haut (images de 37×34 px) en gardant les yeux et les rayures, palette de 6 tons de pelage, contour sombre, et **sac à dos d'aventurier en cuir** dessiné par-dessus (rabat, boucle, rabat rouge) : de dos, de profil (sur le flanc), et bretelles visibles de face.

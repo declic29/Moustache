@@ -110,6 +110,24 @@ function Title:draw()
   lg.origin()
   lg.clear(0.06, 0.09, 0.05, 1)
   local safe = display.safe
+  -- Fond (14/12/2026) : illustration du développeur, qui couvre tout l'écran (recadrée si besoin)
+  if self.background == nil then
+    local path = "assets/gfx/title_background.jpg"
+    self.background = love.filesystem.getInfo(path, "file") and love.graphics.newImage(path) or false
+  end
+  if self.background then
+    local iw, ih = self.background:getDimensions()
+    local sw, sh = display.units_w, display.units_h
+    local s = math.max(sw / iw, sh / ih)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(self.background, math.floor((sw - iw * s) / 2), math.floor((sh - ih * s) / 2), 0, s, s)
+    -- voile sombre en haut à gauche, sous le titre et le texte d'état, pour la lisibilité
+    local vw, vh = sw * 0.5, safe.y + safe.h * 0.55
+    for i = 0, 15 do
+      lg.setColor(0, 0, 0, 0.045)
+      lg.rectangle("fill", 0, 0, vw * (1 - i / 22), vh * (1 - i / 22))
+    end
+  end
   local left = math.floor(safe.x + display.mm(8))
   -- Titre (14/12/2026) : « MOUSTACHE » en grand lettrage BD, « et la patte du destin » dessous
   self.title_fonts = self.title_fonts or {}
@@ -138,9 +156,15 @@ function Title:draw()
   ty = ty + sub:getHeight()
   local font = text.get("small")
   lg.setFont(font)
-  lg.setColor(0.85, 0.85, 0.80, 1)
-  local width = math.floor(self.buttons[1].x - left - display.mm(6))
-  lg.printf(self:status_text(), left, math.floor(ty + display.mm(4)), width)
+  local status = self:status_text()
+  local width = math.floor(math.min(self.buttons[1].x - left - display.mm(6), display.units_w * 0.42))
+  local sw_, lines = font:getWrap(status, width)
+  local sy = math.floor(ty + display.mm(4))
+  lg.setColor(0, 0, 0, 0.55) -- cartouche sombre : texte lisible sur l'illustration
+  lg.rectangle("fill", left - display.mm(1.5), sy - display.mm(1), sw_ + display.mm(3),
+    #lines * font:getHeight() + display.mm(2), display.mm(1))
+  lg.setColor(0.92, 0.90, 0.84, 1)
+  lg.printf(status, left, sy, width)
   local bf = text.get("normal")
   for _, b in ipairs(self.buttons) do b:draw(bf) end
   lg.pop()
