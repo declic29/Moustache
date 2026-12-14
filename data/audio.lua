@@ -16,6 +16,8 @@ return {
                                      -- écran titre) ; silence final coupé (5,7 s → 2,7 s), 14/12/2026
     hurt = { file = "assets/audio/sfx/hurt.mp3", volume = 0.8 }, -- le héros perd un cœur (coup ou poison),
                                      -- 14/12/2026 ; 0,8 s, rien à couper
+    artifact = { file = "assets/audio/sfx/artifact.mp3", volume = 0.9 }, -- le héros prend l'artefact (« woohoo ! »),
+                                     -- 14/12/2026 ; 2 s, rien à couper
     key = { file = "assets/audio/sfx/key.mp3", volume = 0.8 },   -- clé ramassée (ancienne ou des sorties) ; silence final coupé (8,4 s → 4 s)
   },
 }

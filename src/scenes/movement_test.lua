@@ -663,7 +663,10 @@ function MovementTest:handle_events(events)
       hud:message(e.opened > 0 and "J'entends un mécanisme s'ouvrir au loin…" or "Clac !")
       self.save_soon = true
     elseif t == "artifact" then
-      if not self.escape then self:start_escape(0) end
+      if not self.escape then
+        sfx.play("artifact") -- cri de joie (14/12/2026)
+        self:start_escape(0)
+      end
     elseif t == "plate" then
       cam:shake(icfg.lever_shake[1], icfg.lever_shake[2])
       hud:message(e.opened > 0 and "Clic ! J'entends des pics se baisser…" or "Quelque chose a bougé !")
