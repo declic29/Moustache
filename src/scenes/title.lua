@@ -6,6 +6,7 @@ local StoneButton = require("src.ui.stone_button")
 local widgets = require("src.ui.widgets")
 local session = require("src.progression.session")
 local log = require("src.core.log")
+local sfx = require("src.audio.sfx")
 
 local Title = {}
 Title.__index = Title
@@ -31,7 +32,10 @@ end
 function Title:build_buttons()
   local profile = session.profile
   self.buttons = {}
-  local function add(label, fn) self.buttons[#self.buttons + 1] = widgets.button({ label = label, on_press = fn }) end
+  local function add(label, fn) -- son de validation sur chaque option (14/12/2026)
+    self.buttons[#self.buttons + 1] = widgets.button({ label = label,
+      on_press = function(...) sfx.play("menu_select"); return fn(...) end })
+  end
   if profile:has_game() then
     add(profile:pending_suspend() and "Reprendre le temple" or "Continuer", function()
       local resume = profile:consume_suspend()

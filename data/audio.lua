@@ -12,6 +12,8 @@ return {
     idol_room = { file = "assets/audio/sfx/idol_room.mp3", volume = 0.9 }, -- entrée dans la salle de l'idole
     secret_open = { file = "assets/audio/sfx/secret_open.mp3", volume = 0.85 }, -- dalle qui ouvre un passage
                                      -- secret (salle au trésor) ; silence final coupé (8 s → 3,5 s), 14/12/2026
+    menu_select = { file = "assets/audio/sfx/menu_select.mp3", volume = 0.7 }, -- option validée (menu pause,
+                                     -- écran titre) ; silence final coupé (5,7 s → 2,7 s), 14/12/2026
     key = { file = "assets/audio/sfx/key.mp3", volume = 0.8 },   -- clé ramassée (ancienne ou des sorties) ; silence final coupé (8,4 s → 4 s)
   },
 }

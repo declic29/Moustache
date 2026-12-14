@@ -5,6 +5,7 @@ local display = require("src.platform.display")
 local text = require("src.ui.text")
 local widgets = require("src.ui.widgets")
 local overlay = require("src.ui.debug_overlay")
+local sfx = require("src.audio.sfx")
 
 local Pause = {}
 Pause.__index = Pause
@@ -85,6 +86,11 @@ function Pause.new(extra)
       label = "Quitter",
       on_press = function() love.event.quit() end,
     })
+  end
+  -- son de validation sur chaque option (14/12/2026)
+  for _, b in ipairs(self.buttons) do
+    local press = b.on_press
+    b.on_press = function(...) sfx.play("menu_select"); return press(...) end
   end
   -- 6 cases sur le panneau : sans place pour tout, le débogage (aussi au clavier) passe en dernier
   if panel_image() and #self.buttons > #SLOTS then
