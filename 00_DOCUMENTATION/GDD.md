@@ -1,5 +1,7 @@
 # GDD — Game Design Document
-## L'AVENTURIER
+## MOUSTACHE ET LA PATTE DU DESTIN
+
+*Titre fixé le 14/12/2026 (anciennement « L'AVENTURIER »).*
 
 Version du document : 0.1 (Mission 00 — cadrage)
 Statut : proposition, à valider. Les points marqués **[À DÉCIDER]** sont recensés dans `GAME_RULES.md` §12.
@@ -10,7 +12,7 @@ Statut : proposition, à valider. Les points marqués **[À DÉCIDER]** sont rec
 
 > Explorer un temple oublié sans pression, comprendre ses mécanismes, s'emparer de l'artefact… puis fuir pendant que tout s'écroule.
 
-L'AVENTURIER est un jeu solo d'exploration de labyrinthes en vue de dessus, en pixel art 16 bits, pensé d'abord pour le smartphone en paysage. Il alterne deux temps contrastés :
+« Moustache et la patte du destin » est un jeu solo d'exploration de labyrinthes en vue de dessus, en pixel art 16 bits, pensé d'abord pour le smartphone en paysage. Il alterne deux temps contrastés :
 
 1. **Exploration** : calme, curiosité, observation, aucune limite de temps.
 2. **Évasion** : tension, compte à rebours, effondrements, choix d'une sortie.
@@ -34,7 +36,7 @@ Le joueur progresse sur une carte du monde qui se dévoile au fil des sorties em
 
 ## 2. Personnage
 
-- **Depuis le 03/12/2026 : un chat aventurier** au pelage roux tigré, avec un sac à dos d'aventurier (choix du développeur, d'après ses propres rendus). L'aventurier humain reste disponible en option (`player_character` dans `data/game.lua`). Voir `ART_DIRECTION.md` §6.
+- **Depuis le 03/12/2026 : un chat aventurier** — il s'appelle **Moustache** (14/12/2026) — au pelage roux tigré, avec un sac à dos d'aventurier (choix du développeur, d'après ses propres rendus). L'aventurier humain reste disponible en option (`player_character` dans `data/game.lua`). Voir `ART_DIRECTION.md` §6.
 - Spécification initiale (conservée pour mémoire) :
 - Un aventurier **original** (aucune référence à une licence existante), silhouette reconnaissable : chapeau, sacoche, couleur dominante distinctive (voir `ART_DIRECTION.md`).
 - Pas de nom imposé à ce stade **[À DÉCIDER]**.

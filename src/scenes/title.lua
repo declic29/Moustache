@@ -110,16 +110,37 @@ function Title:draw()
   lg.origin()
   lg.clear(0.06, 0.09, 0.05, 1)
   local safe = display.safe
-  local title_font = text.get("title")
-  lg.setFont(title_font)
-  lg.setColor(0.95, 0.80, 0.45, 1)
   local left = math.floor(safe.x + display.mm(8))
-  lg.print("L'AVENTURIER", left, math.floor(safe.y + safe.h * 0.25))
+  -- Titre (14/12/2026) : « MOUSTACHE » en grand lettrage BD, « et la patte du destin » dessous
+  self.title_fonts = self.title_fonts or {}
+  local function bd(size)
+    if not self.title_fonts[size] then
+      local path = "assets/fonts/Bangers-Regular.ttf"
+      self.title_fonts[size] = love.filesystem.getInfo(path, "file") and love.graphics.newFont(path, size)
+        or love.graphics.newFont(size)
+    end
+    return self.title_fonts[size]
+  end
+  local big = bd(math.floor(math.max(48, display.mm(16), safe.h * 0.15) + 0.5))
+  local sub = bd(math.floor(math.max(24, display.mm(7), safe.h * 0.065) + 0.5))
+  local ty = math.floor(safe.y + safe.h * 0.14)
+  local function shadowed(str, x, y, f, r, g, b)
+    lg.setFont(f)
+    local o = math.max(2, math.floor(f:getHeight() / 18))
+    lg.setColor(0.08, 0.04, 0.02, 0.9)
+    lg.print(str, x + o, y + o)
+    lg.setColor(r, g, b, 1)
+    lg.print(str, x, y)
+  end
+  shadowed("MOUSTACHE", left, ty, big, 0.98, 0.78, 0.30)
+  ty = ty + math.floor(big:getHeight() * 0.92)
+  shadowed("et la patte du destin", left + display.mm(1), ty, sub, 0.92, 0.62, 0.26)
+  ty = ty + sub:getHeight()
   local font = text.get("small")
   lg.setFont(font)
   lg.setColor(0.85, 0.85, 0.80, 1)
   local width = math.floor(self.buttons[1].x - left - display.mm(6))
-  lg.printf(self:status_text(), left, math.floor(safe.y + safe.h * 0.25 + title_font:getHeight() + display.mm(4)), width)
+  lg.printf(self:status_text(), left, math.floor(ty + display.mm(4)), width)
   local bf = text.get("normal")
   for _, b in ipairs(self.buttons) do b:draw(bf) end
   lg.pop()

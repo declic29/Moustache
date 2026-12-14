@@ -167,7 +167,7 @@ function DeviceTest:build_report()
   local s = display.safe
   local sl = display.safe_logical
 
-  add("L'Aventurier %s - rapport appareil", game_cfg.version)
+  add("Moustache et la patte du destin %s - rapport appareil", game_cfg.version)
   add("OS : %s | LOVE %d.%d.%d (%s)", love.system.getOS(), major, minor, revision, codename)
   if major ~= 11 or minor ~= 5 then
     add("ATTENTION : version de LOVE differente de la cible 11.5")

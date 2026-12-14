@@ -1,11 +1,11 @@
-# CLAUDE.md — Règles permanentes du projet L'AVENTURIER
+# CLAUDE.md — Règles permanentes du projet « MOUSTACHE ET LA PATTE DU DESTIN » (anciennement L'AVENTURIER)
 
 Ce fichier est lu au début de chaque session de développement. Il prime sur toute habitude par défaut.
 La documentation de référence se trouve dans `00_DOCUMENTATION/`. En cas de conflit entre un document et ce fichier, ce fichier l'emporte ; signaler le conflit.
 
 ## 1. Identité du projet
 
-- Jeu : **L'AVENTURIER** — aventure / exploration / labyrinthes / trésors / évasion.
+- Jeu : **Moustache et la patte du destin** (titre fixé le 14/12/2026, anciennement « L'AVENTURIER ») — aventure / exploration / labyrinthes / trésors / évasion. Le héros est un chat aventurier nommé **Moustache**. Le dossier de sauvegarde garde l'identité technique `laventurier` (ne pas la changer).
 - Technologie : **LÖVE 11.5 / Lua (LuaJIT 2.1)** sur toutes les plateformes (PC et Android en 11.5). Ne pas utiliser d'API propre à LÖVE 12.0 (préversion envisagée le 01/12/2026 puis écartée le 02/12/2026).
 - Solo uniquement. Vue de dessus permanente. Pixel art rétro 16 bits.
 - **Mobile First**, orientation **paysage uniquement**. Objectif 60 FPS.

@@ -46,7 +46,7 @@ function app.load()
 
   local major, minor, revision, codename = love.getVersion()
   log.info("Démarrage du jeu (horloge LÖVE : %.1f s)", love.timer.getTime())
-  log.info("L'Aventurier %s — LÖVE %d.%d.%d (%s) — %s",
+  log.info("Moustache et la patte du destin %s — LÖVE %d.%d.%d (%s) — %s",
     game_cfg.version, major, minor, revision, codename, love.system.getOS())
 
   if major ~= 11 or minor ~= 5 then
