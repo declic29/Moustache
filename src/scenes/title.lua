@@ -136,39 +136,43 @@ function Title:draw()
     local s = math.max(sw / iw, sh / ih)
     lg.setColor(1, 1, 1, 1)
     lg.draw(self.background, math.floor((sw - iw * s) / 2), math.floor((sh - ih * s) / 2), 0, s, s)
-    -- voile sombre en haut à gauche, sous le titre et le texte d'état, pour la lisibilité
-    local vw, vh = sw * 0.5, safe.y + safe.h * 0.55
+    -- voile sombre léger en haut à gauche, sous le logo et le texte d'état
+    local vw, vh = sw * 0.45, safe.y + safe.h * 0.45
     for i = 0, 15 do
-      lg.setColor(0, 0, 0, 0.045)
+      lg.setColor(0, 0, 0, 0.022)
       lg.rectangle("fill", 0, 0, vw * (1 - i / 22), vh * (1 - i / 22))
     end
   end
   local left = math.floor(safe.x + display.mm(8))
-  -- Titre (14/12/2026) : « MOUSTACHE » en grand lettrage BD, « et la patte du destin » dessous
-  self.title_fonts = self.title_fonts or {}
-  local function bd(size)
-    if not self.title_fonts[size] then
-      local path = "assets/fonts/Bangers-Regular.ttf"
-      self.title_fonts[size] = love.filesystem.getInfo(path, "file") and love.graphics.newFont(path, size)
-        or love.graphics.newFont(size)
-    end
-    return self.title_fonts[size]
+  -- Logo du titre (illustration du développeur, 15/12/2026) en haut à gauche, sur les éboulis du fond,
+  -- avec une ombre portée douce et un très léger balancement ; à défaut, le titre en lettrage BD
+  if self.logo == nil then
+    local path = "assets/gfx/title_logo.png"
+    self.logo = love.filesystem.getInfo(path, "file") and love.graphics.newImage(path) or false
   end
-  local big = bd(math.floor(math.max(48, display.mm(16), safe.h * 0.15) + 0.5))
-  local sub = bd(math.floor(math.max(24, display.mm(7), safe.h * 0.065) + 0.5))
-  local ty = math.floor(safe.y + safe.h * 0.14)
-  local function shadowed(str, x, y, f, r, g, b)
-    lg.setFont(f)
-    local o = math.max(2, math.floor(f:getHeight() / 18))
-    lg.setColor(0.08, 0.04, 0.02, 0.9)
-    lg.print(str, x + o, y + o)
-    lg.setColor(r, g, b, 1)
-    lg.print(str, x, y)
+  local ty
+  if self.logo then
+    local iw, ih = self.logo:getDimensions()
+    local max_w = math.min(display.units_w * 0.37, self.buttons[1].x - left - display.mm(6))
+    local sc = max_w / iw
+    local lw, lh = iw * sc, ih * sc
+    local t = love.timer.getTime()
+    local bob = math.sin(t * 1.1) * lh * 0.012
+    local rot = math.sin(t * 0.7) * 0.008
+    local lx, ly = left - display.mm(1), math.floor(safe.y + display.mm(2))
+    local cx, cy = lx + lw / 2, ly + lh / 2
+    lg.setColor(0, 0, 0, 0.45) -- ombre portée
+    lg.draw(self.logo, cx + lh * 0.03, cy + lh * 0.05 + bob, rot, sc, sc, iw / 2, ih / 2)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(self.logo, cx, cy + bob, rot, sc, sc, iw / 2, ih / 2)
+    ty = ly + lh
+  else
+    local big = love.graphics.newFont(math.floor(math.max(48, safe.h * 0.15)))
+    lg.setFont(big)
+    lg.setColor(0.98, 0.78, 0.30, 1)
+    lg.print("Moustache et la patte du destin", left, safe.y + safe.h * 0.14)
+    ty = safe.y + safe.h * 0.14 + big:getHeight()
   end
-  shadowed("MOUSTACHE", left, ty, big, 0.98, 0.78, 0.30)
-  ty = ty + math.floor(big:getHeight() * 0.92)
-  shadowed("et la patte du destin", left + display.mm(1), ty, sub, 0.92, 0.62, 0.26)
-  ty = ty + sub:getHeight()
   local font = text.get("small")
   lg.setFont(font)
   local status = self:status_text()

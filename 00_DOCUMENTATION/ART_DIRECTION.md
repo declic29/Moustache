@@ -202,7 +202,7 @@ Puis l'**antidote**, même présentation (fiole verte à bouchon de liège, 22×
 
 ## 5 tervicies. Écran titre (14/12/2026)
 
-Titre « MOUSTACHE » en grand lettrage BD doré (Bangers, ombre portée), « et la patte du destin » dessous en orangé. Fond : illustration du développeur (Moustache fuit le temple qui s'effondre, idole dorée à droite), qui couvre tout l'écran (recadrée au besoin), avec un voile sombre en dégradé en haut à gauche sous le titre et un cartouche sombre sous le texte d'état. Boutons à droite, au même dessin que les cases du menu pause (« pierre orange » détourée de l'illustration du panneau, `assets/gfx/stone_button.png`, `src/ui/stone_button.lua`) : bouts biseautés fixes, milieu étiré à la largeur du plus long libellé, lettrage BD brun gravé, la pierre s'éclaire à l'appui.
+Logo du titre (illustration du développeur, 15/12/2026, `_sources/ui/make_title_logo.py` → `assets/gfx/title_logo.png`, trous transparents bouchés) en haut à gauche, sur les éboulis du fond, à 37 % de la largeur de l'écran, avec une ombre portée douce et un très léger balancement (il laisse le chat entier visible). Avant le logo : titre en lettrage BD. Fond : illustration du développeur (Moustache fuit le temple qui s'effondre, idole dorée à droite), qui couvre tout l'écran (recadrée au besoin), avec un voile sombre en dégradé en haut à gauche sous le titre et un cartouche sombre sous le texte d'état. Boutons à droite, au même dessin que les cases du menu pause (« pierre orange » détourée de l'illustration du panneau, `assets/gfx/stone_button.png`, `src/ui/stone_button.lua`) : bouts biseautés fixes, milieu étiré à la largeur du plus long libellé, lettrage BD brun gravé, la pierre s'éclaire à l'appui.
 
 ## 6. Personnage principal
 
