@@ -441,6 +441,30 @@ function WorldMap:draw_nodes()
   local k = self.icon_k
   local font = text.get("small")
   lg.setFont(font)
+  -- Parchemins des noms : jamais l'un sur l'autre (le suivant descend sous celui qu'il toucherait)
+  local placed, label_top = {}, {}
+  do
+    local p, _, pk = self:scroll_assets()
+    local lh = p and p.h * pk or 20
+    for _, n in ipairs(self:visible_nodes()) do
+      local def = world_map.node_def(n.id)
+      local x, y = self:node_pos(def)
+      local w = self:scroll_width(def.name)
+      local top = y + 3 * k
+      local moved = true
+      while moved do
+        moved = false
+        for _, r in ipairs(placed) do
+          if x - w / 2 < r[1] + r[3] and x + w / 2 > r[1] and top < r[2] + r[4] and top + lh > r[2] then
+            top = r[2] + r[4] + math.max(1, pk or 1)
+            moved = true
+          end
+        end
+      end
+      placed[#placed + 1] = { x - w / 2, top, w, lh }
+      label_top[n.id] = top
+    end
+  end
   for _, n in ipairs(self:visible_nodes()) do
     local def = world_map.node_def(n.id)
     local x, y = self:node_pos(def)
@@ -474,13 +498,9 @@ function WorldMap:draw_nodes()
       lg.setColor(1, 1, 1, alpha)
       lg.draw(self.icons, self.icon_quads[icon], math.floor(x - 12 * k), math.floor(y - 20 * k + bob), 0, k, k)
     end
-    -- nom sous le temple
-    local name = def.name
-    local nw = font:getWidth(name)
-    lg.setColor(0, 0, 0, 0.55 * alpha)
-    lg.rectangle("fill", x - nw / 2 - display.mm(1), y + 4 * k, nw + display.mm(2), font:getHeight() + display.mm(0.6), display.mm(0.8))
-    lg.setColor(1, 0.95, 0.8, alpha)
-    lg.print(name, math.floor(x - nw / 2), math.floor(y + 4 * k + display.mm(0.3)))
+    -- nom sous le temple, sur un parchemin, en lettrage BD (15/12/2026)
+    self:draw_scroll(def.name, x, label_top[n.id] or (y + 3 * k), alpha)
+    lg.setFont(font)
   end
   -- Monde suivant annoncé : panneau au bord droit
   for _, w in ipairs(world_map.data.worlds) do
@@ -489,11 +509,9 @@ function WorldMap:draw_nodes()
       lg.setColor(1, 1, 1, 1)
       lg.draw(self.icons, self.icon_quads[4], math.floor(x - 12 * k), math.floor(y - 20 * k), 0, k, k)
       local label = w.name .. " (à venir)"
-      local lw = font:getWidth(label)
-      lg.setColor(0, 0, 0, 0.6)
-      lg.rectangle("fill", x - lw - display.mm(1), y + 4 * k, lw + display.mm(2), font:getHeight() + display.mm(0.6), display.mm(0.8))
-      lg.setColor(0.85, 0.85, 1, 1)
-      lg.print(label, math.floor(x - lw), math.floor(y + 4 * k + display.mm(0.3)))
+      local sw = self:scroll_width(label)
+      self:draw_scroll(label, x - sw / 2 + 4 * k, y + 3 * k, 1)
+      lg.setFont(font)
     end
   end
   -- Le chat, en entier, comme dans les temples : sur le chemin ou devant le temple
@@ -563,7 +581,8 @@ function WorldMap:draw_panel()
       #(p.exits_discovered or {}), p.fragment_taken and "oui" or "non",
       (#(p.relics_taken or {}) > 0) and "oui" or "non")
   end
-  local title_font, font = text.get("normal"), text.get("small")
+  local _, bd = self:scroll_assets()
+  local title_font, font = bd, text.get("small") -- nom du temple en lettrage BD (15/12/2026)
   local w = 0
   for _, l in ipairs(lines) do w = math.max(w, font:getWidth(l)) end
   w = math.max(w, title_font:getWidth(def.name)) + mm(8)
@@ -582,6 +601,71 @@ function WorldMap:draw_panel()
   for i, l in ipairs(lines) do
     lg.print(l, x + mm(4), y + mm(3) + title_font:getHeight() + (i - 1) * (font:getHeight() + mm(0.5)))
   end
+end
+
+-- Parchemin des noms (assets/gfx/parchment.png, 15/12/2026) : rouleaux aux deux bouts, papier étiré à la
+-- longueur du nom, lettrage BD (Bangers, comme l'écran titre) brun foncé. cx : centre, top : haut.
+local PARCH_CAP_L, PARCH_CAP_R = 9, 9
+
+function WorldMap:scroll_assets()
+  if self.parch == nil then
+    self.parch = false
+    if love.filesystem.getInfo("assets/gfx/parchment.png", "file") then
+      local img = love.graphics.newImage("assets/gfx/parchment.png")
+      img:setFilter("nearest", "nearest")
+      local w, h = img:getDimensions()
+      self.parch = { img = img, w = w, h = h,
+        l = love.graphics.newQuad(0, 0, PARCH_CAP_L, h, w, h),
+        m = love.graphics.newQuad(PARCH_CAP_L, 0, w - PARCH_CAP_L - PARCH_CAP_R, h, w, h),
+        r = love.graphics.newQuad(w - PARCH_CAP_R, 0, PARCH_CAP_R, h, w, h) }
+    end
+  end
+  local size = math.floor(math.max(18, display.mm(3.6), display.units_h * 0.03) + 0.5)
+  self.scroll_fonts = self.scroll_fonts or {}
+  if not self.scroll_fonts[size] then
+    local path = "assets/fonts/Bangers-Regular.ttf"
+    self.scroll_fonts[size] = love.filesystem.getInfo(path, "file") and love.graphics.newFont(path, size)
+      or love.graphics.newFont(size)
+  end
+  local font = self.scroll_fonts[size]
+  local k = self.parch and math.max(1, math.ceil(font:getHeight() * 1.45 / self.parch.h)) or 1
+  return self.parch, font, k
+end
+
+function WorldMap:scroll_width(label)
+  local p, font, k = self:scroll_assets()
+  if not p then return font:getWidth(label) end
+  return font:getWidth(label) + (PARCH_CAP_L + PARCH_CAP_R + 4) * k
+end
+
+function WorldMap:draw_scroll(label, cx, top, alpha)
+  local lg = love.graphics
+  local p, font, k = self:scroll_assets()
+  local tw = font:getWidth(label)
+  if not p then
+    lg.setFont(font)
+    lg.setColor(0, 0, 0, 0.55 * alpha)
+    lg.rectangle("fill", cx - tw / 2 - display.mm(1), top, tw + display.mm(2), font:getHeight(), display.mm(0.8))
+    lg.setColor(1, 0.95, 0.8, alpha)
+    lg.print(label, math.floor(cx - tw / 2), math.floor(top))
+    return
+  end
+  local mid_w = tw + 4 * k
+  local total = (PARCH_CAP_L + PARCH_CAP_R) * k + mid_w
+  local x = math.floor(cx - total / 2)
+  top = math.floor(top)
+  lg.setColor(0, 0, 0, 0.3 * alpha) -- ombre portée sur la carte
+  lg.rectangle("fill", x + 2 * k, top + 3 * k, total - k, (p.h - 1) * k, 2 * k)
+  lg.setColor(1, 1, 1, alpha)
+  lg.draw(p.img, p.l, x, top, 0, k, k)
+  lg.draw(p.img, p.m, x + PARCH_CAP_L * k, top, 0, mid_w / (p.w - PARCH_CAP_L - PARCH_CAP_R), k)
+  lg.draw(p.img, p.r, x + PARCH_CAP_L * k + mid_w, top, 0, k, k)
+  lg.setFont(font)
+  local ty = math.floor(top + (p.h * k - font:getHeight()) / 2 + k * 0.5)
+  lg.setColor(0.36, 0.22, 0.10, 0.35 * alpha) -- encre un peu « bue » par le papier
+  lg.print(label, math.floor(cx - tw / 2) + 1, ty + 1)
+  lg.setColor(0.24, 0.12, 0.04, alpha)
+  lg.print(label, math.floor(cx - tw / 2), ty)
 end
 
 -- Invite d'action : le chat est arrêté sur un temple
