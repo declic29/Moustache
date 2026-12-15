@@ -20,4 +20,9 @@ return {
                                      -- 14/12/2026 ; 2 s, rien à couper
     key = { file = "assets/audio/sfx/key.mp3", volume = 0.8 },   -- clé ramassée (ancienne ou des sorties) ; silence final coupé (8,4 s → 4 s)
   },
+  -- Musiques (15/12/2026), en boucle ; le temple qui joue un morceau le dit dans data/world.lua (music)
+  music = {
+    maze = { file = "assets/audio/music/winding_through_the_maze.ogg", volume = 0.55 }, -- « Winding Through
+                                     -- the Maze » : 1er temple ; 0,4 s de silence retiré au début et à la fin
+  },
 }

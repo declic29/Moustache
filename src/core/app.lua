@@ -1,5 +1,6 @@
 -- src/core/app.lua — Application : installe les callbacks LÖVE, boucle à pas fixe,
 -- routage des entrées vers la pile de scènes, cycle de vie.
+local music = require("src.audio.music")
 local game_cfg = require("data.game")
 local log = require("src.core.log")
 local events = require("src.core.events")
@@ -88,6 +89,7 @@ end
 
 function app.update(dt)
   local started = love.timer.getTime()
+  music.update(math.min(dt, 0.25)) -- fondus des musiques (15/12/2026)
   frames_since_start = frames_since_start + 1
   timing.frames = frames_since_start
   if frames_since_start > 10 and dt > timing.max_raw_dt then

@@ -12,7 +12,8 @@ local DEFAULTS = {
   debug_overlay = true,
   music_volume = 1.0,   -- utilisés à partir de la Mission 10
   sfx_volume = 1.0,
-  muted = false,        -- tous les sons coupés (menu pause, 07/12/2026)
+  muted = false,
+  music_volume = 1.0,   -- musiques (15/12/2026)        -- tous les sons coupés (menu pause, 07/12/2026)
 }
 
 function Settings.new(backend)

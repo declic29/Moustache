@@ -6,6 +6,7 @@ local text = require("src.ui.text")
 local widgets = require("src.ui.widgets")
 local overlay = require("src.ui.debug_overlay")
 local sfx = require("src.audio.sfx")
+local music = require("src.audio.music")
 
 local Pause = {}
 Pause.__index = Pause
@@ -136,6 +137,11 @@ function Pause:layout()
     local row = math.floor((i - 1) / cols)
     button:set_rect(x0 + col * (w + gap), y0 + row * (h + gap), w, h)
   end
+end
+
+-- La musique du jeu continue, plus bas, pendant la pause
+function Pause:update(dt)
+  music.hold(0.35)
 end
 
 function Pause:display_changed()

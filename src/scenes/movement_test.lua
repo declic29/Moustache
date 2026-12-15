@@ -12,6 +12,7 @@ local Player = require("src.game.player")
 local Camera = require("src.render.camera")
 local TempleRenderer = require("src.render.temple_renderer")
 local TouchControls = require("src.ui.touch_controls")
+local music = require("src.audio.music")
 local sfx = require("src.audio.sfx")
 local text = require("src.ui.text")
 local session = require("src.progression.session")
@@ -110,6 +111,9 @@ function MovementTest.new(options)
 
   -- Mode monde : temple de la partie, sauvegarde des cases explorées et de la position
   self.entry = options.entry
+  -- musique du temple (data/world.lua, champ music), 15/12/2026
+  local node = self.entry and self.entry.key and require("src.world.world_map").node_def(self.entry.key)
+  self.music_track = node and node.music
   if self.temple then
     -- État du temple (Mission 06). Hors mode monde : état local, non sauvegardé.
     local profile = self.entry and session.profile
@@ -824,6 +828,7 @@ function MovementTest:persist_now()
 end
 
 function MovementTest:update(dt)
+  if self.music_track then music.want(self.music_track) end
   self.renderer:update(dt)
   self.camera:update(dt)
   if self.hud then self.hud:update(dt) end
