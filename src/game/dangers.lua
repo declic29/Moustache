@@ -374,7 +374,15 @@ function Dangers:update_creatures(dt, p, health)
     -- Contact : le serpent ne mord que réveillé
     if not (cr.kind == "snake" and (cr.state == "sleep" or cr.state == "rest")) and
        overlap(p.x, p.y, p.hw, p.hh, cr.x, cr.y, cr.hw, cr.hh) then
-      if health:hit(spec.damage or 0, spec.poison) then self:emit("creature_hit", { kind = cr.kind }) end
+      if cr.kind == "snake" and self.snake_proof then
+        -- bottes de randonnée : la morsure ne traverse pas (ni dégât ni poison), 16/12/2026
+        if (cr.blocked_until or 0) <= self.time then
+          cr.blocked_until = self.time + 1.5
+          self:emit("snake_blocked")
+        end
+      elseif health:hit(spec.damage or 0, spec.poison) then
+        self:emit("creature_hit", { kind = cr.kind })
+      end
     end
   end
 end

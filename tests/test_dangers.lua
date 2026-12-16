@@ -183,6 +183,27 @@ return {
     for _ = 1, 60 * 3 do d:update(1 / 60, p, hl); states[snake.state] = true end
     h.is_true(states.alert and states.charge, "éveil, annonce puis charge")
   end },
+  { name = "serpent : avec les bottes de randonnée, plus de poison", fn = function()
+    local function bites(proof)
+      local map = room_map()
+      local d = Dangers.new(temple_with({}, { { tx = 2, ty = 5, kind = "snake" } }), map)
+      d.snake_proof = proof
+      local hl = Health.new()
+      local p = player_at(3, 5)
+      local blocked = false
+      for _ = 1, 60 * 4 do
+        d:update(1 / 60, p, hl)
+        for _, e in ipairs(d:take_events()) do if e.type == "snake_blocked" then blocked = true end end
+      end
+      return hl, blocked
+    end
+    local hl = bites(false)
+    h.is_true(hl:poisoned(), "sans bottes : empoisonné")
+    local hl2, blocked = bites(true)
+    h.is_true(not hl2:poisoned(), "avec les bottes : pas de poison")
+    eq(hl2.hearts, cfg.health.hearts, "aucun cœur perdu")
+    h.is_true(blocked, "le serpent a tenté de mordre")
+  end },
   { name = "sablier : les dangers avancent moins vite", fn = function()
     local map = room_map()
     local a = Dangers.new(temple_with({}, { { tx = 2, ty = 2, kind = "spider" } }), map)

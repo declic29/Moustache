@@ -47,14 +47,16 @@ local ACTION_NAMES = {
   item_3 = "Antidote",
 }
 
--- Protections des vêtements portés (data/garments.lua, champ protects) : bottes → piranhas sans effet
+-- Protections des vêtements portés (data/garments.lua, champ protects) : short → piranhas sans effet,
+-- bottes → serpents sans effet (16/12/2026)
 function MovementTest:apply_garment_protections()
   if not (self.state and self.dangers) then return end
   local owned = {}
   for _, id in ipairs(self.state.progression.garments or {}) do owned[id] = true end
-  self.dangers.piranha_proof = false
+  self.dangers.piranha_proof, self.dangers.snake_proof = false, false
   for _, g in ipairs(require("data.garments")) do
     if owned[g.id] and g.protects == "piranha" then self.dangers.piranha_proof = true end
+    if owned[g.id] and g.protects == "snake" then self.dangers.snake_proof = true end
   end
 end
 
@@ -623,7 +625,12 @@ function MovementTest:handle_danger_events(events)
     elseif t == "piranha_blocked" then
       if not self.piranha_told then -- une fois par visite
         self.piranha_told = true
-        self.hud:message("Ha ! Mes bottes me protègent des piranhas !")
+        self.hud:message("Ha ! Mon short me protège des piranhas !")
+      end
+    elseif t == "snake_blocked" then
+      if not self.snake_told then -- une fois par visite
+        self.snake_told = true
+        self.hud:message("Ha ! Mes bottes me protègent des serpents !")
       end
     elseif t == "creature_hit" and e.kind == "piranha" then
       self.hud:message("Aïe ! Un piranha ! Je sors vite de l'eau !")
