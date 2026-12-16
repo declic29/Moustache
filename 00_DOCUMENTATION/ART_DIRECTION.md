@@ -218,6 +218,10 @@ L'illustration de la carte (carrée) occupe toute la largeur de l'écran ; plus 
 
 Planche `assets/gfx/flame_jet.png` (`_sources/traps/make_flames.py`, dessinée pixel par pixel en attendant une planche du développeur) : 6 cases de 16 × 32 : bouche à flammes froide (dalle de pierre ronde et grille de fer), bouche qui rougeoie (avertissement, avec fumée), puis 4 images de flamme (contour rouge sombre, orange, jaune, cœur presque blanc, étincelles), 12 images/s. La flamme est triée en profondeur (le chat passe devant ou derrière) et éclaire d'une lueur orangée qui vacille. Bouches éteintes (avant le 3e labyrinthe) : invisibles.
 
+## 5 quatervicies quater. Scorpion animé (16/12/2026)
+
+Planche du développeur (6 rangées : repos, marche, course, attaque, blessé, mort ; 40 images), convertie à la même échelle (×0,19 → cases de 35 × 26 px, pattes en bas au centre) par `_sources/creatures/make_scorpion.py` → `assets/gfx/scorpion_jungle.png`, `data/creatures/scorpion_layout.lua`. En jeu (`data/creatures/scorpion.lua`) : marche (10 images/s) quand il erre, attaque (une fois, 0,5 s, avec l'éclair blanc du coup de pince) quand il pince le chat ; retourné quand il va à droite (les images regardent à gauche) ; petite ombre au sol. Repos, course, blessé et mort sont prêts pour plus tard.
+
 ## 5 quinvicies. Écran des résultats (16/12/2026)
 
 Après une évasion réussie : illustration du développeur (ruines au coucher du soleil, statue, cascade, coffre au trésor) en fond, qui couvre l'écran, légèrement assombrie ; titre « Évasion réussie ! » avec ombre ; artefact et médaille dans un cartouche sombre translucide à gauche, détail du score dans un autre à droite (cartouches à la taille de leur contenu, liseré doré) ; bouton « Continuer » en pierre orange comme l'écran titre.

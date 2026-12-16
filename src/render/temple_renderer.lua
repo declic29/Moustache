@@ -63,6 +63,22 @@ function TempleRenderer.new(map, temple, biome)
       end
     end
   end
+  -- Scorpion animé (planche du développeur, 16/12/2026)
+  local ok_sc, sc = pcall(require, "data.creatures.scorpion")
+  if ok_sc and love.filesystem.getInfo(sc.image, "file") then
+    self.scorpion_def = sc
+    self.scorpion_image = love.graphics.newImage(sc.image)
+    self.scorpion_image:setFilter("nearest", "nearest")
+    self.scorpion_quads = {}
+    local L = sc.layout
+    local iw, ih = self.scorpion_image:getDimensions()
+    for name, row in pairs(L.rows) do
+      self.scorpion_quads[name] = {}
+      for f = 1, row.frames do
+        self.scorpion_quads[name][f] = love.graphics.newQuad((f - 1) * L.cell_w, row.row * L.cell_h, L.cell_w, L.cell_h, iw, ih)
+      end
+    end
+  end
   local ca = self.set.def.chest_anim
   if ca and love.filesystem.getInfo(ca.image, "file") then
     self.chest_image = love.graphics.newImage(ca.image)
@@ -1288,9 +1304,37 @@ function TempleRenderer:draw_snake(cr, cam_x, cam_y)
   lg.setColor(1, 1, 1, 1)
 end
 
+-- Scorpion animé (16/12/2026) : marche en errant, attaque quand il pince le chat ; les images regardent à
+-- gauche, retournées quand il va à droite
+function TempleRenderer:draw_scorpion(cr, cam_x, cam_y)
+  local lg = love.graphics
+  local sd = self.scorpion_def
+  local now = self.dangers and self.dangers.time or self.time
+  local a
+  local t
+  if cr.attack_at and now - cr.attack_at < sd.attack_time then
+    a, t = sd.anims.attack, now - cr.attack_at
+  else
+    a, t = sd.anims.walk, self.time
+  end
+  local quads = self.scorpion_quads[a.anim]
+  local n = #quads
+  local f = math.floor(t * a.fps)
+  if a.once then f = math.min(f, n - 1) else f = (f + cr.index) % n end
+  local L = sd.layout
+  local x = math.floor(cr.x - cam_x + 0.5)
+  local y = math.floor(cr.y + cr.hh + 2 - cam_y + 0.5)
+  lg.setColor(0, 0, 0, 0.3)
+  lg.ellipse("fill", x, y - 1, 9, 2)
+  lg.setColor(1, 1, 1, 1)
+  local flip = (cr.facing > 0) == (sd.faces_left == true)
+  lg.draw(self.scorpion_image, quads[f + 1], x, y, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
+end
+
 -- Créature vivante (position en pixels, regard gauche/droite, état du serpent)
 function TempleRenderer:draw_creature(cr, cam_x, cam_y)
   if cr.kind == "snake" and self.snake_image then return self:draw_snake(cr, cam_x, cam_y) end
+  if cr.kind == "scorpion" and self.scorpion_image then return self:draw_scorpion(cr, cam_x, cam_y) end
   local def, set = self.set.def, self.set
   local lg = love.graphics
   local frames = def[cr.kind] or def.spider

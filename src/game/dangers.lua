@@ -393,6 +393,7 @@ function Dangers:update_creatures(dt, p, health)
           self:emit("snake_blocked")
         end
       elseif health:hit(spec.damage or 0, spec.poison) then
+        cr.attack_at = self.time -- animation d'attaque (scorpion, 16/12/2026)
         self:emit("creature_hit", { kind = cr.kind })
       end
     end
