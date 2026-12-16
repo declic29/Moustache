@@ -4,6 +4,7 @@
 -- on_continue : appelé par le bouton (pour l'instant : retour au titre ; carte du monde en Mission 09)
 local display = require("src.platform.display")
 local text = require("src.ui.text")
+local StoneButton = require("src.ui.stone_button")
 local widgets = require("src.ui.widgets")
 
 local Result = {}
@@ -40,6 +41,13 @@ end
 function Result:layout()
   local safe, mm = display.safe, display.mm
   local w, h = math.floor(mm(42)), math.floor(mm(11))
+  if StoneButton.image() then -- bouton « pierre orange » comme l'écran titre (16/12/2026)
+    local k = StoneButton.scale_for(math.max(mm(11), safe.h * 0.085))
+    self.button_k = k
+    local bw
+    h, bw = StoneButton.size(k)
+    w = math.max(bw, math.ceil(StoneButton.width_for("Continuer", k)))
+  end
   self.buttons[1]:set_rect(math.floor(safe.x + safe.w - w - mm(6)), math.floor(safe.y + safe.h - h - mm(5)), w, h)
 end
 
@@ -65,9 +73,34 @@ function Result:draw()
   local title = text.get("title")
   local font = text.get("normal")
   local fh = font:getHeight()
+  -- Fond (16/12/2026) : ruines au coucher du soleil (illustration du développeur), couvre l'écran,
+  -- légèrement assombri ; panneaux sombres translucides sous l'artefact et sous le détail du score
+  if self.background == nil then
+    local path = "assets/gfx/result_background.jpg"
+    self.background = love.filesystem.getInfo(path, "file") and love.graphics.newImage(path) or false
+  end
+  if self.background then
+    local iw, ih = self.background:getDimensions()
+    local sw, sh = display.units_w, display.units_h
+    local s = math.max(sw / iw, sh / ih)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(self.background, math.floor((sw - iw * s) / 2), math.floor((sh - ih * s) / 2), 0, s, s)
+    lg.setColor(0, 0, 0, 0.2)
+    lg.rectangle("fill", 0, 0, sw, sh)
+  end
+  local function panel(x, y, w, h) -- cartouche sombre translucide, à la taille de son contenu
+    if not self.background then return end
+    lg.setColor(0.05, 0.03, 0.02, 0.58)
+    lg.rectangle("fill", x, y, w, h, mm(2), mm(2))
+    lg.setColor(0.95, 0.75, 0.4, 0.35)
+    lg.setLineWidth(math.max(1, mm(0.3)))
+    lg.rectangle("line", x, y, w, h, mm(2), mm(2))
+  end
 
   -- Titre
   lg.setFont(title)
+  lg.setColor(0, 0, 0, 0.75)
+  lg.printf("Évasion réussie !", safe.x + mm(0.6), safe.y + mm(5.6), safe.w, "center")
   lg.setColor(1, 0.85, 0.45, 1)
   lg.printf("Évasion réussie !", safe.x, safe.y + mm(5), safe.w, "center")
 
@@ -75,6 +108,15 @@ function Result:draw()
   local left_w = safe.w * 0.32
   local cx = safe.x + left_w / 2
   local top = safe.y + safe.h * 0.2
+  do -- cartouche de gauche : artefact + médaille
+    local ah = 0
+    if self.artifact then
+      local k = math.max(1, math.floor(math.min(safe.h * 0.38 / self.artifact:getHeight(), left_w * 0.6 / self.artifact:getWidth())))
+      ah = self.artifact:getHeight() * k + mm(3)
+    end
+    local ph = ah + mm(10) + mm(2) + fh * (self.beaten.medal and 2 or 1) + mm(1) + mm(6)
+    panel(safe.x + left_w * 0.12, top - mm(3), left_w * 0.76, ph)
+  end
   if self.artifact then
     local k = math.max(1, math.floor(math.min(safe.h * 0.38 / self.artifact:getHeight(), left_w * 0.6 / self.artifact:getWidth())))
     local aw, ah = self.artifact:getWidth() * k, self.artifact:getHeight() * k
@@ -114,6 +156,13 @@ function Result:draw()
   local widest = 0
   for _, r in ipairs(rows) do widest = math.max(widest, font:getWidth(r[1]) + mm(1) + font:getWidth(r[2])) end
   local col2 = math.floor(x + widest + mm(5))
+  do -- cartouche de droite : détail du score
+    local any_record = self.beaten.time or self.beaten.score
+    local pw = col2 + font:getWidth("+0000") - x + mm(6)
+    if any_record then pw = pw + font:getWidth("Nouveau record !") + mm(3) end
+    local ph = #rows * (fh + mm(2)) + mm(2) + title:getHeight() + mm(3) + fh + mm(6)
+    panel(x - mm(3), y - mm(3), pw, ph)
+  end
   local function line(label, value, pts, new)
     lg.setColor(1, 0.95, 0.85, 1)
     lg.print(label, x, y)
@@ -145,7 +194,9 @@ function Result:draw()
   lg.setColor(0.85, 0.85, 0.8, 1)
   lg.print("Sortie : " .. (d.exit_label or "?"), x, y)
 
-  for _, b in ipairs(self.buttons) do b:draw(font) end
+  for _, b in ipairs(self.buttons) do
+    if not (self.button_k and StoneButton.draw(b, self.button_k)) then b:draw(font) end
+  end
   lg.pop()
 end
 
