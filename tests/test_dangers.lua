@@ -204,6 +204,28 @@ return {
     eq(hl2.hearts, cfg.health.hearts, "aucun cœur perdu")
     h.is_true(blocked, "le serpent a tenté de mordre")
   end },
+  { name = "jets de flammes : éteints avant le 3e labyrinthe, brûlent ensuite, la veste protège", fn = function()
+    local function stand(enabled, proof)
+      local d = Dangers.new(temple_with({ { tx = 3, ty = 3, kind = "flames" } }), room_map())
+      d.flames_enabled, d.flame_proof = enabled, proof
+      local hl = Health.new()
+      local blocked = false
+      local p = player_at(3, 3)
+      for _ = 1, 60 * 8 do
+        d:update(1 / 60, p, hl); hl:update(1 / 60)
+        for _, e in ipairs(d:take_events()) do if e.type == "flame_blocked" then blocked = true end end
+      end
+      return hl, blocked, d.traps[1]
+    end
+    local hl, _, tr = stand(false, false)
+    eq(hl.hearts, cfg.health.hearts, "éteinte : aucun dégât")
+    h.is_true(tr.off, "éteinte : ni dessin ni danger")
+    hl = stand(true, false)
+    h.is_true(hl.hearts < cfg.health.hearts, "allumée : le chat est brûlé")
+    local hl3, blocked = stand(true, true)
+    eq(hl3.hearts, cfg.health.hearts, "avec la veste : aucun dégât")
+    h.is_true(blocked, "les flammes ont touché la veste")
+  end },
   { name = "sablier : les dangers avancent moins vite", fn = function()
     local map = room_map()
     local a = Dangers.new(temple_with({}, { { tx = 2, ty = 2, kind = "spider" } }), map)

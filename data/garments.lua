@@ -7,7 +7,7 @@
 --   icon : l'objet qui sort du coffre ; layer : calques assets/gfx/cat_<animation>__<layer>.png
 --   (générés par _sources/garments/make_<layer>.py), dessinés par-dessus le chat ;
 --   protects : danger dont le vêtement protège (« piranha » : morsures sans effet ; « snake » : plus de
---   poison des serpents) ;
+--   poison des serpents ; « flame » : jets de flammes sans effet) ;
 --   out / worn : ce que dit le chat à la sortie du coffre et au ramassage (bulle de BD).
 -- Pour en ajouter un : une ligne ici + son script de conversion (planche du développeur).
 return {
@@ -21,5 +21,6 @@ return {
     protects = "snake" },                  -- les serpents ne peuvent plus empoisonner le chat (16/12/2026)
   { id = "vest", name = "Veste d'aventurier", icon = "assets/gfx/garment_vest.png", layer = "vest",
     out = "Une veste d'aventurier sort du coffre !",
-    worn = "Une veste d'aventurier ! Je la mets tout de suite." },
+    worn = "Une veste d'aventurier ! Je la mets tout de suite.",
+    protects = "flame" },                  -- les jets de flammes ne brûlent plus le chat (16/12/2026)
 }

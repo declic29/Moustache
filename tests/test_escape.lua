@@ -272,6 +272,25 @@ return {
     end
     h.is_true(added > 0, "des coffres ont dû être ajoutés")
   end },
+  { name = "labyrinthe bonus : sans danger ni clé, pièces seulement, une sortie, 60 s, sauvegardé", fn = function()
+    local temple_codec = require("src.save.temple_codec")
+    local backend = require("src.save.backend_memory").new():as_backend()
+    for seed = 1, 150 do
+      local t = generator.generate(seed, 3, { bonus = true })
+      h.is_true(t ~= nil, "généré (" .. seed .. ")")
+      h.is_true(t.bonus, "marqué bonus")
+      eq(#t.traps + #t.creatures + #t.locks + #t.doors + #t.chests + #t.relics + #t.secrets + #t.plates, 0,
+        "aucun danger, clé, porte, coffre ni secret")
+      eq(#t.exits, 1, "une seule sortie")
+      eq(t.collapse_plan.countdown, 60, "une minute")
+      h.is_true(#t.gold >= 25, "beaucoup de pièces")
+      local st = TempleState.new(t, GridMap.from_temple(t, TS), { temple_key = "h1" })
+      h.is_true(st.fragment_chest == nil and st.garment_chest == nil, "ni carte ni vêtement")
+      eq(#t.chests, 0, "aucun coffre ajouté")
+      local back = temple_codec.decode(temple_codec.encode(t, backend), backend)
+      h.is_true(back.bonus, "le drapeau bonus survit à la sauvegarde")
+    end
+  end },
   { name = "salles au trésor : la dalle ouvre le mur, les pièces disparaissent après le délai", fn = function()
     local icfg = require("data.interactions")
     local t = generator.generate(11, 3)

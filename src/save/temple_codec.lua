@@ -47,6 +47,7 @@ function temple_codec.encode(t, backend)
     entrance = copy(t.entrance),
     treasure = copy(t.treasure), treasure_room = t.treasure_room,
     collapse_plan = copy(t.collapse_plan),
+    bonus = t.bonus,               -- labyrinthe bonus (16/12/2026)
   }
   for _, f in ipairs(ENTITY_FIELDS) do
     if f ~= "exits" then data[f] = copy(t[f]) end

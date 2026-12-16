@@ -48,15 +48,16 @@ local ACTION_NAMES = {
 }
 
 -- Protections des vêtements portés (data/garments.lua, champ protects) : short → piranhas sans effet,
--- bottes → serpents sans effet (16/12/2026)
+-- bottes → serpents sans effet, veste → flammes sans effet (16/12/2026)
 function MovementTest:apply_garment_protections()
   if not (self.state and self.dangers) then return end
   local owned = {}
   for _, id in ipairs(self.state.progression.garments or {}) do owned[id] = true end
-  self.dangers.piranha_proof, self.dangers.snake_proof = false, false
+  self.dangers.piranha_proof, self.dangers.snake_proof, self.dangers.flame_proof = false, false, false
   for _, g in ipairs(require("data.garments")) do
     if owned[g.id] and g.protects == "piranha" then self.dangers.piranha_proof = true end
     if owned[g.id] and g.protects == "snake" then self.dangers.snake_proof = true end
+    if owned[g.id] and g.protects == "flame" then self.dangers.flame_proof = true end
   end
 end
 
@@ -134,6 +135,17 @@ function MovementTest.new(options)
     self.health = Health.new(run and run.health)
     self.items = Items.new(run and run.items)
     self.dangers = Dangers.new(self.temple, self.map)
+    -- Bouches à flammes (16/12/2026) : allumées à partir du 3e labyrinthe visité (choix fait à la 1re
+    -- visite et gardé dans la progression du temple) ; toujours allumées dans le visualiseur
+    local prg = self.state.progress
+    if self.entry and prg.flames == nil then
+      local others = 0
+      for _, t in ipairs(session.profile.data.temples) do
+        if t.key ~= self.entry.key then others = others + 1 end
+      end
+      prg.flames = others >= 2
+    end
+    self.dangers.flames_enabled = (not self.entry) or prg.flames == true
     self.local_lives = dcfg.health.lives_per_world -- hors mode monde (visualiseur)
   end
   if self.entry then
@@ -163,6 +175,8 @@ function MovementTest.new(options)
     -- Reprise pendant une évasion : même temps écoulé, éboulements passés réappliqués
     local r = options.resume
     if r and r.phase == "escape" and r.escape then self:start_escape(r.escape.elapsed or 0) end
+    -- Labyrinthe bonus (16/12/2026) : la minute commence dès l'entrée (s'il n'est pas déjà réussi)
+    if self.temple.bonus and not self.escape and not self.state.artifact_taken then self:start_escape(0) end
   end
   self.controls = TouchControls.new()
   self.last_action = nil
@@ -239,7 +253,10 @@ function MovementTest:start_escape(elapsed)
     end
   end
   self.minimap:mark_dirty()
-  if not resumed then
+  if not resumed and self.temple.bonus then
+    self.camera:shake(ecfg.alarm_shake[1], ecfg.alarm_shake[2])
+    self.hud:message("Ce labyrinthe va s'écrouler dans une minute ! Vite, toutes les pièces et la sortie !")
+  elseif not resumed then
     self.player:celebrate()
     self:react(dcfg.portraits.joy)
     self.camera:shake(ecfg.alarm_shake[1], ecfg.alarm_shake[2])
@@ -388,24 +405,50 @@ function MovementTest:handle_escape_events(events)
       self.dust_flash = 0.35
       self.renderer:dust_burst(e.tiles)
       self.renderer:collapse_burst(e.tiles)
-      if e.kind == "entrance" then
+      if e.kind == "entrance" and self.temple.bonus then
+        self.hud:message("Un rocher bouche l'entrée ! Je dois trouver la sortie !")
+      elseif e.kind == "entrance" then
         self.hud:message(self.state:has_exit_key() and "Un rocher bouche l'entrée ! Je prends une porte de sortie !"
           or "Un rocher bouche l'entrée ! Il me faut la clé des sorties !")
       end
       if e.crushed then
-        -- pris sous l'éboulement : un cœur, et retour sur la dernière case sûre
+        -- pris sous l'éboulement : un cœur (sauf dans le labyrinthe bonus, sans danger), et retour sur
+        -- la dernière case sûre
         self.health.invulnerable = 0
-        self.health:hit(1)
+        if not self.temple.bonus then self.health:hit(1) end
         local sx, sy = self.dangers.last_safe_x, self.dangers.last_safe_y
         if sx then
           self.player.x, self.player.y, self.player.prev_x, self.player.prev_y = sx, sy, sx, sy
         end
       end
+    elseif t == "timeout" and self.temple.bonus then
+      self:bonus_timeout()
+      return
     elseif t == "timeout" then
       self:start_dying("timeout")
       return
     end
   end
+end
+
+-- Labyrinthe bonus : la minute est écoulée avant la sortie. Pas de vie perdue, mais les pièces de cette
+-- course sont perdues (elles reviennent pour la prochaine tentative) ; retour sur la carte.
+function MovementTest:bonus_timeout()
+  local st = self.state
+  st.progression.gold_total = self.escape_started_gold or st.progression.gold_total
+  st.progress.gold_taken = {}
+  st.gold_taken = {}
+  self.escape = nil
+  self.renderer.escape = nil
+  self.state.carrying = false
+  if self.entry then
+    session.profile:invalidate_suspend()
+    session.profile:save()
+  end
+  self.hud:message_now("Trop tard ! Le labyrinthe s'écroule, je perds les pièces ramassées…")
+  self.camera:shake(ecfg.collapse_shake[1], ecfg.collapse_shake[2])
+  self.bonus_end = 3.0
+  actions.reset()
 end
 
 -- Sortie atteinte pendant l'évasion : score, médaille, records, sauvegarde, écran de résultat
@@ -449,6 +492,7 @@ function MovementTest:escape_success(exit_key, exit_label)
     gold = { gold_taken, gold_total }, secrets = { secrets_found, #t.secrets },
     relics = { relics_taken, #t.relics }, hearts = { self.health.hearts, self.health.max },
     beaten = first and {} or beaten, first_escape = first,
+    bonus = t.bonus, -- labyrinthe bonus : écran « trésor récupéré » (16/12/2026)
   }
   local exit_index = tonumber(tostring(exit_key):match("^e(%d+)$"))
   local back = o.on_exit and function() o.on_exit({ exit = exit_index, escaped = true }) end or function()
@@ -550,7 +594,7 @@ function MovementTest:fixed_update(step)
     end
 
     -- D13 : message d'aide la première fois que le chat approche de l'artefact
-    if not self.artifact_hint and not self.escape and not st.artifact_taken then
+    if not self.artifact_hint and not self.escape and not st.artifact_taken and not self.temple.bonus then
       local tr, ts = self.temple.treasure, self.map.tile_size
       local dx, dy = (tr.tx + 0.5) * ts - p.x, (tr.ty + 0.5) * ts - p.y
       local r = ecfg.hint_tiles * ts
@@ -626,6 +670,11 @@ function MovementTest:handle_danger_events(events)
       if not self.piranha_told then -- une fois par visite
         self.piranha_told = true
         self.hud:message("Ha ! Mon short me protège des piranhas !")
+      end
+    elseif t == "flame_blocked" then
+      if not self.flame_told then -- une fois par visite
+        self.flame_told = true
+        self.hud:message("Ha ! Ma veste me protège des flammes !")
       end
     elseif t == "snake_blocked" then
       if not self.snake_told then -- une fois par visite
@@ -771,7 +820,7 @@ function MovementTest:check_idol_room(cx, cy)
   local room = t and t.treasure_room and t.rooms and t.rooms[t.treasure_room]
   if not room then return end
   local inside = cx >= room.x and cx < room.x + room.w and cy >= room.y and cy < room.y + room.h
-  if inside and not self.in_idol_room and not self.escape then sfx.play("idol_room") end
+  if inside and not self.in_idol_room and not self.escape and not t.bonus then sfx.play("idol_room") end
   self.in_idol_room = inside
 end
 
@@ -844,6 +893,17 @@ function MovementTest:update(dt)
   if self.red_flash then self.red_flash = math.max(0, self.red_flash - dt) end
   if self.dust_flash then self.dust_flash = math.max(0, self.dust_flash - dt) end
   self:update_urgency(dt)
+  if self.bonus_end then
+    -- labyrinthe bonus raté : le temps de lire la bulle, puis retour sur la carte (ou nouvel essai)
+    self.bonus_end = self.bonus_end - dt
+    if self.bonus_end <= 0 then
+      self.bonus_end = nil
+      local o = self.options
+      if self.on_exit then self.on_exit({})
+      else scenes.switch(MovementTest.new({ temple = o.temple, exit_label = o.exit_label })) end
+    end
+    return
+  end
   if self.reaction then
     self.reaction.timer = self.reaction.timer - dt
     if self.reaction.timer <= 0 then self.reaction = nil end

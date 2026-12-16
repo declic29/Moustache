@@ -212,6 +212,10 @@ Chaque nom de temple est écrit sur un **parchemin** en pixel art (`_sources/ui/
 
 L'illustration de la carte (carrée) occupe toute la largeur de l'écran ; plus haute que lui, elle défile verticalement en suivant le chat (il reste vers le milieu de l'écran, jamais de vide en haut ni en bas). On ne voit qu'une partie de la carte à la fois : les temples du haut et du bas se découvrent en s'y rendant. Plus de bandes floutées sur les côtés.
 
+## 5 quatervicies ter. Jets de flammes (16/12/2026)
+
+Planche `assets/gfx/flame_jet.png` (`_sources/traps/make_flames.py`, dessinée pixel par pixel en attendant une planche du développeur) : 6 cases de 16 × 32 : bouche à flammes froide (dalle de pierre ronde et grille de fer), bouche qui rougeoie (avertissement, avec fumée), puis 4 images de flamme (contour rouge sombre, orange, jaune, cœur presque blanc, étincelles), 12 images/s. La flamme est triée en profondeur (le chat passe devant ou derrière) et éclaire d'une lueur orangée qui vacille. Bouches éteintes (avant le 3e labyrinthe) : invisibles.
+
 ## 5 quinvicies. Écran des résultats (16/12/2026)
 
 Après une évasion réussie : illustration du développeur (ruines au coucher du soleil, statue, cascade, coffre au trésor) en fond, qui couvre l'écran, légèrement assombrie ; titre « Évasion réussie ! » avec ombre ; artefact et médaille dans un cartouche sombre translucide à gauche, détail du score dans un autre à droite (cartouches à la taille de leur contenu, liseré doré) ; bouton « Continuer » en pierre orange comme l'écran titre.

@@ -240,7 +240,11 @@ function Dangers:update_traps(dt, p, health)
   for _, t in ipairs(self.traps) do
     local spec = self.cfg.traps[t.kind]
     local cx, cy = t.tx * ts + ts / 2, t.ty * ts + ts / 2
-    if t.kind == "spikes" or t.kind == "flames" then
+    if t.kind == "flames" and not self.flames_enabled then
+      -- bouches à flammes éteintes avant le 3e labyrinthe (16/12/2026) : ni dessin, ni danger
+      t.off, t.state = true, "off"
+    elseif t.kind == "spikes" or t.kind == "flames" then
+      t.off = nil
       local before = t.state
       t.state = cycle_state(self.time, t.offset, spec)
       -- les pics sortent du sol (son, 06/12/2026) : seulement près du chat, pour ne pas entendre
@@ -252,7 +256,15 @@ function Dangers:update_traps(dt, p, health)
       end
       -- dangereux seulement si les pieds du chat touchent la case (marge de 3 px)
       if t.state == "on" and overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - 3, ts / 2 - 3) then
-        if health:hit(1) then self:emit("trap_hit", { kind = t.kind }) end
+        if t.kind == "flames" and self.flame_proof then
+          -- veste d'aventurier : les flammes ne brûlent plus le chat (16/12/2026)
+          if (t.blocked_until or 0) <= self.time then
+            t.blocked_until = self.time + 1.5
+            self:emit("flame_blocked")
+          end
+        elseif health:hit(1) then
+          self:emit("trap_hit", { kind = t.kind })
+        end
       end
     elseif t.kind == "bear_trap" then
       if t.state == "idle" or t.state == "open" then

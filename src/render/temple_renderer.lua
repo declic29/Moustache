@@ -86,6 +86,13 @@ function TempleRenderer.new(map, temple, biome)
       self.garment_images[g.id]:setFilter("nearest", "nearest")
     end
   end
+  -- Jet de flammes (16/12/2026, _sources/traps/make_flames.py) : 6 cases de 16 × 32
+  if love.filesystem.getInfo("assets/gfx/flame_jet.png", "file") then
+    self.flame_image = love.graphics.newImage("assets/gfx/flame_jet.png")
+    self.flame_image:setFilter("nearest", "nearest")
+    self.flame_quads = {}
+    for i = 0, 5 do self.flame_quads[i + 1] = love.graphics.newQuad(i * 16, 0, 16, 32, 96, 32) end
+  end
   local art = self.set.def.artifact
   if art and love.filesystem.getInfo(art.image, "file") then
     self.artifact_image = love.graphics.newImage(art.image)
@@ -973,7 +980,7 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
             self:push(tr.ty * ts + 15, "spikes", tr.tx, tr.ty, f)
           elseif tr.kind == "bear_trap" and self.bear_image then
             self:push(tr.ty * ts + 14, "bear_trap", tr)
-          elseif tr.kind == "flames" and tr.state == "on" then
+          elseif tr.kind == "flames" and tr.state == "on" and not tr.off then
             self:push(tr.ty * ts + 15, "flame", tr.tx, tr.ty)
           end
         end
@@ -1044,7 +1051,7 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
       end
     end
     -- Artefact : emporté pendant l'évasion ; fantôme translucide s'il a déjà été rapporté (D07)
-    if not (st and st.carrying) and visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
+    if not (st and st.carrying) and not t.bonus and visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
       self:push(t.treasure.ty * ts + 14, "treasure", t.treasure.tx, t.treasure.ty)
     end
   end
@@ -1176,6 +1183,10 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     self:draw_mech(e.c, e.a, e.b, cam_x, cam_y)
   elseif kind == "creature_live" then
     self:draw_creature(e.a, cam_x, cam_y)
+  elseif kind == "flame" and self.flame_image then
+    -- jet de flammes (16/12/2026) : 4 images en boucle, bouche comprise (même case que le sol)
+    local f = 2 + math.floor(self.time * 12) % 4
+    lg.draw(self.flame_image, self.flame_quads[f + 1], e.a * ts - cam_x, (e.b + 1) * ts - cam_y - 32)
   elseif kind == "flame" then
     local f = math.floor(self.time * 12) % 2 + 1
     lg.draw(set.objects, set.quad("objects", def.flame[f][1], def.flame[f][2]), e.a * ts - cam_x, e.b * ts - cam_y - 4)
@@ -1333,6 +1344,19 @@ function TempleRenderer:draw_live_traps(cam_x, cam_y, vw, vh)
             lg.line(x + 8, y + 8, x + 6, y + 13)
             lg.setColor(1, 1, 1, 1)
           end
+        end
+      elseif tr.kind == "flames" and tr.off then
+        -- bouche éteinte (temple d'avant le 3e labyrinthe) : rien à voir
+      elseif tr.kind == "flames" and self.flame_image then
+        -- bouche à flammes en pierre ; elle rougeoie avant le jet (la flamme est triée en profondeur)
+        local cell = (tr.state == "warn" or tr.state == "on") and 2 or 1
+        lg.draw(self.flame_image, self.flame_quads[cell], x, y + ts - 32)
+        if tr.state == "warn" then
+          local k = math.floor(self.time * 8) % 3
+          lg.setColor(0.6, 0.6, 0.6, 0.6)
+          lg.circle("fill", x + 6 + k, y + 4 - k * 2, 2)
+          lg.circle("fill", x + 10 - k, y + 2 - k * 2, 1.5)
+          lg.setColor(1, 1, 1, 1)
         end
       elseif tr.kind == "flames" then
         lg.draw(set.objects, set.quad("objects", def.flame_vent[1], def.flame_vent[2]), x, y)
@@ -1542,6 +1566,16 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
     for _, ex in ipairs(temple.exits) do
       if visible(ex.tx, ex.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(ex.tx, ex.ty) then
         L:add(ex.tx * ts + 8 - cam_x, ex.ty * ts + 8 - cam_y, 40, 0.9, 0.9, 0.7)
+      end
+    end
+    -- Jets de flammes : lueur orangée qui vacille pendant le jet, faible pendant l'avertissement
+    if self.dangers then
+      for _, tr in ipairs(self.dangers.traps) do
+        if tr.kind == "flames" and not tr.off and (tr.state == "on" or tr.state == "warn")
+          and visible(tr.tx, tr.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(tr.tx, tr.ty) then
+          local r = tr.state == "on" and (56 + flicker * 2) or 18
+          L:add(tr.tx * ts + 8 - cam_x, tr.ty * ts - cam_y, r, 1.0, 0.6, 0.25)
+        end
       end
     end
     -- Cascade : reflet bleuté qui ondule

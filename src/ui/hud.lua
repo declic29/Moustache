@@ -164,6 +164,12 @@ function Hud.paw(x, y, s, full, poisoned)
   end
 end
 
+-- Message urgent : remplace la bulle en cours et celles qui attendent
+function Hud:message_now(str)
+  self.bubble.queue, self.bubble.current = {}, nil
+  self:message(str)
+end
+
 function Hud:message(str)
   self.bubble:say(str)
   -- un même message répété remet simplement son minuteur à zéro

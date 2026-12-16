@@ -80,9 +80,18 @@ function Profile:temple_for_node(node_id)
   if self.temple_cache[key] then return self.temple_cache[key], self:find_temple_entry(key) end
 
   local entry = self:find_temple_entry(key)
+  local def = world_map.node_def(node_id)
+  local bonus = def and def.bonus or nil
+  if entry and bonus and not (entry.structure and entry.structure.bonus) and not entry.progress.artifact_taken then
+    -- temple caché généré avant qu'il devienne un labyrinthe bonus (16/12/2026) : on le refait
+    for i, t in ipairs(self.data.temples) do
+      if t == entry then table.remove(self.data.temples, i) break end
+    end
+    entry = nil
+  end
   if not entry then
     local seed = world_map.temple_seed(self.data.world.world_seed, node_id)
-    local t = generator.generate(seed, node.difficulty or 1)
+    local t = generator.generate(seed, node.difficulty or 1, bonus and { bonus = true } or nil)
     if not t then return nil, "génération impossible" end
     entry = {
       key = key,

@@ -130,7 +130,13 @@ function validator.run(T, cfg, p)
   end
 
   -- V9 : budgets de la difficulté
-  if #T.traps > p.traps then fail("V9", "trop de pièges") end
+  -- (les bouches à flammes ont leur propre budget, cfg.flames, 16/12/2026)
+  local n_traps, n_flames = 0, 0
+  for _, t in ipairs(T.traps) do
+    if t.kind == "flames" then n_flames = n_flames + 1 else n_traps = n_traps + 1 end
+  end
+  if n_traps > p.traps then fail("V9", "trop de pièges") end
+  if n_flames > (cfg.flames and cfg.flames[p.index or 1] or 0) then fail("V9", "trop de bouches à flammes") end
   -- plafond : créatures de la difficulté, ou serpents garantis + autres créatures (populate)
   local snakes = cfg.snakes and cfg.snakes[p.index or 1] or 0
   local cap = math.max(p.creatures, snakes + math.max(0, p.creatures - 2))

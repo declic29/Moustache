@@ -106,14 +106,15 @@ function TempleState.new(temple, map, options)
     return out
   end
   local candidates = free_chests()
-  if #candidates == 0 then candidates = { self:add_extra_chest("fragment") } end
+  if temple.bonus then candidates = {} -- labyrinthe bonus : uniquement des pièces (16/12/2026)
+  elseif #candidates == 0 then candidates = { self:add_extra_chest("fragment") } end
   if #candidates > 0 then
     self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
   end
   -- Vêtement du chat (data/garments.lua, 07/12/2026) : le prochain pas encore trouvé, dans son propre
   -- coffre (jamais celui de la carte ni de la relique). Un labyrinthe ne donne qu'un vêtement.
   self.garment_taken = p.garment_taken == true
-  if not self.garment_taken and options.temple_key then
+  if not self.garment_taken and options.temple_key and not temple.bonus then
     local owned = {}
     for _, id in ipairs(self.progression.garments or {}) do owned[id] = true end
     for _, g in ipairs(require("data.garments")) do
@@ -680,7 +681,7 @@ function TempleState:find_target(x, y, facing)
     end
   end
   -- Artefact (statue haute : on peut l'atteindre d'un peu plus loin). D13 : pas de confirmation.
-  if not self.carrying and t.treasure then
+  if not self.carrying and t.treasure and not t.bonus then
     local tr = t.treasure
     local cx, cy = tr.tx * ts + ts / 2, tr.ty * ts + ts / 2
     if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 8) ^ 2 then

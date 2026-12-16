@@ -47,6 +47,9 @@ return {
   -- Rivières à piranhas (06/12/2026), par difficulté : coulent du haut en bas d'une salle (au moins 6 cases
   -- de large), 2 cases d'eau à traverser à gué. Les piranhas : data/dangers.lua (section piranha).
   rivers = { 1, 1, 1, 1, 2 },
+  -- Bouches à flammes (16/12/2026), par difficulté : en plus des autres pièges ; elles ne s'allument qu'à
+  -- partir du 3e labyrinthe visité (la veste d'aventurier en protège).
+  flames = { 0, 2, 2, 3, 4 },
   -- Portes de sortie (06/12/2026) : chaque sortie a une porte ; une seule « clé des sorties », dans un
   -- coffre, les ouvre toutes. L'entrée reste ouverte (mais un éboulement peut la boucher, D06).
   exit_doors = true,      -- par difficulté : dalles qui lèvent des pics derrière le joueur

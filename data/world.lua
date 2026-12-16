@@ -32,8 +32,10 @@ return {
       },
       -- Temple caché : apparaît quand les 5 fragments de carte du monde sont réunis (D29) ;
       -- la petite hutte au bord de la plage
+      -- 16/12/2026 : c'est un labyrinthe bonus (bonus = true) : sans danger ni clé, uniquement des pièces,
+      -- une entrée, une sortie et 60 s avant l'éboulement (src/gen/generator.lua, BONUS)
       hidden = { id = "h1", name = "Sanctuaire perdu", difficulty = 3, x = 0.385, y = 0.675,
-                 fragments = 5, links = { "n5" } },
+                 fragments = 5, links = { "n5" }, bonus = true },
       -- Monde suivant : la barque sur l'eau
       next_world_at = { x = 0.495, y = 0.850 },
       routes = {

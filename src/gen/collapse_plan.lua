@@ -123,6 +123,7 @@ function collapse_plan.build(r, L, p, cfg)
 
   local min_time = best * 16 / cfg.player_speed
   local countdown = math.max(cfg.countdown_min, math.ceil(min_time * p.countdown_factor))
+  if cfg.countdown_fixed then countdown = cfg.countdown_fixed end -- labyrinthe bonus : 60 s (16/12/2026)
 
   -- Instants des éboulements, en dixièmes de seconde (entiers), répartis entre 20 % et 80 %
   local n = 0

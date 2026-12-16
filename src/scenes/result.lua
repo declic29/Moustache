@@ -28,6 +28,7 @@ function Result.new(data, on_continue)
   self.buttons = { widgets.button({ label = "Continuer", on_press = function() on_continue() end }) }
   local def = require("data.tilesets.jungle").artifact
   local art = def and def.image or "assets/gfx/artifact_angel.png"
+  if data.bonus then art = "assets/gfx/gold_icon.png" end -- labyrinthe bonus : les pièces (16/12/2026)
   if love.filesystem.getInfo(art, "file") then
     self.artifact = love.graphics.newImage(art)
     self.artifact:setFilter("nearest", "nearest")
@@ -100,9 +101,10 @@ function Result:draw()
   -- Titre
   lg.setFont(title)
   lg.setColor(0, 0, 0, 0.75)
-  lg.printf("Évasion réussie !", safe.x + mm(0.6), safe.y + mm(5.6), safe.w, "center")
+  local heading = d.bonus and "Trésor récupéré !" or "Évasion réussie !"
+  lg.printf(heading, safe.x + mm(0.6), safe.y + mm(5.6), safe.w, "center")
   lg.setColor(1, 0.85, 0.45, 1)
-  lg.printf("Évasion réussie !", safe.x, safe.y + mm(5), safe.w, "center")
+  lg.printf(heading, safe.x, safe.y + mm(5), safe.w, "center")
 
   -- Artefact (à gauche, agrandi par multiple entier) et médaille dessous
   local left_w = safe.w * 0.32
@@ -153,6 +155,7 @@ function Result:draw()
     { "Reliques :", string.format("%d / %d", d.relics[1], d.relics[2]), p.relics },
     { "Cœurs restants :", string.format("%d / %d", d.hearts[1], d.hearts[2]), p.health },
   }
+  if d.bonus then table.remove(rows, 4); table.remove(rows, 3) end -- labyrinthe bonus : ni secret ni relique
   local widest = 0
   for _, r in ipairs(rows) do widest = math.max(widest, font:getWidth(r[1]) + mm(1) + font:getWidth(r[2])) end
   local col2 = math.floor(x + widest + mm(5))

@@ -12,6 +12,7 @@ local plates = require("src.gen.plates")
 local chasms = require("src.gen.chasms")
 local rivers = require("src.gen.rivers")
 local collapse_plan = require("src.gen.collapse_plan")
+local flames = require("src.gen.flames")
 local validator = require("src.gen.validator")
 local default_cfg = require("data.temple_gen")
 
@@ -31,7 +32,8 @@ local generator = {}
 -- 12 (06/12/2026) : plus de porte ailleurs que devant la salle de l'idole et les sorties.
 -- 13 (06/12/2026) : l'entrée est bouchée par un rocher dès la prise de l'idole.
 -- 14 (06/12/2026) : plus d'araignées.
-generator.GENERATOR_VERSION = 14
+-- 15 (16/12/2026) : bouches à flammes (allumées à partir du 3e labyrinthe visité).
+generator.GENERATOR_VERSION = 15
 
 local function try_build(seed, p, cfg)
   local root = rng.new(seed)
@@ -69,6 +71,7 @@ local function try_build(seed, p, cfg)
   ok, why = plates.place(r_plates, L, cfg)
   if not ok then return nil, why end
   populate.run(r_populate, L, p, cfg)
+  flames.place(root:derive("flames"), L, cfg.flames and cfg.flames[p.index] or 0)
   ok, why = collapse_plan.build(r_collapse, L, p, cfg)
   if not ok then return nil, why end
   return L
@@ -99,20 +102,52 @@ local function to_temple(L, seed, difficulty, attempt)
     chasms = L.chasms,
     rivers = L.rivers,
     collapse_plan = L.collapse_plan,
+    bonus = L.bonus,
   }
 end
 
+-- Labyrinthe bonus (16/12/2026, trouvé avec les 5 fragments de carte) : sans danger, sans clé, porte,
+-- coffre ni salle secrète ; uniquement des pièces (beaucoup), une entrée, une sortie, et 60 s avant que
+-- tout s'écroule. Plus petit qu'un temple ordinaire pour que la minute suffise.
+local BONUS = {
+  params = { size = 44, rooms = { 8, 9 }, room_size = { 4, 7 }, locks = { 0, 0 }, secrets = { 0, 0 },
+             exits = { 1, 1 }, traps = 0, creatures = 0, collapses = 2, countdown_factor = 1, coins_per_room = { 4, 6 } },
+  cfg = { vaults = { 0, 0 }, closing_traps = { 0, 0, 0, 0, 0 }, chasms = { 0, 0, 0, 0, 0 }, rivers = { 0, 0, 0, 0, 0 },
+          flames = { 0, 0, 0, 0, 0 }, snakes = { 0, 0, 0, 0, 0 }, exit_doors = false, countdown_fixed = 60 },
+}
+
+local function bonus_settings(cfg)
+  local c = {}
+  for k, v in pairs(cfg) do c[k] = v end
+  for k, v in pairs(BONUS.cfg) do c[k] = v end
+  local p = {}
+  for k, v in pairs(BONUS.params) do p[k] = v end
+  p.index = 1
+  return c, p
+end
+
+local function strip_bonus(L)
+  L.bonus = true
+  L.locks, L.doors, L.plates, L.chests, L.relics, L.traps, L.creatures = {}, {}, {}, {}, {}, {}, {}
+  L.secrets, L.vaults, L.chasms, L.rivers = {}, {}, {}, {}
+  return L
+end
+
 -- options (facultatif) : { cfg = table de paramètres (tests) }
+-- options.bonus : labyrinthe bonus (voir BONUS)
 function generator.generate(seed, difficulty, options)
   local cfg = (options and options.cfg) or default_cfg
   difficulty = math.max(1, math.min(#cfg.difficulties, difficulty or 1))
   local p = cfg.difficulties[difficulty]
   p.index = difficulty
+  local bonus = options and options.bonus
+  if bonus then cfg, p = bonus_settings(cfg) end
   local reasons = {}
 
   for attempt = 0, cfg.max_attempts - 1 do
     local sub_seed = rng.hash32(seed, attempt)
     local L, why = try_build(sub_seed, p, cfg)
+    if L and bonus then strip_bonus(L) end
     if L then
       local temple = to_temple(L, seed, difficulty, attempt)
       local valid, failures = validator.run(temple, cfg, p)
