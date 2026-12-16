@@ -49,6 +49,7 @@ function Pause.new(extra)
   local self = setmetatable({}, Pause)
   self.transparent = true
   self.pausable = false
+  self.pad_menu = true -- menus à la manette / au clavier (16/12/2026)
   self.buttons = {
     widgets.button({ label = "Reprendre", on_press = function() scenes.pop() end }),
   }
@@ -101,8 +102,13 @@ function Pause.new(extra)
     while #self.buttons > #SLOTS do table.remove(self.buttons, #self.buttons - 1) end
   end
   self:layout()
+  require("src.ui.menu_nav").init(self)
   return self
 end
+
+-- Manette : B ou Start referment la pause
+function Pause:menu_back() scenes.pop() end
+function Pause:menu_start() scenes.pop() end
 
 function Pause:layout()
   local img = panel_image()
@@ -182,6 +188,7 @@ function Pause:draw()
       lg.printf(button.label, math.floor(button.x), ty + k, math.floor(button.w), "center")
       lg.setColor(0.28, 0.13, 0.04, 1)
       lg.printf(button.label, math.floor(button.x), ty, math.floor(button.w), "center")
+      if button.focused then require("src.ui.menu_nav").draw_focus(button.x, button.y, button.w, button.h) end
     end
     lg.pop()
     return

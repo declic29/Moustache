@@ -1,5 +1,7 @@
 -- src/core/app.lua — Application : installe les callbacks LÖVE, boucle à pas fixe,
 -- routage des entrées vers la pile de scènes, cycle de vie.
+local gamepad = require("src.input.gamepad")
+local menu_nav = require("src.ui.menu_nav")
 local music = require("src.audio.music")
 local game_cfg = require("data.game")
 local log = require("src.core.log")
@@ -62,10 +64,13 @@ function app.load()
   if overlay_setting == nil then overlay_setting = game_cfg.debug_overlay end
   overlay.init(timing, overlay_setting)
   love.audio.setVolume(session.settings:get("muted") and 0 or 1) -- sons coupés depuis le menu pause
+  gamepad.load() -- boutons de la manette (Options manette, 16/12/2026)
+  gamepad.on_trigger = function(name) app.gamepadpressed(nil, name) end
 
   events.subscribe("app_suspend", function()
     active_touch_count = 0
     keyboard.reset()
+    gamepad.reset()
     actions.reset()
     scenes.broadcast("persist_now") -- le système peut fermer l'application sans prévenir
     scenes.call("pointer_cancel_all")
@@ -105,6 +110,9 @@ function app.update(dt)
 
   -- Entrées avant la simulation : clavier, commandes tactiles de la scène, puis combinaison
   keyboard.update()
+  gamepad.update()
+  local top_scene = scenes.top()
+  if top_scene and top_scene.pad_menu then menu_nav.update(top_scene, dt) end
   scenes.call("input_update", dt)
   actions.update()
 
@@ -170,11 +178,27 @@ function app.keypressed(key, scancode, isrepeat)
   if top and top.uses_multitouch then
     keyboard.keypressed(key, scancode, isrepeat) -- actions de gameplay (dont Échap → pause)
   end
+  if top and top.pad_menu and not isrepeat and menu_nav.key(top, key) then return end -- menus au clavier
   scenes.call("keypressed", key, scancode, isrepeat)
 end
 
 function app.keyreleased(key, scancode)
   keyboard.keyreleased(key, scancode)
+end
+
+-- Manette (16/12/2026) : capture pour l'écran d'options, sinon menus (pad_menu), sinon actions de jeu
+function app.gamepadpressed(joystick, button)
+  local top = scenes.top()
+  if gamepad.capturing() then gamepad.pressed(button) return end
+  if top and top.pad_menu then
+    menu_nav.pad(top, button)
+    return
+  end
+  gamepad.pressed(button)
+end
+
+function app.gamepadreleased(joystick, button)
+  gamepad.released(button)
 end
 
 -- Souris : ignorée si elle est émulée à partir du tactile (MOBILE_CONTROLS.md §4.3).
@@ -231,6 +255,8 @@ function app.install()
   love.touchpressed = app.touchpressed
   love.touchmoved = app.touchmoved
   love.touchreleased = app.touchreleased
+  love.gamepadpressed = app.gamepadpressed
+  love.gamepadreleased = app.gamepadreleased
   love.focus = lifecycle.focus
   love.visible = lifecycle.visible
   love.lowmemory = lifecycle.low_memory

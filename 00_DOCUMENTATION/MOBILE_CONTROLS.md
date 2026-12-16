@@ -169,3 +169,18 @@ Le chrono d'évasion est **figé** pendant la pause et l'arrière-plan.
 - [ ] Coins de murs : le glissement d'angle évite les blocages.
 - [ ] Retour Android → pause.
 - [ ] Mise en arrière-plan pendant un appui maintenu → aucune touche « collée » au retour.
+
+## 11. Manette (16/12/2026)
+
+Toute manette reconnue par le système (USB sur PC, Bluetooth sur PC, Android et iPhone) : LÖVE la présente comme « gamepad » avec des noms de boutons standard. Code : `src/input/gamepad.lua` (actions), `src/ui/menu_nav.lua` (menus), `src/scenes/pad_options.lua` (écran d'options).
+
+| Commande | Par défaut | Réglable |
+|---|---|---|
+| Déplacement | stick gauche (zone morte 25 %) ou croix | non |
+| Action (prendre, ouvrir, entrer dans un temple) | A | oui |
+| Sablier / Torche / Antidote | X / Y / B | oui |
+| Pause | Start | oui |
+
+- **Options manette** (écran titre) : choisir une action, puis appuyer sur le bouton voulu ; si le bouton servait déjà, les deux actions échangent leurs boutons. Les gâchettes LT/RT comptent comme des boutons. La croix n'est pas attribuable. « Par défaut » remet les boutons d'origine. Enregistré dans les réglages (`pad_bindings`).
+- **Menus** (titre, pause, résultats, options) : croix ou stick pour choisir (le bouton choisi est encadré de lumière), A pour valider, B ou Select pour revenir (dans la pause, B et Start la referment). Au clavier : flèches, Entrée ou Espace, Retour arrière.
+- Les commandes tactiles restent affichées ; manette, clavier et tactile s'additionnent.

@@ -29,4 +29,24 @@ return {
     actions.press("item_2"); actions.set_move_source("stick", 1, 0); actions.reset(); actions.update()
     h.is_true(not actions.is_down("item_2") and actions.move_x() == 0, "tout relâché")
   end },
+  { name = "manette : boutons réglables, échange, croix réservée, retour aux réglages d'origine", fn = function()
+    local gamepad = require("src.input.gamepad")
+    local actions = require("src.input.actions")
+    gamepad.load()
+    h.is_true(gamepad.binding("interact") == "a" and gamepad.binding("item_1") == "x", "réglages d'origine")
+    h.is_true(gamepad.set_binding("interact", "x"), "A → X")
+    h.is_true(gamepad.binding("interact") == "x" and gamepad.binding("item_1") == "a", "échange avec le sablier")
+    h.is_true(not gamepad.set_binding("item_2", "dpup"), "la croix n'est pas attribuable")
+    actions.reset()
+    gamepad.pressed("x")
+    h.is_true(actions.consume("interact"), "X déclenche maintenant l'action")
+    gamepad.released("x")
+    local got
+    gamepad.capture(function(b) got = b end)
+    gamepad.pressed("rightshoulder")
+    h.is_true(got == "rightshoulder" and not gamepad.capturing(), "capture d'un bouton pour l'écran d'options")
+    gamepad.reset_defaults()
+    h.is_true(gamepad.binding("interact") == "a", "retour aux réglages d'origine")
+    h.is_true(gamepad.label("leftshoulder") == "LB" and gamepad.label("start") == "Start", "noms des boutons")
+  end },
 }

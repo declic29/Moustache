@@ -81,6 +81,7 @@ function StoneButton.draw(b, k)
   lg.setColor(0.28, 0.13, 0.04, 1)
   lg.printf(b.label, math.floor(b.x), ty, math.floor(b.w), "center")
   lg.pop()
+  if b.focused then require("src.ui.menu_nav").draw_focus(b.x, y, b.w, ih * k) end -- manette / clavier
   return true
 end
 

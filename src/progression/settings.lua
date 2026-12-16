@@ -10,10 +10,10 @@ local DEFAULTS = {
   format = 1,
   lighting_preset = 1,
   debug_overlay = true,
-  music_volume = 1.0,   -- utilisés à partir de la Mission 10
+  music_volume = 1.0,   -- musiques (15/12/2026 ; réglage complet en Mission 10)
   sfx_volume = 1.0,
-  muted = false,
-  music_volume = 1.0,   -- musiques (15/12/2026)        -- tous les sons coupés (menu pause, 07/12/2026)
+  muted = false,        -- tous les sons coupés (menu pause, 07/12/2026)
+  pad_bindings = "",    -- boutons de la manette, ex. « interact=a,item_1=x » (Options manette, 16/12/2026)
 }
 
 function Settings.new(backend)

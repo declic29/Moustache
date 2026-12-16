@@ -75,7 +75,7 @@ Le bouton « Copier le rapport » écrit aussi `device_report.txt` dans le dossi
 
 ## 4. Mission 02 — Commandes et déplacement
 
-Le jeu démarre maintenant sur le **terrain de déplacement**. L'écran de test de la Mission 01 reste accessible depuis la pause (« Test appareil »).
+Le jeu démarre maintenant sur le **terrain de déplacement**. L'écran de test de la Mission 01 reste accessible depuis la pause (« Test appareil »). *16/12/2026 : retiré des écrans ; sur PC, touche F10 sur l'écran titre (F9 : outil des temples).*
 
 ### 4.1 PC
 - [ ] ZQSD et les flèches déplacent le personnage ; les diagonales ne sont pas plus rapides (panneau : vitesse 72 px/s).

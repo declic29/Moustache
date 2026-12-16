@@ -25,6 +25,7 @@ end
 function Title.new()
   local self = setmetatable({}, Title)
   self.confirm_new = false
+  self.pad_menu = true -- menus à la manette / au clavier (16/12/2026)
   self:build_buttons()
   return self
 end
@@ -59,9 +60,11 @@ function Title:build_buttons()
       end
     end)
   end
-  add("Temples (outil)", function() scenes.switch(require("src.scenes.temple_viewer").new()) end)
-  add("Test appareil", function() scenes.switch(require("src.scenes.device_test").new()) end)
+  -- 16/12/2026 : « Temples (outil) » et « Test appareil » retirés de l'écran (outils de développement,
+  -- encore accessibles au clavier : F9 et F10) ; réglage des boutons de la manette
+  add("Options manette", function() scenes.switch(require("src.scenes.pad_options").new()) end)
   self:layout()
+  require("src.ui.menu_nav").init(self, true)
 end
 
 function Title:layout()
@@ -93,6 +96,9 @@ function Title:pointer_released(id, x, y) widgets.dispatch(self.buttons, "pointe
 function Title:pointer_cancel_all() widgets.cancel_all(self.buttons) end
 
 function Title:keypressed(key)
+  -- outils de développement, hors de l'écran depuis le 16/12/2026
+  if key == "f9" then scenes.switch(require("src.scenes.temple_viewer").new()) return end
+  if key == "f10" then scenes.switch(require("src.scenes.device_test").new()) return end
   if (key == "return" or key == "kpenter") and self.buttons[1] then self.buttons[1].on_press() end
 end
 

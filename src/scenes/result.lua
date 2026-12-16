@@ -24,6 +24,7 @@ function Result.new(data, on_continue)
   local self = setmetatable({}, Result)
   self.data = data
   self.pausable = false
+  self.pad_menu = true -- « Continuer » à la manette (A) ou au clavier (Entrée), 16/12/2026
   self.time = 0
   self.buttons = { widgets.button({ label = "Continuer", on_press = function() on_continue() end }) }
   local def = require("data.tilesets.jungle").artifact
@@ -36,6 +37,7 @@ function Result.new(data, on_continue)
   self.beaten = {}
   for _, b in ipairs(data.beaten or {}) do self.beaten[b] = true end
   self:layout()
+  require("src.ui.menu_nav").init(self)
   return self
 end
 
