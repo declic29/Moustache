@@ -149,6 +149,10 @@ function MovementTest.new(options)
       end
     end
     if self.entry and prg.flames == nil then prg.flames = rank >= 2 end
+    -- musique : celle du rang de visite (data/audio.lua, temple_music), sauf si le temple en impose une
+    if self.entry and not self.music_track and not self.temple.bonus then
+      self.music_track = require("data.audio").temple_music[rank + 1]
+    end
     self.dangers.flames_enabled = (not self.entry) or prg.flames == true
     -- Artefact du temple (16/12/2026) : selon l'ordre de visite (data/artifacts.lua), fixé à la 1re visite
     local list = require("data.artifacts")

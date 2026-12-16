@@ -19,8 +19,7 @@ return {
       background = "assets/gfx/world_jungle_bg.png", -- la même, floutée, pour les bords de l'écran
       nodes = {
         -- temple à gauche (pagode)
-        { id = "n1", name = "Le Temple du Poil Sacré",  difficulty = 1, x = 0.135, y = 0.635, links = { "n2", "n3" },
-          music = "maze" }, -- musique du 1er temple (15/12/2026, data/audio.lua)
+        { id = "n1", name = "Le Temple du Poil Sacré",  difficulty = 1, x = 0.135, y = 0.635, links = { "n2", "n3" } },
         -- château en haut à gauche, au sommet de l'escalier
         { id = "n2", name = "Le Sanctuaire du Grand Ronron",  difficulty = 2, x = 0.215, y = 0.235, links = { "n4", "n3" } },
         -- fort à droite, au bout de la grande clairière
