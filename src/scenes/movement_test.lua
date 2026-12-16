@@ -138,14 +138,22 @@ function MovementTest.new(options)
     -- Bouches à flammes (16/12/2026) : allumées à partir du 3e labyrinthe visité (choix fait à la 1re
     -- visite et gardé dans la progression du temple) ; toujours allumées dans le visualiseur
     local prg = self.state.progress
-    if self.entry and prg.flames == nil then
-      local others = 0
+    -- rang de ce temple dans l'ordre des visites (la sauvegarde ajoute chaque temple à sa 1re visite ;
+    -- le labyrinthe bonus ne compte pas) : 0 pour le 1er labyrinthe visité
+    local rank = 0
+    if self.entry then
       for _, t in ipairs(session.profile.data.temples) do
-        if t.key ~= self.entry.key then others = others + 1 end
+        if t.key == self.entry.key then break end
+        local def = require("src.world.world_map").node_def(t.key)
+        if not (def and def.bonus) then rank = rank + 1 end
       end
-      prg.flames = others >= 2
     end
+    if self.entry and prg.flames == nil then prg.flames = rank >= 2 end
     self.dangers.flames_enabled = (not self.entry) or prg.flames == true
+    -- Artefact du temple (16/12/2026) : selon l'ordre de visite (data/artifacts.lua), fixé à la 1re visite
+    local list = require("data.artifacts")
+    if self.entry and prg.artifact == nil then prg.artifact = list[rank % #list + 1].id end
+    for _, a in ipairs(list) do if a.id == (prg.artifact or list[1].id) then self.artifact_def = a end end
     self.local_lives = dcfg.health.lives_per_world -- hors mode monde (visualiseur)
   end
   if self.entry then
@@ -161,6 +169,7 @@ function MovementTest.new(options)
   -- Le rendu est créé après l'état : portes ouvertes et murs révélés sont déjà sur la carte
   self.renderer = TempleRenderer.new(self.map, self.temple, "jungle")
   self.renderer.state = self.state
+  if self.artifact_def then self.renderer:set_artifact(self.artifact_def) end
   if self.state and self.renderer.character then
     self.renderer.character:set_garments(self.state.progression.garments) -- vêtements portés
   end
@@ -493,6 +502,7 @@ function MovementTest:escape_success(exit_key, exit_label)
     relics = { relics_taken, #t.relics }, hearts = { self.health.hearts, self.health.max },
     beaten = first and {} or beaten, first_escape = first,
     bonus = t.bonus, -- labyrinthe bonus : écran « trésor récupéré » (16/12/2026)
+    artifact_image = self.artifact_def and self.artifact_def.image, -- artefact de ce temple
   }
   local exit_index = tonumber(tostring(exit_key):match("^e(%d+)$"))
   local back = o.on_exit and function() o.on_exit({ exit = exit_index, escaped = true }) end or function()

@@ -106,6 +106,8 @@ Premier artefact : **statue d'ange dorée** (pixel art du développeur, 42×65),
 
 **07/12/2026 : l'artefact de la jungle devient une paire de chaussettes en or massif** (planche du développeur, 20 vues ; on garde la vue de trois-quarts, la plus lisible, réduite à 36×33 px (la taille du chat) par `_sources/artifacts/make_artifacts.py`). Elles flottent doucement au-dessus de leur ombre (`float = true` dans `artifact`), avec le même halo et les mêmes éclats. Elles apparaissent aussi sur l'écran de résultat. La statue d'ange reste dans le projet.
 
+**16/12/2026 : un artefact par temple** (`data/artifacts.lua`), dans l'ordre de visite : chaussettes en or massif (1er labyrinthe visité), **short en or massif** (2e ; planche du développeur, 2e vue de la 1re rangée réduite ×0,2 → 44×32 px, flotte comme les chaussettes). Au-delà de la liste, on repart du début.
+
 ## 5 sexies. Coffre animé (04/12/2026)
 
 Coffre en bois de 16 px fourni par le développeur (`assets/gfx/chest_wooden.png`, 10 colonnes × 2 rangées), utilisé tel quel : reflet qui passe toutes les 3,5 s sur le coffre fermé, couvercle qui se soulève en 4 images (12 images/s) à l'ouverture, puis coffre ouvert. Réglages : `chest_anim` dans `data/tilesets/jungle.lua`.

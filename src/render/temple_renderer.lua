@@ -98,6 +98,7 @@ function TempleRenderer.new(map, temple, biome)
     self.artifact_image = love.graphics.newImage(art.image)
     self.artifact_image:setFilter("nearest", "nearest")
   end
+  self.artifact_float = art and art.float
   if love.filesystem.getInfo("assets/gfx/key_ancient_small.png", "file") then
     self.key_image = love.graphics.newImage("assets/gfx/key_ancient_small.png")
     self.key_image:setFilter("nearest", "nearest")
@@ -1067,6 +1068,15 @@ end
 
 -- Orientation horizontale à partir des 8 directions (1=E … 8=NE) ; N et S gardent la précédente
 -- Vêtement sorti après le fragment du même coffre : sa montée part de ce moment-là
+-- Artefact propre au temple (data/artifacts.lua, 16/12/2026) : remplace celui du jeu de tuiles
+function TempleRenderer:set_artifact(def)
+  if def and love.filesystem.getInfo(def.image, "file") then
+    self.artifact_image = love.graphics.newImage(def.image)
+    self.artifact_image:setFilter("nearest", "nearest")
+    self.artifact_float = def.float
+  end
+end
+
 function TempleRenderer:garment_out()
   self.garment_out_at = self.time - 0.3
 end
@@ -1223,7 +1233,7 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     local cx, by = e.a * ts + ts / 2 - cam_x, e.b * ts + ts - 1 - cam_y
     local pulse = 0.5 + 0.5 * math.sin(self.time * 2.5)
     local glow = def.artifact.glow
-    local lift = def.artifact.float and math.floor(3 + 2 * math.sin(self.time * 2)) or 0
+    local lift = self.artifact_float and math.floor(3 + 2 * math.sin(self.time * 2)) or 0
     lg.setColor(glow[1], glow[2], glow[3], 0.10 + 0.08 * pulse)
     lg.ellipse("fill", cx, by - lift - h * 0.55, w * 0.75, h * 0.6)
     lg.setColor(0, 0, 0, 0.35 - lift * 0.03)

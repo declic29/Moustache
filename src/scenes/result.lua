@@ -28,7 +28,7 @@ function Result.new(data, on_continue)
   self.time = 0
   self.buttons = { widgets.button({ label = "Continuer", on_press = function() on_continue() end }) }
   local def = require("data.tilesets.jungle").artifact
-  local art = def and def.image or "assets/gfx/artifact_angel.png"
+  local art = data.artifact_image or (def and def.image) or "assets/gfx/artifact_angel.png"
   if data.bonus then art = "assets/gfx/gold_icon.png" end -- labyrinthe bonus : les pièces (16/12/2026)
   if love.filesystem.getInfo(art, "file") then
     self.artifact = love.graphics.newImage(art)
