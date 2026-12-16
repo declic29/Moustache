@@ -22,7 +22,7 @@ return {
   },
   -- Musiques (15/12/2026), en boucle. Dans les temples : selon l'ordre de visite (temple_music : 1er
   -- labyrinthe visité, 2e…, 16/12/2026) ; un temple peut aussi imposer la sienne (champ music de data/world.lua).
-  temple_music = { "maze", "temple2", "temple3", "temple4" },
+  temple_music = { "maze", "temple2", "temple3", "temple4", "temple5" },
   music = {
     maze = { file = "assets/audio/music/winding_through_the_maze.ogg", volume = 0.55 }, -- « Winding Through
                                      -- the Maze » : 1er temple ; 0,4 s de silence retiré au début et à la fin
@@ -31,5 +31,7 @@ return {
     temple3 = { file = "assets/audio/music/temple3.ogg", volume = 0.55 }, -- 3e labyrinthe visité (16/12/2026)
     temple4 = { file = "assets/audio/music/temple4.ogg", volume = 0.55 }, -- 4e labyrinthe visité (16/12/2026) ;
                                      -- silences retirés (0,4 s au début, 1,3 s à la fin)
+    temple5 = { file = "assets/audio/music/temple5.ogg", volume = 0.55 }, -- 5e labyrinthe visité (16/12/2026) ;
+                                     -- silences retirés (0,4 s au début, 0,5 s à la fin)
   },
 }
