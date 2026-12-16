@@ -212,17 +212,13 @@ end
 function WorldMap:layout()
   local safe, mm = display.safe, display.mm
   local w, h = love.graphics.getDimensions()
-  -- Illustration : entière à l'écran (proportions conservées), centrée ; bords : la même, floutée.
-  -- Fond provisoire : couvre l'écran.
+  -- Illustration : toute la largeur de l'écran (16/12/2026) ; plus haute que l'écran, elle défile
+  -- verticalement en suivant le chat (WorldMap:update_scroll). Fond provisoire : couvre l'écran.
   local iw, ih = 1920, 1080
-  local s
-  if self.image then
-    iw, ih = self.image:getDimensions()
-    s = math.min(w / iw, h / ih)
-  else
-    s = math.max(w / iw, h / ih)
-  end
+  if self.image then iw, ih = self.image:getDimensions() end
+  local s = math.max(w / iw, h / ih)
   self.map_rect = { x = (w - iw * s) / 2, y = (h - ih * s) / 2, w = iw * s, h = ih * s, s = s }
+  self:update_scroll(0, true)
   self.icon_k = math.max(2, math.floor(mm(9) / 24))
   local bw, bh = math.floor(mm(24)), math.floor(mm(9))
   -- « Titre » en haut à droite (le bas droit est au bouton d'action)
@@ -231,6 +227,25 @@ function WorldMap:layout()
 end
 
 function WorldMap:display_changed() self:layout() end
+
+-- Défilement vertical : la carte suit le chat (centré quand c'est possible, jamais de vide en haut
+-- ni en bas). instant : sans glissement (ouverture, changement de taille d'écran).
+function WorldMap:update_scroll(dt, instant)
+  local r = self.map_rect
+  if not r then return end
+  local h = love.graphics.getHeight()
+  if r.h <= h + 1 then r.y = (h - r.h) / 2 return end
+  local my
+  if self.walker then
+    local _, y = self.walker:position(function(id) return self:map_pos(id) end)
+    my = y
+  end
+  if not my then return end
+  local target = math.max(h - r.h, math.min(0, h * 0.55 - my * r.s))
+  if instant then r.y = target
+  else r.y = r.y + (target - r.y) * math.min(1, dt * 5) end
+  r.y = math.floor(r.y + 0.5)
+end
 
 -- Panneau « monde suivant » : au bord droit de la carte, dans l'écran
 function WorldMap:sign_pos()
@@ -293,6 +308,7 @@ function WorldMap:update(dt)
     self.message_t = math.max(self.message_t, MESSAGE_TIME) -- le message suivant peut passer
   end
   self.selected = self.walker:nearest()
+  self:update_scroll(dt)
   if actions.consume("interact") then self:enter_selected() end
   if actions.consume("pause") then scenes.switch(require("src.scenes.title").new()) end
 end

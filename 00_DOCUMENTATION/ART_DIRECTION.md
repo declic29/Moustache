@@ -208,6 +208,10 @@ Logo du titre (illustration du développeur, 15/12/2026, `_sources/ui/make_title
 
 Chaque nom de temple est écrit sur un **parchemin** en pixel art (`_sources/ui/make_parchment.py` → `assets/gfx/parchment.png`, 48×20 : rouleau à chaque bout, papier au milieu étiré à la longueur du nom), agrandi d'un facteur entier, avec une ombre portée sur la carte, en lettrage BD **Bangers** (comme l'écran titre) à l'encre brun foncé. Deux parchemins ne se chevauchent jamais (le suivant descend sous l'autre). Même lettrage pour le nom du temple dans le panneau d'informations ; le panneau du monde suivant (« à venir ») est sur le même parchemin.
 
+## 5 quatervicies bis. Carte du monde plein écran (16/12/2026)
+
+L'illustration de la carte (carrée) occupe toute la largeur de l'écran ; plus haute que lui, elle défile verticalement en suivant le chat (il reste vers le milieu de l'écran, jamais de vide en haut ni en bas). On ne voit qu'une partie de la carte à la fois : les temples du haut et du bas se découvrent en s'y rendant. Plus de bandes floutées sur les côtés.
+
 ## 5 quinvicies. Écran des résultats (16/12/2026)
 
 Après une évasion réussie : illustration du développeur (ruines au coucher du soleil, statue, cascade, coffre au trésor) en fond, qui couvre l'écran, légèrement assombrie ; titre « Évasion réussie ! » avec ombre ; artefact et médaille dans un cartouche sombre translucide à gauche, détail du score dans un autre à droite (cartouches à la taille de leur contenu, liseré doré) ; bouton « Continuer » en pierre orange comme l'écran titre.
