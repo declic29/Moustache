@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/declic29/Moustache/releases/tag/test"><img alt="Télécharger pour Android" src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Android%20(APK)-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://github.com/declic29/Moustache/releases/tag/test"><img alt="Télécharger pour Windows" src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white"></a>
   <a href="https://love2d.org/"><img alt="Fait avec LÖVE 11.5" src="https://img.shields.io/badge/Fait%20avec-L%C3%96VE%2011.5-E74A99?style=for-the-badge"></a>
   <a href="https://github.com/declic29/Moustache/actions/workflows/android.yml"><img alt="Fabrication Android" src="https://github.com/declic29/Moustache/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -86,7 +87,18 @@ ne s'écroule sur lui.
 Le jeu se joue en paysage, au doigt (joystick et boutons à l'écran) ou avec une manette Bluetooth.
 Les parties sont gardées quand on installe une nouvelle version par-dessus.
 
-### Sur ordinateur
+### Sur Windows
+
+1. Sur la page **[Releases → version de test](https://github.com/declic29/Moustache/releases/tag/test)**,
+   télécharger `Moustache-Installation.exe`.
+2. L'ouvrir et suivre l'assistant d'installation. Il n'a pas besoin des droits d'administrateur, et
+   crée les raccourcis sur le Bureau et dans le menu Démarrer.
+3. Si Windows affiche « Windows a protégé votre ordinateur », cliquer sur « Informations
+   complémentaires » puis « Exécuter quand même » : le jeu n'est pas signé numériquement.
+
+Pour le désinstaller : Paramètres de Windows → Applications.
+
+### Sur ordinateur, avec LÖVE (Windows, macOS, Linux)
 
 1. Installer [LÖVE 11.5](https://love2d.org/).
 2. Télécharger le dépôt, puis lancer `love .` dans son dossier. Sous Windows, il suffit aussi de
@@ -115,8 +127,9 @@ Les boutons de la manette se changent dans le menu **Commandes** de l'écran tit
   les réglages, `assets/` pour les images, sons et polices, `_sources/` pour les originaux et les
   scripts qui les convertissent, `00_DOCUMENTATION/` pour les règles du jeu et la feuille de route.
 - **Tests** : `luajit tests/run.lua`.
-- **Android** : à chaque envoi sur `main`, [GitHub Actions](.github/workflows/android.yml) lance les
-  tests, fabrique `moustache.love` et l'APK, puis les publie dans Releases. Voir
+- **Android et Windows** : à chaque envoi sur `main`, [GitHub Actions](.github/workflows/android.yml)
+  lance les tests, fabrique `moustache.love`, l'APK et l'installateur Windows
+  ([`tools/windows`](tools/windows/build_windows.sh)), puis les publie dans Releases. Voir
   [PARTAGE_ANDROID.md](00_DOCUMENTATION/PARTAGE_ANDROID.md).
 
 ## 🎨 Crédits

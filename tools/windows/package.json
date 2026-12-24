@@ -1,0 +1,8 @@
+{
+  "name": "moustache-windows-build",
+  "private": true,
+  "description": "Outils de fabrication de la version Windows (icône de l'exécutable)",
+  "dependencies": {
+    "resedit": "3.1.1"
+  }
+}

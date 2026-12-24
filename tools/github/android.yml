@@ -7,6 +7,8 @@
 #      à envoyer aux amis, remplacé à chaque nouvel envoi.
 # L'APK est signé avec une clé de test (« debug ») : il s'installe sur tous les Android (autoriser les
 # applications de sources inconnues), mais ne peut pas aller sur le Play Store.
+# 24/12/2026 : ensuite, l'installateur Windows « Moustache-Installation.exe » (tools/windows/build_windows.sh)
+# est fabriqué et publié dans la même version « test ».
 name: Android
 
 on:
@@ -72,7 +74,37 @@ jobs:
 
             **Android** : télécharger `moustache-debug.apk` sur le téléphone, l'ouvrir et autoriser
             l'installation d'applications de sources inconnues.
+            **Windows** : télécharger `Moustache-Installation.exe` et l'ouvrir (si Windows affiche
+            « Windows a protégé votre ordinateur » : « Informations complémentaires » puis « Exécuter quand même »).
             **Avec l'application LÖVE 11.5** : `moustache.love`.
           files: |
             dist/moustache-debug.apk
             dist/moustache.love
+
+  windows:
+    needs: apk # après l'APK : la version « test » existe déjà, on y ajoute l'installateur
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Outils (NSIS, zip)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis zip unzip
+
+      - name: Installateur Windows
+        run: bash tools/windows/build_windows.sh "1.0.${{ github.run_number }}" dist
+
+      - name: Fichier téléchargeable (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: moustache-windows
+          path: dist/Moustache-Installation.exe
+
+      - name: Ajout à la version « test » dans Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test
+          files: dist/Moustache-Installation.exe

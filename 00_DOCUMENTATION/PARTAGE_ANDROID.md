@@ -35,3 +35,22 @@ Pour une nouvelle version : réinstaller par-dessus, les parties sont gardées (
   (il faudrait une clé de publication et un fichier `.aab`).
 - iPhone : pas d'installation directe possible sans Mac, Xcode et compte développeur Apple.
 - Icône : `_sources/android/make_icon.py` (tête de Moustache sur un rond vert cerclé d'or).
+
+## Version Windows (24/12/2026)
+
+Après l'APK, la même recette fabrique `Moustache-Installation.exe` (`tools/windows/build_windows.sh`) et
+l'ajoute à la version « test » :
+
+- `moustache.love` + LÖVE 11.5 pour Windows 64 bits, avec l'icône de Moustache et le nom
+  « Moustache et La Patte Du Destin » dans l'exécutable (`tools/windows/set_icon.js`, npm « resedit ») ;
+- `Moustache.exe` = exécutable « fusionné » (le jeu se lance directement) ;
+- installateur NSIS en français (`tools/windows/installer.nsi`) : logo Oxy Game sur les pages
+  d'accueil et de fin, choix du dossier, raccourci Bureau facultatif, menu Démarrer, lancement à la fin,
+  désinstallation depuis Paramètres → Applications. Installation pour l'utilisateur seul
+  (`%LOCALAPPDATA%\Programs\Moustache`), sans droits d'administrateur.
+- Images : `_sources/windows/make_windows_art.py` (icône, `welcome.bmp`, `header.bmp`).
+- Les parties de la version Windows sont dans `%APPDATA%\laventurier` (jeu « fusionné ») ; celles
+  du jeu lancé avec LÖVE sont dans `%APPDATA%\LOVE\laventurier`.
+- L'exécutable n'est pas signé numériquement : Windows SmartScreen peut afficher un avertissement
+  (« Informations complémentaires » → « Exécuter quand même »).
+
