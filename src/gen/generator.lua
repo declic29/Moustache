@@ -107,13 +107,14 @@ local function to_temple(L, seed, difficulty, attempt)
 end
 
 -- Labyrinthe bonus (16/12/2026, trouvé avec les 5 fragments de carte) : sans danger, sans clé, porte,
--- coffre ni salle secrète ; uniquement des pièces (beaucoup), une entrée, une sortie, et 60 s avant que
--- tout s'écroule. Plus petit qu'un temple ordinaire pour que la minute suffise.
+-- coffre ni salle secrète ; uniquement des pièces (beaucoup), une entrée, une sortie, et 2 minutes avant
+-- que tout s'écroule (17/12/2026 ; 60 s auparavant, labyrinthe un peu agrandi et plus de pièces).
+generator.BONUS_VERSION = 2 -- labyrinthe bonus déjà généré mais jamais joué : refait s'il est plus ancien
 local BONUS = {
-  params = { size = 44, rooms = { 8, 9 }, room_size = { 4, 7 }, locks = { 0, 0 }, secrets = { 0, 0 },
-             exits = { 1, 1 }, traps = 0, creatures = 0, collapses = 2, countdown_factor = 1, coins_per_room = { 4, 6 } },
+  params = { size = 52, rooms = { 11, 12 }, room_size = { 4, 7 }, locks = { 0, 0 }, secrets = { 0, 0 },
+             exits = { 1, 1 }, traps = 0, creatures = 0, collapses = 3, countdown_factor = 1, coins_per_room = { 6, 9 } },
   cfg = { vaults = { 0, 0 }, closing_traps = { 0, 0, 0, 0, 0 }, chasms = { 0, 0, 0, 0, 0 }, rivers = { 0, 0, 0, 0, 0 },
-          flames = { 0, 0, 0, 0, 0 }, snakes = { 0, 0, 0, 0, 0 }, exit_doors = false, countdown_fixed = 60 },
+          flames = { 0, 0, 0, 0, 0 }, snakes = { 0, 0, 0, 0, 0 }, exit_doors = false, countdown_fixed = 120 },
 }
 
 local function bonus_settings(cfg)
@@ -133,13 +134,27 @@ local function strip_bonus(L)
   return L
 end
 
+-- Réglages d'un monde (data/temple_gen.lua, worlds) appliqués sur des copies (17/12/2026)
+local function world_settings(cfg, p, world)
+  local w = cfg.worlds and world and cfg.worlds[world]
+  if not w then return cfg, p end
+  local c, q = {}, {}
+  for k, v in pairs(cfg) do c[k] = v end
+  for k, v in pairs(w.cfg or {}) do c[k] = v end
+  for k, v in pairs(p) do q[k] = v end
+  for k, v in pairs(w.params or {}) do q[k] = v end
+  return c, q
+end
+
 -- options (facultatif) : { cfg = table de paramètres (tests) }
 -- options.bonus : labyrinthe bonus (voir BONUS)
+-- options.world : monde du temple (réglages propres : data/temple_gen.lua, worlds), 17/12/2026
 function generator.generate(seed, difficulty, options)
   local cfg = (options and options.cfg) or default_cfg
   difficulty = math.max(1, math.min(#cfg.difficulties, difficulty or 1))
   local p = cfg.difficulties[difficulty]
   p.index = difficulty
+  cfg, p = world_settings(cfg, p, options and options.world)
   local bonus = options and options.bonus
   if bonus then cfg, p = bonus_settings(cfg) end
   local reasons = {}
@@ -150,6 +165,7 @@ function generator.generate(seed, difficulty, options)
     if L and bonus then strip_bonus(L) end
     if L then
       local temple = to_temple(L, seed, difficulty, attempt)
+      temple.world = options and options.world or nil
       local valid, failures = validator.run(temple, cfg, p)
       if valid then
         return temple, reasons

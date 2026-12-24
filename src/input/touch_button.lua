@@ -17,13 +17,22 @@ function TouchButton.new(options)
   return self
 end
 
-function TouchButton:set_layout(x, y, radius)
+-- hw, hh (facultatifs, 21/12/2026) : bouton en gélule de demi-largeur hw et demi-hauteur hh (le bouton
+-- pause) ; sinon bouton rond de rayon radius
+function TouchButton:set_layout(x, y, radius, hw, hh)
   self.x, self.y, self.radius = x, y, radius
+  self.hw, self.hh = hw, hh
 end
 
 function TouchButton:contains(px, py, expand)
-  local r = self.radius * (1 + (expand or 0))
+  local e = 1 + (expand or 0)
   local dx, dy = px - self.x, py - self.y
+  if self.hw then -- gélule : rectangle aux bouts arrondis
+    local hw, hh = self.hw * e, self.hh * e
+    local cx = math.max(0, math.abs(dx) - (hw - hh))
+    return math.abs(dy) <= hh and cx * cx + dy * dy <= hh * hh
+  end
+  local r = self.radius * e
   return dx * dx + dy * dy <= r * r
 end
 

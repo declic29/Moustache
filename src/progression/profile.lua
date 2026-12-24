@@ -7,6 +7,14 @@ local migrations = require("src.save.migrations")
 local temple_codec = require("src.save.temple_codec")
 local world_map = require("src.world.world_map")
 local generator = require("src.gen.generator")
+-- Version des règles propres aux mondes (data/temple_gen.lua, worlds) : 1 donjons sans monstre,
+-- 2 squelettes (17/12/2026), 3 squelettes et araignées (18/12/2026). Un temple d'un monde non terminé
+-- et plus ancien est refait.
+local WORLD_RULES = 3
+-- Règles plus récentes pour un monde seulement (21/12/2026) : seuls ses temples pas terminés sont refaits
+-- Égypte : 4 = temples de grès sans rivière (avant : règles de la jungle) ; 5 = scorpions et momies, sans
+-- pièges à loup ni pics (21/12/2026)
+local WORLD_RULES_BY = { egypte = 5 }
 
 local Profile = {}
 Profile.__index = Profile
@@ -31,6 +39,13 @@ function Profile:load()
     self.data = data
     self.temple_cache = {}
     world_map.upgrade(data.world) -- parties d'avant la Mission 09 : graphe complet, brouillard
+    -- fragments remis en ordre ; temple bonus d'un monde dont les 5 fragments étaient déjà là (24/12/2026)
+    world_map.repair_fragments(data.progression, data.temples)
+    self.hidden_on_load = {}
+    for _, w in ipairs(world_map.data.worlds) do
+      local id = world_map.reveal_hidden(data.world, data.progression, w)
+      if id then self.hidden_on_load[#self.hidden_on_load + 1] = id end
+    end
     return true, info
   end
   return false, info
@@ -80,10 +95,25 @@ function Profile:temple_for_node(node_id)
   if self.temple_cache[key] then return self.temple_cache[key], self:find_temple_entry(key) end
 
   local entry = self:find_temple_entry(key)
-  local def = world_map.node_def(node_id)
+  local def, wdef = world_map.node_def(node_id)
   local bonus = def and def.bonus or nil
-  if entry and bonus and not (entry.structure and entry.structure.bonus) and not entry.progress.artifact_taken then
-    -- temple caché généré avant qu'il devienne un labyrinthe bonus (16/12/2026) : on le refait
+  -- monde du temple : ses réglages (data/temple_gen.lua, worlds). La jungle garde ceux d'origine.
+  local world_id = wdef and wdef.id ~= "jungle" and wdef.id or nil
+  local rules = world_id and (WORLD_RULES_BY[world_id] or WORLD_RULES)
+  if entry and world_id and (entry.world_rules or 0) < rules and not entry.progress.artifact_taken
+     and node.state ~= "closed" then
+    -- temple d'un monde généré avec des règles plus anciennes (jungle avant le 17/12/2026, donjon sans
+    -- squelette…), pas terminé : refait
+    for i, t in ipairs(self.data.temples) do
+      if t == entry then table.remove(self.data.temples, i) break end
+    end
+    entry = nil
+  end
+  local stale = entry and bonus and (not (entry.structure and entry.structure.bonus)
+    or (entry.bonus_version or 1) < generator.BONUS_VERSION)
+  if stale and not entry.progress.artifact_taken and node.state ~= "closed" then
+    -- temple caché généré avant qu'il devienne un labyrinthe bonus (16/12/2026), ou labyrinthe bonus
+    -- d'un ancien réglage (60 s, plus petit ; 17/12/2026) jamais terminé : on le refait
     for i, t in ipairs(self.data.temples) do
       if t == entry then table.remove(self.data.temples, i) break end
     end
@@ -91,7 +121,13 @@ function Profile:temple_for_node(node_id)
   end
   if not entry then
     local seed = world_map.temple_seed(self.data.world.world_seed, node_id)
-    local t = generator.generate(seed, node.difficulty or 1, bonus and { bonus = true } or nil)
+    local opts = (bonus or world_id) and { bonus = bonus, world = world_id } or nil
+    local t
+    if def and def.pyramid then -- intérieur de la pyramide : plan fixe (src/gen/pyramid.lua, 23/12/2026)
+      t = require("src.gen.pyramid").build(seed)
+    else
+      t = generator.generate(seed, node.difficulty or 1, opts)
+    end
     if not t then return nil, "génération impossible" end
     entry = {
       key = key,
@@ -99,6 +135,8 @@ function Profile:temple_for_node(node_id)
       explored = temple_codec.encode_mask({}, t.size, self.backend),
       progress = { exits_discovered = {}, secrets_found = {}, chests_opened = {},
                    relics_taken = {}, artifact_taken = false },
+      bonus_version = bonus and generator.BONUS_VERSION or nil,
+      world_rules = rules or nil, -- généré avec les règles de son monde
     }
     self.data.temples[#self.data.temples + 1] = entry
     self:save()

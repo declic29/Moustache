@@ -106,7 +106,7 @@ function TempleState.new(temple, map, options)
     return out
   end
   local candidates = free_chests()
-  if temple.bonus then candidates = {} -- labyrinthe bonus : uniquement des pièces (16/12/2026)
+  if temple.bonus or temple.pyramid then candidates = {} -- labyrinthe bonus : uniquement des pièces (16/12/2026) ; pyramide : rien
   elseif #candidates == 0 then candidates = { self:add_extra_chest("fragment") } end
   if #candidates > 0 then
     self.fragment_chest = candidates[rng.hash32(temple.seed or 0, 4242) % #candidates + 1]
@@ -114,12 +114,10 @@ function TempleState.new(temple, map, options)
   -- Vêtement du chat (data/garments.lua, 07/12/2026) : le prochain pas encore trouvé, dans son propre
   -- coffre (jamais celui de la carte ni de la relique). Un labyrinthe ne donne qu'un vêtement.
   self.garment_taken = p.garment_taken == true
-  if not self.garment_taken and options.temple_key and not temple.bonus then
+  if not self.garment_taken and options.temple_key and not temple.bonus and not temple.pyramid then
     local owned = {}
-    for _, id in ipairs(self.progression.garments or {}) do owned[id] = true end
-    for _, g in ipairs(require("data.garments")) do
-      if not owned[g.id] and not self.garment then self.garment = g end
-    end
+    -- vêtements du monde de ce temple seulement (17/12/2026)
+    self.garment = require("src.progression.garments").next_for(self.progression.garments, self.world)
   end
   if self.garment then
     local free = free_chests(self.fragment_chest)
@@ -602,7 +600,10 @@ function TempleState:update(x, y, hw, hh, facing)
   if pl then self:press_plate(pl, x, y, hw, hh) end
 
   -- Porte à clé : s'ouvre au contact si la clé est tenue (clé ancienne = progression automatique)
+  -- Sans la clé : « door_bump » une fois à chaque fois que le chat vient buter contre la porte
+  -- (19/12/2026 : son « bloqué »)
   local m = self.cfg.door_touch_px
+  local bumping = nil
   for ty = floor((y - hh - m) / ts), floor((y + hh + m - 1e-6) / ts) do
     for tx = floor((x - hw - m) / ts), floor((x + hw + m - 1e-6) / ts) do
       local d = self.door_at[ty * w + tx + 1]
@@ -611,10 +612,17 @@ function TempleState:update(x, y, hw, hh, facing)
         if lock and lock.kind == "key" and self.keys[lock.id] then
           self:open_door(d)
           self:emit("door_unlocked", { door = d, exit = lock.exit })
+        elseif lock and lock.kind == "key" then
+          bumping = bumping or d
         end
       end
     end
   end
+  if bumping and bumping ~= self.bumped_door then
+    local lock = self:lock_of_door(bumping)
+    self:emit("door_bump", { door = bumping, kind = lock.exit and "exit" or "key" })
+  end
+  self.bumped_door = bumping
 
   -- Découverte des sorties : seulement quand le joueur change de case
   local cx, cy = floor(x / ts), floor(y / ts)
@@ -630,6 +638,11 @@ end
 function TempleState:find_target(x, y, facing)
   local ts, reach = self.map.tile_size, self.cfg.reach_px
   local t = self.temple
+  -- éléments propres à un niveau (pyramide : leviers, coffre, porte ; 23/12/2026), prioritaires
+  if self.extra_target then
+    local e = self.extra_target(x, y)
+    if e then return e end
+  end
   local best, best_score
   local fd = FACING_DELTA[facing or 3]
   local function consider(kind, index, tx, ty, label, actionable)
@@ -681,7 +694,7 @@ function TempleState:find_target(x, y, facing)
     end
   end
   -- Artefact (statue haute : on peut l'atteindre d'un peu plus loin). D13 : pas de confirmation.
-  if not self.carrying and t.treasure and not t.bonus then
+  if not self.carrying and t.treasure and not t.bonus and not t.pyramid then
     local tr = t.treasure
     local cx, cy = tr.tx * ts + ts / 2, tr.ty * ts + ts / 2
     if (cx - x) ^ 2 + (cy - y) ^ 2 <= (reach + 8) ^ 2 then
@@ -704,7 +717,9 @@ end
 -- Bouton d'interaction : agit sur la cible, sinon fouille les murs autour du joueur
 function TempleState:interact(x, y, facing)
   local target = self.target
-  if target and target.kind == "lever" then
+  if target and target.use then -- élément propre à un niveau (pyramide)
+    target.use()
+  elseif target and target.kind == "lever" then
     self:pull_lever(target.index)
   elseif target and target.kind == "chest" then
     self:open_chest(target.index)

@@ -16,6 +16,11 @@ local suites = {
   "tests.test_world_map",
   "tests.test_dangers",
   "tests.test_escape",
+  "tests.test_squirrel",
+  "tests.test_runaway_chest",
+  "tests.test_sarcophagus",
+  "tests.test_pyramid",
+  "tests.test_market",
 }
 
 local passed, failed = 0, 0

@@ -38,10 +38,24 @@ return {
   },
 
   creatures = {
-    spider = { speed = 28, damage = 1 },                         -- patrouille d'un mur à l'autre
     snake = { wake_tiles = 3, alert = 0.5, charge_speed = 110,   -- dort, s'éveille, charge en ligne droite
               charge_time = 1.1, rest = 1.6, poison = true },
-    scorpion = { speed = 36, turn_min = 0.8, turn_max = 2.2, damage = 1 }, -- erre dans sa salle
+    -- Squelette des donjons du Souterrain (17/12/2026) : erre dans sa salle ; s'il voit le chat à moins
+    -- de sight_tiles cases, il le poursuit (sans quitter sa salle). Son coup de poing coûte un cœur, puis
+    -- il reste étourdi dizzy secondes (le chat a le temps de s'éloigner).
+    -- Araignée des donjons du Souterrain (18/12/2026) : erre dans sa salle ; si elle voit le chat à moins
+    -- de sight_tiles cases, elle se ramasse (crouch s), puis bondit vers lui (leap_speed px/s pendant
+    -- leap_time s) ; ensuite elle reprend son souffle (rest s). Sa morsure coûte un cœur.
+    spider = { speed = 30, sight_tiles = 3.5, crouch = 0.45, leap_speed = 150, leap_time = 0.35, rest = 1.3,
+               turn_min = 0.7, turn_max = 1.8, damage = 1 },
+    skeleton = { speed = 22, chase_speed = 46, sight_tiles = 4, turn_min = 1.0, turn_max = 2.6,
+                 damage = 1, dizzy = 1.8 },
+    -- Momie des temples d'Égypte (21/12/2026) : comme le squelette, un peu plus lente (elle traîne ses
+    -- bandelettes) ; elle court quand elle voit le chat, frappe (1 cœur), puis reste étourdie.
+    mummy = { speed = 18, chase_speed = 42, sight_tiles = 4, turn_min = 1.2, turn_max = 2.8,
+              damage = 1, dizzy = 1.8 },
+    scorpion = { speed = 36, turn_min = 0.8, turn_max = 2.2, damage = 1, -- erre dans sa salle
+                 poison = true },  -- piqûre : 1 cœur + poison (17/12/2026) ; le chapeau évite le poison
     -- Piranha (06/12/2026) : vit dans les rivières (1 par rivière, 2 si la salle a au moins 7 cases de haut).
     -- Quand le chat est dans l'eau : remous à l'endroit où il se trouve (annonce), puis le piranha
     -- jaillit et mord s'il est encore là. Il saute aussi de temps en temps, sans danger, quand le chat

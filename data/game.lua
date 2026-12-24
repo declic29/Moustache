@@ -11,6 +11,7 @@ return {
   -- Personnage principal : fichier de data/characters/ ("cat" = chat aventurier, "hero" = aventurier humain)
   player_character = "cat",
 
-  -- Débogage
-  debug_overlay = true,      -- affichage FPS/mémoire au démarrage (F3 ou appui à 3 doigts pour basculer)
+  -- Débogage (20/12/2026 : coupé pour le jeu ; F3 au clavier l'affiche encore)
+  debug_overlay = false,     -- affichage FPS/mémoire au démarrage
+  dev_tools = false,         -- vrai : bouton « Débogage » du menu pause, geste à 3 doigts, réglage mémorisé
 }

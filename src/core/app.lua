@@ -61,7 +61,9 @@ function app.load()
   lifecycle.init()
   session.init(game_cfg.version)
   local overlay_setting = session.settings:get("debug_overlay")
-  if overlay_setting == nil then overlay_setting = game_cfg.debug_overlay end
+  -- sans outils de développement, les infos de débogage ne s'affichent jamais d'office (20/12/2026 :
+  -- même si un ancien réglage les avait mémorisées)
+  if overlay_setting == nil or not game_cfg.dev_tools then overlay_setting = game_cfg.debug_overlay end
   overlay.init(timing, overlay_setting)
   love.audio.setVolume(session.settings:get("muted") and 0 or 1) -- sons coupés depuis le menu pause
   gamepad.load() -- boutons de la manette (Options manette, 16/12/2026)
@@ -89,12 +91,13 @@ function app.load()
     open_pause_if_needed()
   end)
 
-  scenes.switch(require("src.scenes.title").new())
+  scenes.switch(require("src.scenes.splash").new()) -- logo « Oxy Game », puis l'écran titre (24/12/2026)
 end
 
 function app.update(dt)
   local started = love.timer.getTime()
   music.update(math.min(dt, 0.25)) -- fondus des musiques (15/12/2026)
+  music.update_ambience(math.min(dt, 0.25)) -- ambiance de l'éboulement (19/12/2026)
   frames_since_start = frames_since_start + 1
   timing.frames = frames_since_start
   if frames_since_start > 10 and dt > timing.max_raw_dt then
@@ -221,7 +224,7 @@ function app.touchpressed(id, x, y)
   active_touch_count = active_touch_count + 1
   local top = scenes.top()
   -- Geste à 3 doigts réservé aux écrans sans commandes de jeu (joystick + 2 boutons = 3 doigts)
-  if active_touch_count == 3 and not (top and top.uses_multitouch) then
+  if game_cfg.dev_tools and active_touch_count == 3 and not (top and top.uses_multitouch) then
     overlay.toggle()
   end
   scenes.call("pointer_pressed", id, x, y)

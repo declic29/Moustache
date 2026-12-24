@@ -86,16 +86,22 @@ function Minimap:layout(controls)
   if self.large then
     k = math.max(1, math.floor(math.min(safe.h * cfg.large_fraction, safe.w * 0.7) / map.h))
   else
-    k = math.max(2, math.floor(mm(cfg.size_mm) / map.w))
+    local v = mm(cfg.size_mm) * display.ui_scale() / map.w -- réduite sur téléphone (échelle libre)
+    k = display.ui_scale() < 1 and math.max(1, v) or math.max(2, math.floor(v))
   end
   local w, h = k * map.w, k * map.h
   local x, y
   if self.large then
     x, y = math.floor(safe.x + (safe.w - w) / 2), math.floor(safe.y + (safe.h - h) / 2)
+  elseif controls and controls.visible and controls.pause and controls.pause.radius > 0 then
+    -- écran tactile (20/12/2026) : sous le bouton pause, contre le bord droit, loin des boutons du bas
+    local p = controls.pause
+    x, y = math.floor(p.x + (p.hw or p.radius) - w), math.floor(p.y + (p.hh or p.radius) + mm(2))
   else
     -- à gauche du bouton pause, sous l'overlay de débogage
     local p = controls and controls.pause
-    local right = p and p.radius > 0 and (p.x - p.radius - mm(3)) or (safe.x + safe.w - mm(5))
+    -- (même place qu'avant le bouton pause en gélule du 21/12/2026 : bord droit du bouton − 2 rayons)
+    local right = p and p.radius > 0 and (p.x + (p.hw or p.radius) - 2 * p.radius - mm(3)) or (safe.x + safe.w - mm(5))
     x, y = math.floor(right - w), math.floor(safe.y + mm(19))
   end
   self.rect.x, self.rect.y, self.rect.w, self.rect.h, self.k = x, y, w, h, k
@@ -142,7 +148,7 @@ function Minimap:draw(controls, player_x, player_y)
   local px, py = r.x + player_x / ts * k, r.y + player_y / ts * k
   local head, quad = self:head()
   if head then
-    local size = math.max(10, math.floor(display.mm(self.large and 7 or 5)))
+    local size = math.max(10, math.floor(display.mm(self.large and 7 or 5) * (self.large and 1 or display.ui_scale())))
     local s = size / pcfg.size
     lg.setColor(0, 0, 0, 0.5)
     lg.circle("fill", math.floor(px), math.floor(py + size * 0.08), size * 0.42)

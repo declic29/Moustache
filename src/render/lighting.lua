@@ -13,6 +13,9 @@ Lighting.PRESETS = {
   { name = "Lumière : désactivée", ambient = nil },
 }
 
+-- Pleine lumière (épée lumineuse, 18/12/2026) : lumière ambiante presque blanche
+Lighting.FULL = { 0.92, 0.94, 0.98 }
+
 function Lighting.new(light_image)
   local self = setmetatable({}, Lighting)
   self.light_image = light_image
@@ -74,7 +77,8 @@ function Lighting:apply()
     -- Brouillard (06/12/2026) : les lumières n'éclairent que les zones déjà vues (masque), puis
     -- lumière ambiante : presque noire partout, éclairée dans les zones découvertes.
     -- Image du masque : 1 pixel par case, blanc = vu, lissée (bords adoucis).
-    local d, e = fog.dark, fog.explored
+    -- épée lumineuse (18/12/2026) : les zones découvertes sont en pleine lumière
+    local d, e = fog.dark, self.full_light and Lighting.FULL or fog.explored
     local fx, fy = math.floor(-fog.cam_x), math.floor(-fog.cam_y)
     lg.clear(0, 0, 0, 1)
     lg.setBlendMode("add")
@@ -99,6 +103,7 @@ function Lighting:apply()
     lg.pop()
     return
   end
+  if self.full_light then ambient = Lighting.FULL end
   lg.clear(ambient[1], ambient[2], ambient[3], 1)
   lg.setBlendMode("add")
   for i = 1, self.count do

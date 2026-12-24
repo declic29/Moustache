@@ -25,7 +25,19 @@ Les valeurs numériques sont des **points de départ à régler sur appareil ré
 
 - Le **bouton contextuel** est le plus grand et le plus proche du pouce droit au repos.
 - Les trois **boutons d'accessoires** sont disposés en arc autour de lui, permanents et grisés quand ils sont indisponibles (charge épuisée, recharge), avec un compteur de charges.
-- Le **bouton pause** est en haut à droite, dans la zone sûre, assez petit pour ne pas être touché par accident.
+  **20/12/2026 (après un test sur téléphone, demande du développeur)** : sur l'écran tactile, il ne reste que **l'antidote**, en diagonale au-dessus du bouton contextuel (`data/input.lua`, `touch_items`). Le sablier et la torche restent au clavier et à la manette ; le compteur du sablier n'est plus affiché sur l'écran tactile.
+- Le **bouton pause** est en haut à droite, dans la zone sûre, assez petit pour ne pas être touché par accident. (20/12/2026 : dans le coin, la mini-carte juste en dessous ; sur la carte du monde, il remplace le bouton « Titre » (devenu « Accueil », bouton de pierre orange comme au menu principal, le 22/12/2026), qui n'est plus affiché sur l'écran tactile.) (21/12/2026 : le rond est remplacé par un bouton « PAUSE » en gélule, image du développeur `assets/gfx/pause_button.png`, moins haut que l'ancien rond (`pause_mm` = 6,5 mm, réduit à la demande du développeur ; le rond faisait 9 mm) et 2,2 fois plus large (`pause_aspect`), translucide, plus opaque et un peu enfoncé quand on appuie ; toute la gélule répond au doigt, la mini-carte reste juste en dessous.)
+- **Affichage tête haute réduit sur les petits écrans (20/12/2026)** : portrait, vies, pattes, or, clés, chrono, mini-carte, bulles, bandeau et fiche de la carte du monde sont réduits d'après la hauteur physique de l'écran (`display.ui_scale()` : 1 à partir de 115 mm de haut, jusqu'à 0,55 sur un téléphone en paysage). Les commandes tactiles gardent leur taille en mm (doigt).
+- **Manette en chrome bleuté, sans cercle de fond (20/12/2026, remplace la patte ci-dessous)** : le joystick n'est plus dessiné que par sa manette, un bouton chrome bleuté (image du développeur, `assets/gfx/stick_chrome.png`, `_sources/ui/make_dpad.py`) qui suit le pouce ; le grand cercle qui marquait la course n'est plus affiché (la course est la même).
+- **Pleine vitesse dès qu'on bouge (20/12/2026)** : le joystick ne dose plus la vitesse ; hors de la zone morte (15 % du rayon), le héros va à pleine vitesse dans la direction poussée (`data/input.lua`, `full_speed`). La patte suit le doigt. Héros à 96 px/s (6 cases/s) avec un démarrage quasi immédiat (accélération 1800 px/s²).
+- **Manette « patte de chat » (20/12/2026, remplace la croix ci-dessous)** : le joystick est un cercle de fond translucide (18 % au repos, 35 % sous le doigt) avec, comme manette qui suit le pouce, un bouton rond à patte de chat (`assets/gfx/stick_knob.png`, `_sources/ui/make_dpad.py`), à 60 % au repos et 92 % sous le doigt. La croix reste en repli si l'image manque.
+- **Croix directionnelle rétro (20/12/2026)** : le joystick est dessiné comme une croix en plastique fumé (image du développeur, `assets/gfx/dpad.png`, `_sources/ui/make_dpad.py`), translucide au repos (42 %), plus nette sous le doigt (72 %), légèrement enfoncée vers la direction poussée, avec un reflet doré sur la flèche. Le fonctionnement ne change pas (joystick flottant, zone morte, aimantation des axes).
+- **Bouton d'antidote au flacon vert (20/12/2026)** : médaillon fumé au flacon vert (image du développeur, `assets/gfx/antidote_button.png`, `_sources/ui/make_dpad.py`), 9,5 mm de diamètre (le bouton d'action : 14 mm), 60 % au repos, plein et un peu enfoncé sous le doigt, très pâle (28 %) sans charge ; la pastille du nombre de charges reste.
+- **Bouton d'action à empreinte de chat (20/12/2026)** : bouton en plastique fumé à empreinte dorée (image du développeur, `assets/gfx/action_button.png`, même script `_sources/ui/make_dpad.py`), translucide au repos (60 %), plein et un peu enfoncé sous le doigt avec un reflet doré.
+- **Bulles de BD : infos principales seulement, en haut (20/12/2026, remplace le placement en bas ci-dessous)** : sur l'écran tactile, le héros ne dit que les messages marqués importants (`hud:message(texte, true)` : effondrement, entrée bouchée, idole conservée, temps écoulé, avertissement de l'artefact, poison, porte sans clé, clé et sorties, passages secrets, salle au trésor, fragments, équipements, temple déjà réussi) ; les autres (pièges, monstres, leviers, clés ramassées, pièces…) ne s'affichent plus. La bulle est en haut, à l'endroit (queue vers le bas), par-dessus le compteur de pièces. Portrait, cadres et mini-carte prennent une échelle libre sur petit écran (le minimum ×2 les gardait trop grands sur téléphone).
+- **Bulles de BD en bas au centre (20/12/2026)** : sur l'écran tactile, les paroles du héros ne sont plus au-dessus de lui (elles cachaient le labyrinthe) mais en bas au centre, entre le joystick et les boutons, retournées (queue vers le haut, vers le héros toujours au centre de l'écran), un peu plus petites (police × 0,78), apparition et disparition en fondu. Au clavier, la bulle reste au-dessus du héros.
+- **Écran de score sur téléphone (20/12/2026)** : le cadre du tableau prend la plus grande taille qui tient (il tombait à ×0,5 sur un écran de ~390 unités de haut), titre et « Par la sortie » plus petits pour lui laisser la place, marges des cases proportionnelles à la case (en mm, elles écrasaient le texte) : texte environ deux fois plus grand.
+- **Infos de développement** (FPS, mémoire, panneau « Entrée / Vitesse / Doigts captés », bouton « Débogage » du menu pause, geste à 3 doigts) : coupées pour le jeu (`data/game.lua`, `dev_tools = false`), même si un ancien réglage les avait mémorisées. F3 au clavier les affiche encore.
 - Option de réglage : inverser les côtés (gaucher) **[À DÉCIDER]**, taille et opacité des commandes.
 
 ## 2. Unités et tailles
@@ -128,10 +140,10 @@ touchreleased(id, x, y):  propriétaire[id]:relâcher() ; propriétaire[id] = ni
 | Action | Touches |
 |---|---|
 | Déplacement | Z Q S D, flèches (et W A S D en option : clavier QWERTY) |
-| Interagir | E |
+| Interagir | O (E jusqu'au 24/12/2026) |
 | Sablier | Espace, 1 |
 | Torche | 2 |
-| Antidote | 3 |
+| Antidote | P (3 jusqu'au 24/12/2026 ; 3 du pavé numérique gardé) |
 | Pause | Échap |
 
 - Utiliser les **scancodes** (`love.keypressed(key, scancode)`) pour les déplacements : ZQSD sur AZERTY correspond aux mêmes touches physiques que WASD sur QWERTY. Ainsi, un seul jeu de touches physiques fonctionne pour les deux dispositions ; les flèches restent disponibles dans tous les cas.

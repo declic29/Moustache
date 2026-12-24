@@ -72,7 +72,8 @@ function Player:update(step, ix, iy, map)
   end
 
   -- Vitesse cible et accélération
-  local speed = cfg.max_speed
+  -- speed_mult : vêtements lourds (casque d'armure, 18/12/2026), 1 par défaut
+  local speed = cfg.max_speed * (self.speed_mult or 1)
   if map.tile_size and map.get and map:get(math.floor(self.x / map.tile_size), math.floor(self.y / map.tile_size)) == 13 then
     speed = speed * (cfg.water_speed or 1) -- dans l'eau d'une rivière (GridMap.WATER)
   end

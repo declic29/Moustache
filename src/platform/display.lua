@@ -97,6 +97,14 @@ function display.safe_area_changed()
   return sx ~= safe.x or sy ~= safe.y or sw ~= safe.w or sh ~= safe.h
 end
 
+-- Échelle de l'affichage tête haute (20/12/2026) : les tailles en mm donnent un bandeau énorme sur
+-- un téléphone en paysage (~60 mm de haut) ; on le réduit d'après la hauteur physique de la zone
+-- sûre. 1 sur ordinateur et tablette. Les commandes tactiles gardent leur taille (doigt).
+function display.ui_scale()
+  local h_mm = display.safe.h / math.max(1e-6, display.units_per_mm)
+  return math.max(0.55, math.min(1, h_mm / 115))
+end
+
 -- Conversion unités LÖVE (souris, toucher, interface) → pixels logiques du monde.
 function display.units_to_logical(x, y)
   local px = x * display.pixels_per_unit
@@ -124,7 +132,9 @@ function display.begin_world()
 end
 
 -- Fin du dessin du monde : le canvas est agrandi d'un facteur entier à l'écran.
-function display.end_world()
+-- zoom (facultatif, 20/12/2026) : { z = facteur, cx, cy = point du canvas suivi, center = 0..1 : ce point
+-- glisse de sa place vers le centre de l'écran }
+function display.end_world(zoom)
   love.graphics.setCanvas()
   love.graphics.pop()
 
@@ -135,7 +145,17 @@ function display.end_world()
   love.graphics.setBlendMode("alpha", "premultiplied")
   local ppu = display.pixels_per_unit
   local s = display.scale / ppu
-  love.graphics.draw(display.canvas, display.offset_x_px / ppu, display.offset_y_px / ppu, 0, s, s)
+  local ox, oy = display.offset_x_px / ppu, display.offset_y_px / ppu
+  if zoom and zoom.z and zoom.z ~= 1 then
+    -- le point (cx, cy) du canvas garde sa place à l'écran ; tout grossit autour (gros pixels)
+    local px, py = ox + zoom.cx * s, oy + zoom.cy * s
+    local c = zoom.center or 0
+    local uw, uh = love.graphics.getDimensions()
+    px, py = px + (uw / 2 - px) * c, py + (uh / 2 - py) * c
+    love.graphics.draw(display.canvas, px - zoom.cx * s * zoom.z, py - zoom.cy * s * zoom.z, 0, s * zoom.z, s * zoom.z)
+  else
+    love.graphics.draw(display.canvas, ox, oy, 0, s, s)
+  end
   love.graphics.pop()
 end
 

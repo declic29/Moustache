@@ -1,0 +1,78 @@
+# .github/workflows/android.yml — Fabrique l'application Android de « Moustache et la patte du destin »
+# (24/12/2026). À chaque envoi sur GitHub (git push) sur la branche principale, ou à la demande
+# (onglet « Actions » → « Android » → « Run workflow ») :
+#   1. construit moustache.love (main.lua, conf.lua, src, data, assets : comme tools/build_love.ps1) ;
+#   2. construit l'APK Android tout-en-un (LÖVE 11.5 + le jeu dedans), icône android/res ;
+#   3. publie l'APK et le .love dans la page « Releases » du dépôt, version « test » : un lien public
+#      à envoyer aux amis, remplacé à chaque nouvel envoi.
+# L'APK est signé avec une clé de test (« debug ») : il s'installe sur tous les Android (autoriser les
+# applications de sources inconnues), mais ne peut pas aller sur le Play Store.
+name: Android
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write # pour publier la version « test » dans Releases
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests du jeu
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+          luajit tests/run.lua
+
+      - name: Paquet .love
+        uses: love-actions/love-actions-core@v1
+        with:
+          build-list: ./main.lua ./conf.lua ./src/ ./data/ ./assets/
+          package-path: ./dist/moustache.love
+
+      - name: Application Android (APK)
+        id: apk
+        uses: love-actions/love-actions-android@v2
+        with:
+          app-name: "Moustache"
+          bundle-id: "com.oxygame.moustache"
+          resource-path: ./android/res
+          icon-specifier: "@mipmap/icon"
+          love-package: ./dist/moustache.love
+          needs-microphone: "false"
+          product-name: moustache
+          version-string: "0.9.${{ github.run_number }}"
+          version-code: ${{ github.run_number }}
+          output-folder: ./dist
+
+      - name: Fichiers téléchargeables (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: moustache-android
+          path: |
+            dist/moustache-debug.apk
+            dist/moustache.love
+
+      - name: Version « test » dans Releases (lien public pour les amis)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test
+          name: Moustache — version de test
+          prerelease: true
+          body: |
+            Version de test fabriquée automatiquement (n° ${{ github.run_number }}, ${{ github.sha }}).
+
+            **Android** : télécharger `moustache-debug.apk` sur le téléphone, l'ouvrir et autoriser
+            l'installation d'applications de sources inconnues.
+            **Avec l'application LÖVE 11.5** : `moustache.love`.
+          files: |
+            dist/moustache-debug.apk
+            dist/moustache.love

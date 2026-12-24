@@ -11,7 +11,8 @@ return {
   entrance_blocked_at_start = true,  -- … par un rocher, dès la prise de l'idole
   countdown_min = 30,          -- secondes
   countdown_margin = 1.4,      -- V7 : compte à rebours ≥ 1,4 × temps minimal d'évasion
-  player_speed = 72,           -- px/s, doit suivre data/player.lua (calcul du temps minimal)
+  player_speed = 72,           -- px/s, calcul du temps minimal d'évasion. Laissé à 72 quand le héros est passé à
+                               -- 84 puis 96 (20/12/2026) : temples et chronos identiques, plus de marge à l'évasion
 
   -- Par difficulté (1 à 5). Tailles revues à la baisse pour viser < 10 min d'exploration.
   difficulties = {
@@ -59,4 +60,26 @@ return {
   trap_kinds = { "bear_trap", "bear_trap", "spikes" },
   -- 06/12/2026 : plus d'araignées (trop petites, on les voyait mal) ; anciennement { "spider", "snake", "scorpion" }
   creature_kinds = { "snake", "scorpion" },
+
+  -- Réglages propres à un monde (17/12/2026, Mission 14), appliqués par-dessus les précédents :
+  --   cfg : paramètres généraux ; params : paramètres de chaque difficulté.
+  -- Souterrain (donjons, demande du développeur) : on garde les pics et les jets de flammes (et les autres
+  -- pièges du jeu) ; ni rivière ni piranha, ni serpent, ni scorpion. Monstres du donjon : le squelette
+  -- (17/12/2026) et l'araignée (18/12/2026), tirés au hasard, autant que de créatures prévues par la
+  -- difficulté (1 à 5).
+  worlds = {
+    souterrain = {
+      cfg = { rivers = { 0, 0, 0, 0, 0 }, snakes = { 0, 0, 0, 0, 0 }, creature_kinds = { "skeleton", "spider" } },
+    },
+    -- Égypte (Mission 15, 21/12/2026, demandes du développeur) : temples de grès (data/tilesets/egypte.lua),
+    -- sans rivière ni piranha (pas de graphismes d'eau). Monstres : le scorpion et la momie, tirés au
+    -- hasard (plus de serpent). Pas de pièges à loup, ni de pics du sol, ni de dalles qui lèvent des pics
+    -- derrière le chat ; les bouches à flammes restent. Les herses de pics des verrous (baissées par une
+    -- dalle de pression) restent : elles font partie de l'énigme du temple.
+    egypte = {
+      cfg = { rivers = { 0, 0, 0, 0, 0 }, snakes = { 0, 0, 0, 0, 0 }, creature_kinds = { "scorpion", "mummy" },
+              trap_kinds = { "bear_trap" }, closing_traps = { 0, 0, 0, 0, 0 } },
+      params = { traps = 0 },
+    },
+  },
 }

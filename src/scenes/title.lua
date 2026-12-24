@@ -7,6 +7,7 @@ local widgets = require("src.ui.widgets")
 local session = require("src.progression.session")
 local log = require("src.core.log")
 local sfx = require("src.audio.sfx")
+local music = require("src.audio.music")
 
 local Title = {}
 Title.__index = Title
@@ -62,7 +63,8 @@ function Title:build_buttons()
   end
   -- 16/12/2026 : « Temples (outil) » et « Test appareil » retirés de l'écran (outils de développement,
   -- encore accessibles au clavier : F9 et F10) ; réglage des boutons de la manette
-  add("Options manette", function() scenes.switch(require("src.scenes.pad_options").new()) end)
+  -- 24/12/2026 : « Options manette » devient « Commandes » (touches du clavier et boutons de la manette)
+  add("Commandes", function() scenes.switch(require("src.scenes.pad_options").new()) end)
   self:layout()
   require("src.ui.menu_nav").init(self, true)
 end
@@ -90,6 +92,12 @@ end
 
 function Title:display_changed() self:layout() end
 
+-- Musique de l'écran titre (21/12/2026, morceau du développeur) : demandée à chaque image, en boucle ;
+-- fondu de sortie en quittant l'écran titre (src/audio/music.lua)
+function Title:update(dt)
+  music.want("title")
+end
+
 function Title:pointer_pressed(id, x, y) widgets.dispatch(self.buttons, "pointer_pressed", id, x, y) end
 function Title:pointer_moved(id, x, y) widgets.dispatch(self.buttons, "pointer_moved", id, x, y) end
 function Title:pointer_released(id, x, y) widgets.dispatch(self.buttons, "pointer_released", id, x, y) end
@@ -107,17 +115,14 @@ function Title:status_text()
   local info = session.load_info or {}
   local lines = {}
   if profile:has_game() then
-    local d = profile.data
-    lines[#lines + 1] = string.format("Monde n°%d — %d temple(s) découvert(s)", d.world.world_seed, #d.temples)
-    lines[#lines + 1] = string.format("Or : %d — reliques : %d", d.progression.gold_total, #d.progression.relics)
+    -- 20/12/2026 (demande du développeur) : plus de numéro du monde, d'or ni de reliques ; le cadre ne
+    -- s'affiche que pour un avertissement utile
     if profile:pending_suspend() then lines[#lines + 1] = "Un temple en cours peut être repris." end
     if info.restored then lines[#lines + 1] = "Partie restaurée depuis une sauvegarde de secours." end
   elseif info.future then
     lines[#lines + 1] = "Sauvegarde créée par une version plus récente du jeu : elle n'a pas été modifiée."
   elseif info.reason and not info.empty then
     lines[#lines + 1] = "Sauvegarde illisible (mise de côté) : " .. info.reason
-  else
-    lines[#lines + 1] = "Aucune partie enregistrée."
   end
   if self.confirm_new then
     lines[#lines + 1] = "Nouvelle partie : la partie actuelle sera remplacée (une copie de secours est conservée)."
@@ -182,6 +187,7 @@ function Title:draw()
   local font = text.get("small")
   lg.setFont(font)
   local status = self:status_text()
+  if status ~= "" then
   local width = math.floor(math.min(self.buttons[1].x - left - display.mm(6), display.units_w * 0.42))
   local sw_, lines = font:getWrap(status, width)
   local sy = math.floor(ty + display.mm(4))
@@ -190,6 +196,7 @@ function Title:draw()
     #lines * font:getHeight() + display.mm(2), display.mm(1))
   lg.setColor(0.92, 0.90, 0.84, 1)
   lg.printf(status, left, sy, width)
+  end
   local bf = text.get("normal")
   for _, b in ipairs(self.buttons) do
     if not (self.button_k and StoneButton.draw(b, self.button_k)) then b:draw(bf) end

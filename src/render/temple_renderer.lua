@@ -79,6 +79,55 @@ function TempleRenderer.new(map, temple, biome)
       end
     end
   end
+  -- Squelette animé, monstre des donjons (planche du développeur, 17/12/2026)
+  local ok_sk, sk = pcall(require, "data.creatures.skeleton")
+  if ok_sk and love.filesystem.getInfo(sk.image, "file") then
+    self.skeleton_def = sk
+    self.skeleton_image = love.graphics.newImage(sk.image)
+    self.skeleton_image:setFilter("nearest", "nearest")
+    self.skeleton_quads = {}
+    local L = sk.layout
+    local iw, ih = self.skeleton_image:getDimensions()
+    for name, row in pairs(L.rows) do
+      self.skeleton_quads[name] = {}
+      for f = 1, row.frames do
+        self.skeleton_quads[name][f] = love.graphics.newQuad((f - 1) * L.cell_w, row.row * L.cell_h, L.cell_w, L.cell_h, iw, ih)
+      end
+    end
+  end
+  -- Momie animée, monstre des temples d'Égypte (planche du développeur, 21/12/2026) : dessinée comme le
+  -- squelette (draw_skeleton)
+  local ok_mu, mu = pcall(require, "data.creatures.mummy")
+  if ok_mu and love.filesystem.getInfo(mu.image, "file") then
+    self.mummy_def = mu
+    self.mummy_image = love.graphics.newImage(mu.image)
+    self.mummy_image:setFilter("nearest", "nearest")
+    self.mummy_quads = {}
+    local L = mu.layout
+    local iw, ih = self.mummy_image:getDimensions()
+    for name, row in pairs(L.rows) do
+      self.mummy_quads[name] = {}
+      for f = 1, row.frames do
+        self.mummy_quads[name][f] = love.graphics.newQuad((f - 1) * L.cell_w, row.row * L.cell_h, L.cell_w, L.cell_h, iw, ih)
+      end
+    end
+  end
+  -- Araignée animée, 2e monstre des donjons (planche du développeur, 18/12/2026)
+  local ok_sp, sp = pcall(require, "data.creatures.spider")
+  if ok_sp and love.filesystem.getInfo(sp.image, "file") then
+    self.spider_def = sp
+    self.spider_image = love.graphics.newImage(sp.image)
+    self.spider_image:setFilter("nearest", "nearest")
+    self.spider_quads = {}
+    local L = sp.layout
+    local iw, ih = self.spider_image:getDimensions()
+    for name, row in pairs(L.rows) do
+      self.spider_quads[name] = {}
+      for f = 1, row.frames do
+        self.spider_quads[name][f] = love.graphics.newQuad((f - 1) * L.cell_w, row.row * L.cell_h, L.cell_w, L.cell_h, iw, ih)
+      end
+    end
+  end
   local ca = self.set.def.chest_anim
   if ca and love.filesystem.getInfo(ca.image, "file") then
     self.chest_image = love.graphics.newImage(ca.image)
@@ -733,6 +782,11 @@ function TempleRenderer:place_branches()
   no(t.treasure.tx, t.treasure.ty, 1)
   for _, ex in ipairs(t.exits or {}) do no(ex.tx, ex.ty, 1) end
   if t.entrance then no(t.entrance.tx, t.entrance.ty, 1) end
+  if t.pyramid then -- pyramide : rien sur les leviers, le coffre, le mur fragile ni devant la porte
+    for _, l in ipairs(t.pyramid.levers) do no(l.tx, l.ty, 1) end
+    no(t.pyramid.chest.tx, t.pyramid.chest.ty, 2)
+    for _, c in ipairs(t.pyramid.wall) do no(c[1], c[2], 1) end
+  end
   local seed = t.seed or 0
   for id, room in ipairs(t.rooms) do
     if #self.branches >= spec.max then break end
@@ -819,7 +873,9 @@ end
 
 function TempleRenderer:place_props()
   self.props = {}
-  local ok, pdef = pcall(require, "data.props")
+  self.ground_props = {} -- à plat sur le sol, toujours sous le chat (donjons, 17/12/2026)
+  -- décor du biome (data/tilesets/<biome>.lua, champ props ; jungle : data/props.lua)
+  local ok, pdef = pcall(require, self.set.def.props or "data.props")
   local t = self.temple
   if not ok or not t or not love.filesystem.getInfo(pdef.image, "file") then return end
   self.props_def = pdef
@@ -833,17 +889,26 @@ function TempleRenderer:place_props()
     names[#names + 1] = name
   end
   table.sort(names) -- ordre stable (le tirage ne dépend pas de l'ordre de pairs)
-  local floor_names, wall_names = {}, {}
+  local floor_names, wall_names, ground_names = {}, {}, {}
   for _, name in ipairs(names) do
     local d = pdef.defs[name]
     if d then
       for _ = 1, d.weight or 1 do
-        if d.place == "wall" then wall_names[#wall_names + 1] = name else floor_names[#floor_names + 1] = name end
+        if d.place == "wall" then wall_names[#wall_names + 1] = name
+        elseif d.place == "ground" then ground_names[#ground_names + 1] = name
+        else floor_names[#floor_names + 1] = name end
       end
     end
   end
   local map, w = self.map, self.map.w
   local busy = self.decor_busy or {}
+  if t.pyramid then -- pyramide : aucun décor sur les leviers et leurs dalles, ni autour du coffre (23/12/2026)
+    local function mark(cx, cy, r)
+      for dy = -r, r do for dx = -r, r do busy[(cy + dy) * w + (cx + dx) + 1] = true end end
+    end
+    for _, l in ipairs(t.pyramid.levers) do mark(l.tx, l.ty, 1) end
+    mark(t.pyramid.chest.tx, t.pyramid.chest.ty, 2)
+  end
   local function free(x, y) return not busy[y * w + x + 1] and map:get(x, y) == 0 end
   -- une case de l'anneau ne doit toucher aucune ouverture vers l'extérieur de la salle
   local function near_opening(room, x, y)
@@ -879,6 +944,12 @@ function TempleRenderer:place_props()
           local wall = c[3] == "top" and dhash(seed, id, 330 + k) % 3 == 0 and #wall_names > 0
           local list = wall and wall_names or floor_names
           local name = list[dhash(seed, id, 350 + k) % #list + 1]
+          -- toile d'araignée : dans le coin du mur du haut (17/12/2026)
+          local corner = pdef.defs[name].corner
+          if corner then
+            x = corner == "left" and room.x or room.x + room.w - 1
+            if not free(x, y) or near_opening(room, x, y) then corner = nil; name = floor_names[1] end
+          end
           busy[y * w + x + 1] = true
           -- les voisines restent libres : pas deux objets collés
           busy[y * w + x + 2] = true; busy[y * w + x] = true
@@ -887,13 +958,58 @@ function TempleRenderer:place_props()
           placed = placed + 1
         end
       end
+      -- éléments à plat au milieu de la salle (toute leur surface sur des cases libres)
+      local gp = pdef.ground_per_room
+      if gp and #ground_names > 0 and room.w >= 4 and room.h >= 4 then
+        local ng = gp[1] + dhash(seed, id, 400) % (gp[2] - gp[1] + 1)
+        local done = 0
+        for k = 1, 16 do
+          if done >= ng then break end
+          local name = ground_names[dhash(seed, id, 410 + k) % #ground_names + 1]
+          local r = pdef.layout[name]
+          local cw, ch = math.ceil(r.w / 16), math.ceil(r.h / 16)
+          local x = room.x + 1 + dhash(seed, id, 430 + k) % math.max(1, room.w - 2)
+          local y = room.y + 1 + dhash(seed, id, 450 + k) % math.max(1, room.h - 2)
+          local ok_cells = true
+          local x0, y0 = x - math.floor((cw - 1) / 2), y - ch + 1
+          for yy = y0, y do
+            for xx = x0, x0 + cw - 1 do
+              if xx <= room.x - 1 or xx >= room.x + room.w or yy < room.y or not free(xx, yy) then ok_cells = false end
+            end
+          end
+          if ok_cells then
+            for yy = y0, y do
+              for xx = x0, x0 + cw - 1 do busy[yy * w + xx + 1] = true end
+            end
+            self.ground_props[#self.ground_props + 1] = { tx = x, ty = y, name = name, def = pdef.defs[name],
+                                                          flip = dhash(seed, id, 470 + k) % 2 == 1 }
+            done = done + 1
+          end
+        end
+      end
     end
+  end
+end
+
+-- Décor à plat (cercle magique, dalles, ossements) : au niveau du sol, sous le chat
+function TempleRenderer:draw_ground_props(cam_x, cam_y, vw, vh)
+  if not self.ground_props or #self.ground_props == 0 then return end
+  local ts = self.set.def.tile_size
+  love.graphics.setColor(1, 1, 1, 1)
+  for _, p in ipairs(self.ground_props) do
+    if visible(p.tx, p.ty, ts, cam_x, cam_y, vw + 32, vh + 32) then self:draw_prop(p, cam_x, cam_y) end
   end
 end
 
 function TempleRenderer:draw_prop(p, cam_x, cam_y)
   local r = self.props_def.layout[p.name]
   local ts = self.set.def.tile_size
+  if p.def.corner then
+    -- toile d'angle : accrochée au coin du mur du haut, elle descend sur la face du mur et le sol
+    local x = p.def.corner == "left" and p.tx * ts or (p.tx + 1) * ts - r.w
+    love.graphics.draw(self.props_image, self.props_quads[p.name], math.floor(x - cam_x), math.floor(p.ty * ts - 7 - cam_y))
+    return
+  end
   local x = math.floor(p.tx * ts + ts / 2 - cam_x)
   local y = math.floor((p.ty + 1) * ts - (p.def.place == "wall" and 2 or 1) - cam_y)
   love.graphics.draw(self.props_image, self.props_quads[p.name], x, y, 0, p.flip and -1 or 1, 1,
@@ -1062,16 +1178,37 @@ function TempleRenderer:collect(player_x, player_y, player, cam_x, cam_y, vw, vh
       if visible(g.tx, g.ty, ts, cam_x, cam_y, vw + 64, vh + 32) then self:push(g.ty * ts + 12, "grass", g) end
     end
     -- Éléments de décor (triés en profondeur : le chat passe devant ou derrière)
+    local pyr = self.pyramid
+    if pyr then
+      local pl = pyr.pl
+      self:push(-1e6, "pyr_steps", pyr) -- marches : sous tout le reste
+      for _, r in ipairs(pyr.rails) do self:push(r.base, "pyr_rail", r) end
+      for i, l in ipairs(pl.levers) do self:push(l.ty * ts + 13, "pyr_lever", l, i) end
+      self:push(pl.d.chest.ty * ts + 13, "pyr_chest", pl)
+      self:push(pl.d.door[2][2] * ts + 15, "pyr_door", pl)
+      if pl.scepter == "rising" or pl.scepter == "flying" then self:push(1e6, "pyr_scepter", pl) end
+    end
+    local sgr = self.sarcophagus
+    if sgr and visible(sgr.sg.tx, sgr.sg.ty, ts, cam_x, cam_y, vw, vh + 32) then
+      self:push(sgr.sg.ty * ts + 13, "sarcophagus", sgr)
+    end
+    local rw = self.runaway
+    if rw and visible(math.floor(rw.rc.x / ts), math.floor(rw.rc.y / ts), ts, cam_x, cam_y, vw, vh) then
+      self:push(rw.rc.y + 6, "runaway", rw)
+    end
+    local sq = self.squirrel
+    if sq and visible(sq.tx, sq.ty, ts, cam_x, cam_y, vw, vh) then self:push(sq.ty * ts + 13, "squirrel", sq) end
     for _, pr in ipairs(self.props or {}) do
       if visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw, vh) then
         self:push(pr.ty * ts + (pr.def.place == "wall" and 2 or 13), "prop", pr)
       end
     end
     -- Artefact : emporté pendant l'évasion ; fantôme translucide s'il a déjà été rapporté (D07)
-    if not (st and st.carrying) and not t.bonus and visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
+    if not (st and st.carrying) and not t.bonus and not t.pyramid and visible(t.treasure.tx, t.treasure.ty, ts, cam_x, cam_y, vw, vh) then
       self:push(t.treasure.ty * ts + 14, "treasure", t.treasure.tx, t.treasure.ty)
     end
   end
+  self.player_ref = player -- le sceptre de la pyramide vole jusqu'au chat
   self:push(player_y, "hero", player_x, player_y, player)
   -- Les entrées inutilisées (images précédentes) sont repoussées en fin de liste par le tri :
   -- la liste est réutilisée sans allocation.
@@ -1084,6 +1221,115 @@ end
 
 -- Orientation horizontale à partir des 8 directions (1=E … 8=NE) ; N et S gardent la précédente
 -- Vêtement sorti après le fragment du même coffre : sa montée part de ce moment-là
+-- Écureuil qui danse dans la 1re salle au trésor (22/12/2026, src/game/squirrel.lua) : 20 images en boucle
+function TempleRenderer:set_squirrel(sq)
+  self.squirrel = nil
+  if not sq then return end
+  local ok, L = pcall(require, "data.creatures.squirrel_layout")
+  local path = "assets/gfx/squirrel_dance.png"
+  if not ok or not love.filesystem.getInfo(path, "file") then return end
+  local img = love.graphics.newImage(path)
+  img:setFilter("nearest", "nearest")
+  local iw, ih = img:getDimensions()
+  local quads = {}
+  for f = 1, L.frames do quads[f] = love.graphics.newQuad((f - 1) * L.cell_w, 0, L.cell_w, L.cell_h, iw, ih) end
+  self.squirrel = { tx = sq.tx, ty = sq.ty, image = img, quads = quads, L = L }
+end
+
+-- Pyramide (23/12/2026, src/gen/pyramid.lua et src/game/pyramid_level.lua) : escalier à rambarde dorée,
+-- leviers, coffre félin, sceptre qui sort du coffre, grande porte à patte de chat
+local PYR_IMAGES = { rail = "pyramid_rail", chest = "pyramid_chest", lever = "pyramid_lever",
+                     scepter = "pyramid_scepter", door = "pyramid_door" }
+function TempleRenderer:set_pyramid(pl)
+  self.pyramid = nil
+  if not pl then return end
+  local L = require("data.pyramid_sprites")
+  L.door = { w = 48, h = 44, frames = 2 }
+  local pr = { pl = pl, img = {}, quads = {}, L = L }
+  for k, name in pairs(PYR_IMAGES) do
+    local path = "assets/gfx/" .. name .. ".png"
+    if not love.filesystem.getInfo(path, "file") then return end
+    local img = love.graphics.newImage(path)
+    img:setFilter("nearest", "nearest")
+    pr.img[k] = img
+    local iw, ih = img:getDimensions()
+    pr.quads[k] = {}
+    for f = 1, L[k].frames do pr.quads[k][f] = love.graphics.newQuad((f - 1) * L[k].w, 0, L[k].w, L[k].h, iw, ih) end
+  end
+  -- rambardes : morceaux posés bout à bout le long des deux bords de l'escalier (pommeau sur pommeau)
+  local st, ts = pl.d.stair, self.set.def.tile_size
+  -- d'un pommeau à l'autre et pommeau gauche, mesurés sur l'image à ×0,2 (53 px de large)
+  local k = L.rail.w / 53
+  local step_x, step_y = 35 * k, 17.5 * k
+  local knob_x, knob_y = 9 * k, 24 * k
+  local x0 = st.x0 * ts
+  local base0 = (st.y0 + 1) * ts           -- bord bas de l'escalier au départ
+  pr.rails = {}
+  local n = math.ceil(((st.x1 + 1 - st.x0) * ts) / step_x)
+  for i = 0, n - 1 do
+    local kx = x0 + i * step_x
+    local ky = base0 - 2 - i * step_y
+    pr.rails[#pr.rails + 1] = { x = kx - knob_x, y = ky - knob_y, base = ky + (L.rail.h - knob_y), front = true }
+    pr.rails[#pr.rails + 1] = { x = kx - knob_x, y = ky - knob_y - st.thick * ts, base = ky - st.thick * ts + 2, front = false }
+  end
+  self.pyramid = pr
+end
+
+-- Sceptre patte de chat dans la main du chat (23/12/2026 : il le garde dans tous les mondes)
+function TempleRenderer:set_hold_scepter(on)
+  if on and not self.scepter_small then
+    local path = "assets/gfx/pyramid_scepter_small.png"
+    if love.filesystem.getInfo(path, "file") then
+      self.scepter_small = love.graphics.newImage(path)
+      self.scepter_small:setFilter("nearest", "nearest")
+    end
+  end
+  self.hold_scepter = on and self.scepter_small ~= nil
+end
+
+function TempleRenderer:draw_held_scepter(px, py, player, cam_x, cam_y, behind)
+  local f = player.facing or 3
+  local left = f == 4 or f == 5 or f == 6 or f == 7
+  if (f == 7) ~= behind then return end -- de dos, le sceptre passe derrière le chat
+  local img = self.scepter_small
+  local w, h = img:getDimensions()
+  local bob = player:speed() > 5 and math.floor(math.sin(player.distance / 4) * 1.2) or 0
+  local x = math.floor(px - cam_x + (left and -8 or 8))
+  local y = math.floor(py - cam_y - 9 + bob)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(img, x, y, left and -0.35 or 0.35, left and -1 or 1, 1, w / 2, h)
+end
+
+-- Momie rigolote qui sort de son sarcophage (23/12/2026, src/game/sarcophagus.lua)
+function TempleRenderer:set_sarcophagus(sg)
+  self.sarcophagus = nil
+  if not sg then return end
+  local ok, L = pcall(require, "data.creatures.mummy_sarcophagus_layout")
+  local path = "assets/gfx/mummy_sarcophagus.png"
+  if not ok or not love.filesystem.getInfo(path, "file") then return end
+  local img = love.graphics.newImage(path)
+  img:setFilter("nearest", "nearest")
+  local iw, ih = img:getDimensions()
+  local quads = {}
+  for f = 1, L.frames do quads[f] = love.graphics.newQuad((f - 1) * L.cell_w, 0, L.cell_w, L.cell_h, iw, ih) end
+  self.sarcophagus = { sg = sg, image = img, quads = quads, L = L }
+end
+
+-- Coffre rigolo qui s'enfuit (23/12/2026, src/game/runaway_chest.lua) : trottine sur place, puis court
+function TempleRenderer:set_runaway(rc)
+  self.runaway = nil
+  if not rc then return end
+  local ok, L = pcall(require, "data.creatures.runaway_chest_layout")
+  local path = "assets/gfx/runaway_chest.png"
+  if not ok or not love.filesystem.getInfo(path, "file") then return end
+  local img = love.graphics.newImage(path)
+  img:setFilter("nearest", "nearest")
+  local iw, ih = img:getDimensions()
+  local quads = {}
+  for f = 1, L.frames do quads[f] = love.graphics.newQuad((f - 1) * L.cell_w, 0, L.cell_w, L.cell_h, iw, ih) end
+  self.runaway = { rc = rc, image = img, quads = quads, L = L }
+end
+
 -- Artefact propre au temple (data/artifacts.lua, 16/12/2026) : remplace celui du jeu de tuiles
 function TempleRenderer:set_artifact(def)
   if def and love.filesystem.getInfo(def.image, "file") then
@@ -1109,8 +1355,10 @@ function TempleRenderer:draw_hero(px, py, player, cam_x, cam_y)
   local h = self.health
   if h and h.invulnerable > 0 and math.floor(self.time * 14) % 2 == 0 then return end -- clignote
   if self.character then
+    if self.hold_scepter then self:draw_held_scepter(px, py, player, cam_x, cam_y, true) end
     self:draw_character(px, py, player, cam_x, cam_y)
     love.graphics.setColor(1, 1, 1, 1)
+    if self.hold_scepter then self:draw_held_scepter(px, py, player, cam_x, cam_y, false) end
     return
   end
   if h and h:poisoned() then love.graphics.setColor(0.7, 1.0, 0.6, 1) end -- héros provisoire
@@ -1207,6 +1455,141 @@ function TempleRenderer:draw_entry(e, cam_x, cam_y)
     cell(def.lever_down, e.a, e.b)
   elseif kind == "spikes" then
     self:draw_mech(e.c, e.a, e.b, cam_x, cam_y)
+  elseif kind == "pyr_steps" then
+    -- marches de l'escalier : chaque colonne de cases, une arête claire en haut et une ombre en bas
+    local st = e.a.pl.d.stair
+    for x = st.x0, st.x1 do
+      local yc = require("src.gen.pyramid").stair_center(x)
+      local sx = x * ts - cam_x
+      for y = yc - st.thick + 1, yc do
+        local sy = y * ts - cam_y
+        lg.setColor(1, 0.9, 0.6, 0.22)
+        lg.rectangle("fill", sx, sy, ts, 2)
+        lg.setColor(0.25, 0.14, 0.04, 0.28)
+        lg.rectangle("fill", sx, sy + ts - 3, ts, 3)
+        if x % 2 == 1 then lg.rectangle("fill", sx + ts - 2, sy, 2, ts) end
+      end
+    end
+    lg.setColor(1, 1, 1, 1)
+  elseif kind == "pyr_rail" then
+    local pyr = self.pyramid
+    local r = e.a
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(pyr.img.rail, pyr.quads.rail[1], math.floor(r.x - cam_x), math.floor(r.y - cam_y))
+    -- étincelle de temps en temps sur la main courante de cristal
+    local tw = math.sin(self.time * 2.3 + r.x * 0.07)
+    if tw > 0.93 then
+      lg.setColor(0.85, 0.9, 1, (tw - 0.93) * 14)
+      local sx, sy = math.floor(r.x + 26 - cam_x), math.floor(r.y + 12 - cam_y)
+      lg.rectangle("fill", sx - 1, sy - 3, 2, 7)
+      lg.rectangle("fill", sx - 3, sy - 1, 7, 2)
+    end
+    lg.setColor(1, 1, 1, 1)
+  elseif kind == "pyr_lever" then
+    -- 1-11 s'abaisse, 11 baissé, 17-24 remonte, 25-32 brille (énigme résolue), 1 levé.
+    -- 23/12/2026 : les images 12 à 16 de la planche ont le bras tordu (demande du développeur) : plus utilisées.
+    local pyr, l = self.pyramid, e.a
+    local pl, L = pyr.pl, pyr.L.lever
+    local P = require("src.game.pyramid_level")
+    local f
+    if l.anim == "down" then f = 1 + math.min(10, math.floor(l.t / P.LEVER_DOWN_TIME * 11))
+    elseif l.anim == "up" then f = 17 + math.min(7, math.floor(l.t / P.LEVER_UP_TIME * 7))
+    elseif pl.solved then f = 25 + math.floor(self.time * 8) % 8
+    elseif l.down then f = 11
+    else f = 1 end
+    local x, y = math.floor(l.tx * ts + ts / 2 - cam_x), math.floor((l.ty + 1) * ts - cam_y)
+    -- Dalle lumineuse au pied du levier : verte pour un bon levier, rouge pour un mauvais (et pendant que
+    -- tout remonte), éteinte au repos ; toutes vertes et pulsantes une fois l'énigme résolue.
+    local col
+    if pl.solved then col = { 0.3, 1, 0.4, 0.75 + 0.25 * math.sin(self.time * 5) }
+    elseif l.anim == "up" or (l.down and l.good == false) then col = { 1, 0.25, 0.2, 0.85 + 0.15 * math.sin(self.time * 18) }
+    elseif l.down and l.good then col = { 0.3, 1, 0.4, 0.95 }
+    end
+    lg.setColor(0.16, 0.12, 0.08, 1)
+    lg.rectangle("fill", x - 9, y - 4, 18, 7)
+    lg.setColor(0.42, 0.33, 0.2, 1)
+    lg.rectangle("line", x - 8.5, y - 3.5, 17, 6)
+    if col then
+      lg.setColor(col[1], col[2], col[3], 0.28 * col[4])
+      lg.ellipse("fill", x, y, 15, 7)
+      lg.setColor(col[1], col[2], col[3], col[4])
+      lg.rectangle("fill", x - 7, y - 2, 14, 4)
+      lg.setColor(1, 1, 1, 0.5 * col[4])
+      lg.rectangle("fill", x - 6, y - 2, 6, 1)
+    else
+      lg.setColor(0.3, 0.27, 0.22, 1)
+      lg.rectangle("fill", x - 7, y - 2, 14, 4)
+    end
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", x, y - 1, 7, 2)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(pyr.img.lever, pyr.quads.lever[f], x - math.floor(L.w / 2), y - L.h)
+  elseif kind == "pyr_chest" then
+    local pyr, pl = self.pyramid, e.a
+    local L = pyr.L.chest
+    local P = require("src.game.pyramid_level")
+    local f = 1
+    if pl.chest == "opening" then f = 2 + math.min(10, math.floor(pl.chest_t / P.CHEST_OPEN_TIME * 10))
+    elseif pl.chest == "open" then f = 10 + math.floor(self.time * 5) % 3 end
+    local c = pl.d.chest
+    local x, y = math.floor(c.tx * ts + ts / 2 - cam_x), math.floor((c.ty + 1) * ts - cam_y)
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", x, y - 1, 14, 3)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(pyr.img.chest, pyr.quads.chest[f], x - math.floor(L.w / 2), y - L.h)
+  elseif kind == "pyr_door" then
+    local pyr, pl = self.pyramid, e.a
+    local d = pl.d.door -- grande porte posée sur ses 3 cases, le haut dépasse sur le mur
+    local x = d[1][1] * ts - cam_x
+    local y = (d[1][2] + 1) * ts - cam_y - 44
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(pyr.img.door, pyr.quads.door[pl.saved.door_open and 2 or 1], math.floor(x), math.floor(y))
+  elseif kind == "pyr_scepter" then
+    -- le sceptre sort du coffre en tournant, puis vole jusqu'à la main du chat
+    local pyr, pl = self.pyramid, e.a
+    local L = pyr.L.scepter
+    local p = self.player_ref
+    local sx, sy = pl:scepter_pos(p and p.x or 0, p and p.y or 0)
+    if sx then
+      local f = 1 + math.floor(self.time * 12) % L.frames
+      lg.setBlendMode("add")
+      lg.setColor(1, 0.85, 0.4, 0.5)
+      lg.circle("fill", math.floor(sx - cam_x), math.floor(sy - cam_y - L.h / 2), 14 + math.sin(self.time * 9) * 2)
+      lg.setBlendMode("alpha")
+      lg.setColor(1, 1, 1, 1)
+      lg.draw(pyr.img.scepter, pyr.quads.scepter[f], math.floor(sx - cam_x - L.w / 2), math.floor(sy - cam_y - L.h))
+    end
+  elseif kind == "sarcophagus" then
+    -- sarcophage doré : fermé, s'ouvre, puis la momie fait le V de la victoire ; ombre au sol
+    local sgr, L = e.a, e.a.L
+    local sg = sgr.sg
+    local x, y = math.floor(sg.tx * ts + ts / 2 - cam_x), math.floor((sg.ty + 1) * ts - 1 - cam_y)
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", x, y - 1, 10, 3)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(sgr.image, sgr.quads[sg:frame()], x - math.floor(L.cell_w / 2), y - L.cell_h)
+  elseif kind == "runaway" then
+    -- coffre qui s'enfuit : trottine sur place (6 images/s), court (16 images/s), retourné vers la gauche
+    local rw, L = e.a, e.a.L
+    local rc = rw.rc
+    local seq = rc.state == "run" and L.run or L.idle
+    local fps = rc.state == "run" and 16 or 6
+    local f = seq[1] + math.floor(self.time * fps) % (seq[2] - seq[1] + 1)
+    local x, y = math.floor(rc.x - cam_x), math.floor(rc.y + 6 - cam_y)
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", x, y - 1, 7, 2)
+    lg.setColor(1, 1, 1, 1)
+    local flip = rc.facing < 0
+    lg.draw(rw.image, rw.quads[f], x, y, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
+  elseif kind == "squirrel" then
+    -- écureuil qui danse (10 images par seconde), petite ombre au sol
+    local sq, L = e.a, e.a.L
+    local f = math.floor(self.time * 10) % L.frames + 1
+    local x, y = sq.tx * ts + ts / 2 - cam_x, (sq.ty + 1) * ts - 1 - cam_y
+    lg.setColor(0, 0, 0, 0.3)
+    lg.ellipse("fill", math.floor(x), math.floor(y - 1), 6, 2)
+    lg.setColor(1, 1, 1, 1)
+    lg.draw(sq.image, sq.quads[f], math.floor(x - L.cell_w / 2), math.floor(y - L.cell_h))
   elseif kind == "creature_live" then
     self:draw_creature(e.a, cam_x, cam_y)
   elseif kind == "flame" and self.flame_image then
@@ -1331,8 +1714,92 @@ function TempleRenderer:draw_scorpion(cr, cam_x, cam_y)
   lg.draw(self.scorpion_image, quads[f + 1], x, y, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
 end
 
+-- Araignée (18/12/2026) : de profil quand elle va à gauche ou à droite, de dos quand elle monte, de
+-- face sinon ; se ramasse puis bondit (rangée « pounce »), reprend son souffle de face.
+function TempleRenderer:draw_spider(cr, cam_x, cam_y)
+  local lg = love.graphics
+  local sd = self.spider_def
+  local vx, vy = cr.vx or 0, cr.vy or 0
+  local name, f
+  local t = self.time
+  if cr.state == "crouch" then
+    name, f = "pounce", math.floor(t * sd.fps.crouch) % 2
+  elseif cr.state == "leap" then
+    name, f = "pounce", 2 + math.floor(t * sd.fps.leap) % 5
+  elseif cr.state == "rest" or (vx == 0 and vy == 0) then
+    name, f = "idle", math.floor(t * sd.fps.idle + cr.index)
+  elseif math.abs(vx) >= math.abs(vy) then
+    name, f = vx > 0 and "walk_right" or "walk_left", math.floor(t * sd.fps.walk + cr.index)
+  elseif vy < 0 then
+    name, f = "back", math.floor(t * sd.fps.walk + cr.index)
+  else
+    name, f = "idle", math.floor(t * sd.fps.walk + cr.index)
+  end
+  local quads = self.spider_quads[name]
+  f = f % #quads
+  local L = sd.layout
+  local x = math.floor(cr.x - cam_x + 0.5)
+  local y = math.floor(cr.y + cr.hh + 2 - cam_y + 0.5)
+  local lift = cr.state == "leap" and 4 or 0 -- en l'air pendant le bond
+  lg.setColor(0, 0, 0, 0.3)
+  lg.ellipse("fill", x, y - 1, 8, 2)
+  lg.setColor(1, 1, 1, 1)
+  -- le bond utilise la vue de face : retournée selon la direction visée
+  local flip = name == "pounce" and (cr.look or 1) < 0
+  lg.draw(self.spider_image, quads[f + 1], x, y - lift, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
+end
+
+-- Squelette (17/12/2026) : erre ou poursuit le chat (marche plus rapide), coup de poing, puis étourdi
+-- avec des étoiles qui tournent au-dessus du crâne. Profil vers la droite, retourné vers la gauche.
+function TempleRenderer:draw_skeleton(cr, cam_x, cam_y)
+  local lg = love.graphics
+  local sd = self[cr.kind .. "_def"] -- squelette ou momie (21/12/2026)
+  local image, all_quads = self[cr.kind .. "_image"], self[cr.kind .. "_quads"]
+  local now = self.dangers and self.dangers.time or self.time
+  local a, t
+  local moving = (cr.vx or 0) ~= 0 or (cr.vy or 0) ~= 0
+  if cr.attack_at and now - cr.attack_at < sd.attack_time then
+    a, t = sd.anims.attack, now - cr.attack_at
+  elseif cr.state == "dizzy" then
+    a, t = sd.anims.dizzy, self.time
+  elseif cr.state == "chase" then
+    a, t = sd.anims.chase, self.time
+  elseif moving then
+    a, t = sd.anims.walk, self.time
+  else
+    a, t = sd.anims.idle, self.time
+  end
+  local quads = all_quads[a.anim]
+  local n = #quads
+  local f = math.floor(t * a.fps)
+  if a.once then f = math.min(f, n - 1) else f = (f + cr.index) % n end
+  local L = sd.layout
+  local x = math.floor(cr.x - cam_x + 0.5)
+  local y = math.floor(cr.y + cr.hh + 2 - cam_y + 0.5)
+  lg.setColor(0, 0, 0, 0.3)
+  lg.ellipse("fill", x, y - 1, 8, 2)
+  lg.setColor(1, 1, 1, 1)
+  if (cr.vx or 0) ~= 0 then cr.look = cr.vx > 0 and 1 or -1 end
+  local flip = (cr.look or 1) < 0
+  lg.draw(image, quads[f + 1], x, y, 0, flip and -1 or 1, 1, math.floor(L.cell_w / 2), L.cell_h)
+  if cr.state == "dizzy" and not (cr.attack_at and now - cr.attack_at < sd.attack_time) then
+    -- étoiles d'étourdissement
+    for k = 0, 2 do
+      local ang = self.time * 5 + k * 2.094
+      local sx, sy = x + math.cos(ang) * 7, y - L.cell_h + 2 + math.sin(ang) * 2
+      lg.setColor(1, 0.86, 0.2, 1)
+      lg.rectangle("fill", math.floor(sx), math.floor(sy) - 1, 1, 3)
+      lg.rectangle("fill", math.floor(sx) - 1, math.floor(sy), 3, 1)
+    end
+    lg.setColor(1, 1, 1, 1)
+  end
+end
+
 -- Créature vivante (position en pixels, regard gauche/droite, état du serpent)
 function TempleRenderer:draw_creature(cr, cam_x, cam_y)
+  if cr.kind == "skeleton" and self.skeleton_image then return self:draw_skeleton(cr, cam_x, cam_y) end
+  if cr.kind == "mummy" and self.mummy_image then return self:draw_skeleton(cr, cam_x, cam_y) end
+  if cr.kind == "spider" and self.spider_image then return self:draw_spider(cr, cam_x, cam_y) end
   if cr.kind == "snake" and self.snake_image then return self:draw_snake(cr, cam_x, cam_y) end
   if cr.kind == "scorpion" and self.scorpion_image then return self:draw_scorpion(cr, cam_x, cam_y) end
   local def, set = self.set.def, self.set
@@ -1607,8 +2074,10 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
     if self.fog_dirty then self.fog_image:replacePixels(self.fog_data); self.fog_dirty = false end
   end
   local lh = self.character and self.character.def.light_height or 10
-  local radius = (self.items and self.items:torch_active()) and dcfg.items.torch.light or 60
+  local radius = (self.items and self.items:torch_active()) and dcfg.items.torch.light
+    or require("data.player").light_radius or 60
   L:add(px - cam_x, py - lh - cam_y, radius, 1.0, 0.92, 0.75) -- le héros éclaire autour de lui
+  if L.full_light then L:add(px - cam_x, py - lh - cam_y, 46, 0.25, 0.5, 1.0) end -- lueur bleue de l'épée
   local flicker = (math.floor(self.time * 10) % 3) * 2
   for _, t in ipairs(self.tilemap.torches) do
     if visible(t.tx, t.ty, ts, cam_x, cam_y, vw + 48, vh + 48) and self:seen(t.tx, t.ty) then
@@ -1640,11 +2109,14 @@ function TempleRenderer:collect_lights(px, py, cam_x, cam_y, vw, vh)
       L:add(wf.tx * ts + 8 - cam_x, (wf.ty + 1) * ts - 10 - cam_y, l.radius + f, l.color[1], l.color[2], l.color[3])
     end
     -- Lanternes et foyers du décor : lumière chaude qui vacille un peu
-    for i, pr in ipairs(self.props or {}) do
-      local l = pr.def.light
-      if l and visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw + 64, vh + 64) and self:seen(pr.tx, pr.ty) then
-        local f = math.sin(self.time * 7 + i * 1.7) * 2 + math.sin(self.time * 13 + i) * 1
-        L:add(pr.tx * ts + 8 - cam_x, (pr.ty + 1) * ts - l.dy - cam_y, l.radius + f, 1.0, 0.82, 0.48)
+    for list_i, list in ipairs({ self.props or {}, self.ground_props or {} }) do
+      for i, pr in ipairs(list) do
+        local l = pr.def.light
+        if l and visible(pr.tx, pr.ty, ts, cam_x, cam_y, vw + 64, vh + 64) and self:seen(pr.tx, pr.ty) then
+          local f = math.sin(self.time * 7 + i * 1.7 + list_i) * 2 + math.sin(self.time * 13 + i) * 1
+          local c = l.color or { 1.0, 0.82, 0.48 } -- couleur de la lumière (cristal, runes…)
+          L:add(pr.tx * ts + 8 - cam_x, (pr.ty + 1) * ts - l.dy - cam_y, l.radius + f, c[1], c[2], c[3])
+        end
       end
     end
     local tr = temple.treasure
@@ -1666,6 +2138,7 @@ function TempleRenderer:draw(px, py, player, camera)
   self.tilemap:draw_torches(cam_x, cam_y, vw, vh, self.time)
   self:draw_traps(cam_x, cam_y, vw, vh)
   self:draw_bones(cam_x, cam_y, vw, vh)
+  self:draw_ground_props(cam_x, cam_y, vw, vh)
   self:draw_plates(cam_x, cam_y, vw, vh)
   self:draw_branch_shadows(cam_x, cam_y, vw, vh)
   self:collect(px, py + bob, player, cam_x, cam_y, vw, vh)

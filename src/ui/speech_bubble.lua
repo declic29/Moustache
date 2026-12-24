@@ -97,7 +97,9 @@ end
 
 -- Taille de la police et des pixels de la bulle (texte assez grand, façon BD)
 function SpeechBubble:metrics()
-  local size = math.max(30, math.floor(display.mm(5.5) + 0.5))
+  local s = display.ui_scale() -- plus petite sur un téléphone (20/12/2026), et encore un peu en bas d'écran
+  if self.bottom_mode then s = s * 0.78 end
+  local size = math.max(s < 1 and 18 or 30, math.floor(display.mm(5.5) * s + 0.5))
   local font = self:font(size)
   local k = math.max(2, math.floor(font:getHeight() / 11 + 0.5))
   return font, k
@@ -105,9 +107,12 @@ end
 
 -- ax, ay : pointe de la queue (au-dessus de la tête du héros), en unités d'écran.
 -- bounds : zone sûre { x, y, w, h } où la bulle doit rester.
-function SpeechBubble:draw(ax, ay, bounds)
+-- opts.bottom (20/12/2026, écran tactile) : bulle en bas au centre, retournée (queue vers le haut, vers
+-- le héros toujours au centre de l'écran), pour laisser voir le labyrinthe autour de lui.
+function SpeechBubble:draw(ax, ay, bounds, opts)
   local c = self.current
   if not c or not self.image then return end
+  if opts and (opts.bottom or opts.top) then return self:draw_bottom(bounds, opts) end
   local lg = love.graphics
   local font, k = self:metrics()
   local t_in, t_out = #IN_FRAMES * STEP, #OUT_FRAMES * STEP
@@ -184,6 +189,59 @@ function SpeechBubble:draw(ax, ay, bounds)
   local cy = oy + (f.by - f.y + f.bh / 2 + dy / 2) * k
   lg.setFont(font)
   lg.setColor(INK[1], INK[2], INK[3], 1)
+  lg.printf(c.text, math.floor(cx - tw / 2) - 1, math.floor(cy - th / 2), math.ceil(tw) + 2, "center")
+  lg.pop()
+end
+
+-- Bulle en bas au centre, retournée verticalement (queue en haut) ; texte à l'endroit. Apparition et
+-- disparition en fondu (les petites bulles de la planche partent de la tête du héros).
+-- opts.top (20/12/2026) : en haut, à l'endroit (queue vers le bas), centrée sur opts.cx si donné.
+function SpeechBubble:draw_bottom(bounds, opts)
+  local top = opts and opts.top
+  local c = self.current
+  local lg = love.graphics
+  self.bottom_mode = true
+  local font, k = self:metrics()
+  self.bottom_mode = false
+  local t_in, t_out = #IN_FRAMES * STEP, #OUT_FRAMES * STEP
+  local alpha = 1
+  if c.t < t_in then alpha = c.t / t_in
+  elseif c.t >= t_in + c.show then alpha = math.max(0, 1 - (c.t - t_in - c.show) / t_out) end
+  local shown = math.max(0, c.t - t_in)
+  local exclaim = c.text:find("!") ~= nil
+  local frame
+  if exclaim then frame = (math.floor(shown / 0.22) % 2 == 0) and 8 or 7
+  else frame = (math.floor(shown / 0.45) % 2 == 0) and 5 or 6 end
+  local f = LAYOUT[frame]
+  local max_w = math.floor(math.min(bounds.w * 0.36, font:getHeight() * 11, font:getWidth(c.text) + 1))
+  local width, lines = font:getWrap(c.text, max_w)
+  local tw, th = width, #lines * font:getHeight()
+  local inner_w, inner_h = f.bw * 0.74, f.bh * 0.56
+  local dx = math.max(0, math.ceil(tw / k - inner_w))
+  local dy = math.max(0, math.ceil(th / k - inner_h))
+  local W, H = (f.w + dx) * k, (f.h + dy) * k
+  -- centrée à l'écran, entre le joystick et les boutons ; la queue pointe vers le héros, au-dessus
+  local ox = math.floor((top and opts.cx) and (opts.cx - W / 2) or (bounds.x + (bounds.w - W) / 2))
+  ox = math.max(bounds.x, math.min(ox, bounds.x + bounds.w - W))
+  local oy = math.floor(top and bounds.y or (bounds.y + bounds.h - H))
+  lg.push("all")
+  lg.setColor(1, 1, 1, alpha)
+  local col_x = { 0, f.cut_x, f.cut_x + 1 + dx }
+  local row_y = { 0, f.cut_y, f.cut_y + 1 + dy }
+  for _, p in ipairs(f.pieces) do
+    local sx = (p.c == 2) and (1 + dx) or 1
+    local sy = (p.r == 2) and (1 + dy) or 1
+    if top then
+      lg.draw(self.image, p.quad, ox + col_x[p.c] * k, oy + row_y[p.r] * k, 0, sx * k, sy * k)
+    else -- retournement vertical : le morceau [y, y + h] va en [H - y - h, H - y]
+      lg.draw(self.image, p.quad, ox + col_x[p.c] * k, oy + H - row_y[p.r] * k, 0, sx * k, -sy * k)
+    end
+  end
+  local cx = ox + (f.bx - f.x + f.bw / 2 + dx / 2) * k
+  local by = (f.by - f.y + f.bh / 2 + dy / 2) * k
+  local cy = top and (oy + by) or (oy + H - by)
+  lg.setFont(font)
+  lg.setColor(INK[1], INK[2], INK[3], alpha)
   lg.printf(c.text, math.floor(cx - tw / 2) - 1, math.floor(cy - th / 2), math.ceil(tw) + 2, "center")
   lg.pop()
 end

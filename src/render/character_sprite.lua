@@ -37,8 +37,21 @@ function CharacterSprite:set_garments(ids)
       for anim_name, a in pairs(self.anims) do -- chargement : ordre sans effet
         local path = a.def.image:gsub("%.png$", "__" .. g.layer .. ".png")
         if love.filesystem.getInfo(path, "file") then
-          layer[anim_name] = love.graphics.newImage(path)
-          layer[anim_name]:setFilter("nearest", "nearest")
+          local img = love.graphics.newImage(path)
+          img:setFilter("nearest", "nearest")
+          -- Calque plus haut que la planche (chapeau, 17/12/2026) : lignes ajoutées en haut de chaque
+          -- image ; découpe propre et dessin remonté d'autant
+          local pad = img:getHeight() - a.image:getHeight()
+          if pad > 0 then
+            local quads = {}
+            for i, q in ipairs(a.quads) do
+              local qx, qy, qw, qh = q:getViewport()
+              quads[i] = love.graphics.newQuad(qx, qy, qw, qh + pad, img:getWidth(), img:getHeight())
+            end
+            layer[anim_name] = { image = img, pad = pad, quads = quads }
+          else
+            layer[anim_name] = img
+          end
         end
       end
       self.layers[#self.layers + 1] = layer
@@ -96,7 +109,10 @@ function CharacterSprite:draw(x, y, player, time, scale, flash)
       for anim_name, a in pairs(self.anims) do -- recherche de l'animation courante : ordre sans effet
         if a == anim then img = layer[anim_name] end
       end
-      if img then
+      if type(img) == "table" then
+        love.graphics.draw(img.image, img.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
+          anim.def.anchor_x, anim.def.anchor_y + img.pad)
+      elseif img then
         love.graphics.draw(img, anim.quads[frame], fx, fy - hop * scale, 0, (mirror and -1 or 1) * scale, scale,
           anim.def.anchor_x, anim.def.anchor_y)
       end

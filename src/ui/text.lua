@@ -24,4 +24,15 @@ function text.get(name)
   return fonts[name] or fonts.normal
 end
 
+-- Police réduite pour l'affichage tête haute (20/12/2026, display.ui_scale) ; identique à text.get à 1
+local scaled = {}
+function text.scaled(name, s)
+  if not s or s >= 0.999 then return text.get(name) end
+  local spec = SIZES[name] or SIZES.normal
+  local size = math.max(11, math.floor(display.mm(spec.mm) * s + 0.5))
+  local key = name .. ":" .. size
+  if not scaled[key] then scaled[key] = love.graphics.newFont(size) end
+  return scaled[key]
+end
+
 return text

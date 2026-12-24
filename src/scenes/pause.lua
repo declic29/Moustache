@@ -75,18 +75,38 @@ function Pause.new(extra)
     sound_button.label = sound_label()
   end })
   self.buttons[#self.buttons + 1] = sound_button
-  local debug_button
-  debug_button = widgets.button({ label = debug_label(), on_press = function()
-    overlay.toggle()
-    require("src.progression.session").settings:set("debug_overlay", overlay.visible)
-    debug_button.label = debug_label()
-  end })
-  self.buttons[#self.buttons + 1] = debug_button
+  if require("data.game").dev_tools then -- bouton réservé au développement (20/12/2026)
+    local debug_button
+    debug_button = widgets.button({ label = debug_label(), on_press = function()
+      overlay.toggle()
+      require("src.progression.session").settings:set("debug_overlay", overlay.visible)
+      debug_button.label = debug_label()
+    end })
+    self.buttons[#self.buttons + 1] = debug_button
+  end
+  -- Vibrations du téléphone (24/12/2026) : seulement là où le téléphone vibre
+  local haptics = require("src.platform.haptics")
+  if haptics.supported() then
+    local vib_button
+    vib_button = widgets.button({ label = haptics.enabled() and "Vibrations : oui" or "Vibrations : non", on_press = function()
+      local s = require("src.progression.session").settings
+      s:set("vibrations", not haptics.enabled())
+      vib_button.label = haptics.enabled() and "Vibrations : oui" or "Vibrations : non"
+      haptics.pulse("door")
+    end })
+    self.buttons[#self.buttons + 1] = vib_button
+  end
+  -- « Sortir du jeu » (« Quitter » jusqu'au 24/12/2026) : ferme l'application ; la partie est déjà
+  -- sauvegardée à l'ouverture de la pause (et le jeu sauvegarde en se fermant).
   -- Apple déconseille de quitter une application par programme : pas de bouton sur iOS.
   if love.system.getOS() ~= "iOS" then
     self.buttons[#self.buttons + 1] = widgets.button({
-      label = "Quitter",
-      on_press = function() love.event.quit() end,
+      label = "Sortir du jeu",
+      on_press = function()
+        local ok, session = pcall(require, "src.progression.session")
+        if ok and session.profile and session.profile.data then pcall(session.profile.save, session.profile) end
+        love.event.quit()
+      end,
     })
   end
   -- son de validation sur chaque option (14/12/2026)

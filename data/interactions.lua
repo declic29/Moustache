@@ -13,7 +13,7 @@ return {
   -- Brouillard du labyrinthe (06/12/2026) : tout est presque noir ; ce que le chat voit (ligne de vue,
   -- reveal_tiles cases) se découvre et reste éclairé ; la mini-carte se dessine avec les cases découvertes.
   fog = {
-    reveal_tiles = 5,               -- rayon de vue du chat (cases), arrêté par les murs
+    reveal_tiles = 6,               -- rayon de vue du chat (cases), arrêté par les murs (5 avant le 20/12/2026)
     dark = { 0.035, 0.04, 0.035 },  -- lumière ambiante des zones jamais vues (à peine perceptible)
     explored = { 0.55, 0.58, 0.50 },-- lumière ambiante des zones découvertes
   },

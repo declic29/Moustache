@@ -15,7 +15,9 @@ function Escape.new(temple, map, options)
   self.temple, self.map = temple, map
   self.cfg = options.cfg or default_cfg
   local plan = temple.collapse_plan or { countdown = 60, events = {} }
-  self.countdown = plan.countdown
+  -- options.bonus : secondes en plus (némès de pharaon, 21/12/2026) ; les éboulements gardent leurs
+  -- instants, seul l'effondrement final recule
+  self.countdown = plan.countdown + (options.bonus or 0)
   self.elapsed = 0
   self.events = {}
   for i, ev in ipairs(plan.events) do

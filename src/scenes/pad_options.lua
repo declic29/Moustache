@@ -1,4 +1,5 @@
--- src/scenes/pad_options.lua — Options manette (16/12/2026) : choisir le bouton de chaque action.
+-- src/scenes/pad_options.lua — Commandes (« Options manette » du 16/12/2026, renommé le 24/12/2026) :
+-- les touches du clavier (rappel) et le choix du bouton de chaque action à la manette.
 -- PC et mobile : toute manette reconnue par le système (USB, Bluetooth). Choisir une action (toucher,
 -- clic, ou A sur la manette), puis appuyer sur le bouton voulu de la manette : il lui est attribué
 -- (l'action qui l'avait prend l'ancien bouton). Le déplacement reste au stick gauche et à la croix.
@@ -151,9 +152,9 @@ function PadOptions:draw()
   local tf = self:fonts()
   lg.setFont(tf)
   lg.setColor(0.08, 0.04, 0.02, 0.9)
-  lg.print("Options manette", safe.x + safe.w * 0.06 + 3, safe.y + mm(4) + 3)
+  lg.print("Commandes", safe.x + safe.w * 0.06 + 3, safe.y + mm(4) + 3)
   lg.setColor(0.98, 0.78, 0.30, 1)
-  lg.print("Options manette", safe.x + safe.w * 0.06, safe.y + mm(4))
+  lg.print("Commandes", safe.x + safe.w * 0.06, safe.y + mm(4))
   -- boutons
   local bf = text.get("normal")
   for _, b in ipairs(self.buttons) do
@@ -165,7 +166,14 @@ function PadOptions:draw()
   local px = self.panel_x
   local pw = safe.x + safe.w - px - mm(4)
   local name = gamepad.connected()
+  local kl = require("data.input").key_labels
   local lines = {
+    "Clavier :",
+    "Déplacement : Z Q S D (W A S D en QWERTY) ou flèches",
+    string.format("%s : action (ouvrir, prendre, parler…)", kl.interact),
+    string.format("%s ou Espace : sablier   %s : torche   %s : antidote", kl.item_1, kl.item_2, kl.item_3),
+    "Échap : pause   M : marché (sur la carte)",
+    "",
     name and ("Manette : " .. name) or "Aucune manette détectée.",
     name and "" or "Branche une manette (USB) ou associe-la en Bluetooth, sur PC comme sur téléphone.",
     "",

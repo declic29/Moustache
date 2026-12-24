@@ -84,6 +84,16 @@ return {
     local x, y = center(d.tx, d.ty)
     st:update(x - TS + 2, y, 5, 4, 1)
     h.eq(map:get(d.tx, d.ty), GridMap.DOOR, "porte fermée sans clé")
+    -- … sauf l'événement « door_bump » (son « bloqué »), une fois par contact (19/12/2026)
+    local bumps = 0
+    for _, off in ipairs({ { -TS + 2, 0 }, { TS - 2, 0 }, { 0, -TS + 2 }, { 0, TS - 2 } }) do
+      st:update(x + off[1], y + off[2], 5, 4, 1)
+      st:update(x + off[1], y + off[2], 5, 4, 1)
+      bumps = bumps + count(st:take_events(), "door_bump")
+      st:update(x + off[1] * 4, y + off[2] * 4, 5, 4, 1) -- on s'éloigne
+      st:take_events()
+    end
+    h.eq(bumps, 4, "un « door_bump » par contact, pas à chaque image")
     -- Marcher sur le coffre ne suffit plus : il faut l'ouvrir, puis ramasser la clé qui en sort
     local px, py = lock.tx * TS + 8, (lock.ty + 1) * TS + 8
     st:update(lock.tx * TS + 8, lock.ty * TS + 8, 5, 4, 3)

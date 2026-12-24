@@ -78,8 +78,8 @@ Le bouton « Copier le rapport » écrit aussi `device_report.txt` dans le dossi
 Le jeu démarre maintenant sur le **terrain de déplacement**. L'écran de test de la Mission 01 reste accessible depuis la pause (« Test appareil »). *16/12/2026 : retiré des écrans ; sur PC, touche F10 sur l'écran titre (F9 : outil des temples).*
 
 ### 4.1 PC
-- [ ] ZQSD et les flèches déplacent le personnage ; les diagonales ne sont pas plus rapides (panneau : vitesse 72 px/s).
-- [ ] E, Espace, 1, 2, 3 : « Dernière action » affiche Interaction / Sablier / Sablier / Torche / Antidote, **une seule fois par appui**.
+- [ ] ZQSD et les flèches déplacent le personnage ; les diagonales ne sont pas plus rapides (panneau : vitesse 96 (72 avant le 20/12/2026) px/s).
+- [ ] O, Espace, 1, 2, P (E et 3 avant le 24/12/2026) : « Dernière action » affiche Interaction / Sablier / Sablier / Torche / Antidote, **une seule fois par appui**.
 - [ ] Échap : pause ; Échap à nouveau : reprise.
 - [ ] F4 : affiche les commandes tactiles, utilisables à la souris (un seul « doigt »).
 
@@ -190,7 +190,7 @@ Sur PC : **1** ou **Espace** = sablier, **2** = torche, **3** = antidote. Sur mo
 
 ## 10. Mission 08 — Artefact et évasion
 
-- [ ] En approchant de la statue d'ange : message d'aide, puis « Prendre » sur le bouton d'action (« E : Prendre » au clavier).
+- [ ] En approchant de la statue d'ange : message d'aide, puis « Prendre » sur le bouton d'action (« O : Prendre » au clavier).
 - [ ] Prise : saut de joie, écran qui pulse en rouge, « Le temple s'effondre ! », chrono en gros sous l'or.
 - [ ] Avant chaque éboulement : grondement, secousse, poussière sur les cases ; ensuite, des gravats bloquent le passage.
 - [ ] Le chrono devient rouge et clignote sous 10 s ; le sablier le ralentit.

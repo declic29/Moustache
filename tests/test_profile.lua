@@ -78,4 +78,80 @@ return {
     local s3 = Settings.new(mem:as_backend()); s3:load()
     h.is_true(s3:get("lighting_preset") == 1, "valeur par défaut")
   end },
+  { name = "labyrinthe bonus de l'ancien réglage (60 s) jamais terminé : refait en 2 minutes, sauf s'il est fermé", fn = function()
+    local mem = Memory.new()
+    local p = Profile.new(mem:as_backend(), "test")
+    p:new_game(77)
+    local node = world_map.find_node(p.data.world, "h1")
+    node.state = "known"
+    local t, entry = p:temple_for_node("h1")
+    h.is_true(t.bonus and t.collapse_plan.countdown == 120, "2 minutes")
+    h.is_true(entry.bonus_version == generator.BONUS_VERSION, "version notée")
+    entry.bonus_version = nil -- comme une partie d'avant le 17/12/2026
+    p:save()
+    local p2 = Profile.new(mem:as_backend(), "test"); p2:load()
+    local _, e2 = p2:temple_for_node("h1")
+    h.is_true(e2 ~= entry and e2.bonus_version == generator.BONUS_VERSION, "refait")
+    -- fermé : jamais refait
+    e2.bonus_version = nil
+    world_map.find_node(p2.data.world, "h1").state = "closed"
+    p2:save()
+    local p3 = Profile.new(mem:as_backend(), "test"); p3:load()
+    local _, e3 = p3:temple_for_node("h1")
+    h.is_true(e3.bonus_version == nil, "fermé : gardé tel quel")
+  end },
+  { name = "Souterrain : temples générés, vies comptées à part de la jungle", fn = function()
+    local mem = Memory.new()
+    local p = Profile.new(mem:as_backend(), "test")
+    p:new_game(9)
+    for _, id in ipairs({ "n1", "n2", "n3", "n4" }) do world_map.find_node(p.data.world, id).state = "done" end
+    world_map.leave_temple(p.data.world, p.data.progression, "n5", { exit = 1, escaped = true })
+    h.is_true(p:travel("souterrain_in"), "barque du Souterrain")
+    local t = p:temple_for_node("s1")
+    h.is_true(t ~= nil and t.difficulty == 2, "temple s1 généré (difficulté 2)")
+    h.is_true(p:lives("souterrain", 9) == 9 and p:lose_life("jungle", 9) == 8, "vies séparées")
+    h.is_true(p:lives("souterrain", 9) == 9, "le Souterrain garde ses 9 vies")
+  end },
+  { name = "Souterrain : labyrinthes du donjon (ni rivière, ni serpent, ni scorpion), anciens refaits", fn = function()
+    local mem = Memory.new()
+    local p = Profile.new(mem:as_backend(), "test")
+    p:new_game(31)
+    world_map.leave_temple(p.data.world, p.data.progression, "n5", { exit = 1, escaped = true })
+    local t, entry = p:temple_for_node("s1")
+    h.is_true(t.world == nil or t.world == "souterrain", "monde noté")
+    h.is_true(#t.rivers == 0, "ni rivière")
+    for _, c in ipairs(t.creatures) do h.is_true(c.kind == "skeleton" or c.kind == "spider", "seulement des squelettes et des araignées") end
+    h.is_true(entry.world_rules == 3, "règles du monde notées")
+    entry.world_rules = nil -- comme un temple généré avant le 17/12/2026
+    p:save()
+    local p2 = Profile.new(mem:as_backend(), "test"); p2:load()
+    local _, e2 = p2:temple_for_node("s1")
+    h.is_true(e2.world_rules == 3, "refait avec les règles du Souterrain")
+    -- la jungle n'est pas concernée
+    local _, ej = p2:temple_for_node("n1")
+    h.is_true(ej.world_rules == nil, "jungle : règles d'origine")
+  end },
+  { name = "Égypte : temples de grès sans rivière, anciens pas terminés refaits, Souterrain gardé (21/12/2026)", fn = function()
+    local mem = Memory.new()
+    local p = Profile.new(mem:as_backend(), "test")
+    p:new_game(47)
+    local t, entry = p:temple_for_node("e1")
+    h.is_true(t ~= nil and #t.rivers == 0, "temple d'Égypte sans rivière")
+    h.is_true(entry.world_rules == 5, "règles de l'Égypte notées")
+    for _, c in ipairs(t.creatures) do h.is_true(c.kind == "scorpion" or c.kind == "mummy", "scorpions et momies") end
+    for _, tr in ipairs(t.traps) do h.is_true(tr.kind == "flames", "seulement des bouches à flammes (ni piège à loup ni pics)") end
+    local _, es = p:temple_for_node("s1")
+    h.is_true(es.world_rules == 3, "Souterrain : ses règles")
+    entry.world_rules = 3 -- comme un temple d'Égypte généré avec les règles de la jungle
+    local _, e2 = p:temple_for_node("e2")
+    e2.world_rules = 3; e2.progress.artifact_taken = true -- terminé : gardé
+    p:save()
+    local p2 = Profile.new(mem:as_backend(), "test"); p2:load()
+    local _, r1 = p2:temple_for_node("e1")
+    h.is_true(r1.world_rules == 5, "pas terminé : refait")
+    local _, r2 = p2:temple_for_node("e2")
+    h.is_true(r2.world_rules == 3, "terminé : gardé tel quel")
+    local _, rs = p2:temple_for_node("s1")
+    h.is_true(rs.world_rules == 3, "Souterrain pas refait")
+  end },
 }

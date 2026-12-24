@@ -12,6 +12,17 @@ local FADE = 1.2 -- s : fondu d'un cœur de vie perdu
 local Hud = {}
 Hud.__index = Hud
 
+-- mm réduits pour les petits écrans (20/12/2026, display.ui_scale) ; police à la même échelle
+local function hmm(v) return display.mm(v) * display.ui_scale() end
+local function hfont(name) return text.scaled(name, display.ui_scale()) end
+-- Échelle du portrait et des cadres : entière (≥ 2) sur ordinateur ; sur petit écran, libre (le minimum
+-- ×2 gardait un portrait énorme sur téléphone, 20/12/2026)
+local function frame_k(fw)
+  local v = hmm(pcfg.size_mm) / fw
+  if display.ui_scale() < 1 then return math.max(0.75, v) end
+  return math.max(2, math.floor(v))
+end
+
 local function load_image(path)
   if not love.filesystem.getInfo(path, "file") then return nil end
   local img = love.graphics.newImage(path)
@@ -44,9 +55,9 @@ end
 -- Portrait dans son cadre, en haut à gauche ; à droite : cœurs et vies. Retourne le bas du cadre.
 function Hud:draw_portrait(info, font)
   local lg = love.graphics
-  local safe, mm = display.safe, display.mm
+  local safe, mm = display.safe, hmm
   local fw = self.frame and self.frame:getWidth() or (pcfg.size + pcfg.border * 2)
-  local k = math.max(2, math.floor(mm(pcfg.size_mm) / fw))
+  local k = frame_k(fw)
   local x, y = math.floor(safe.x + mm(2)), math.floor(safe.y + mm(2))
   if self.frame then lg.setColor(1, 1, 1, 1); lg.draw(self.frame, x, y, 0, k, k) end
   local name = info.portrait or pcfg.by_lives[info.lives or 9] or "neutral"
@@ -165,12 +176,16 @@ function Hud.paw(x, y, s, full, poisoned)
 end
 
 -- Message urgent : remplace la bulle en cours et celles qui attendent
-function Hud:message_now(str)
+function Hud:message_now(str, important)
+  if self.essential_only and not important then return end
   self.bubble.queue, self.bubble.current = {}, nil
-  self:message(str)
+  self:message(str, important)
 end
 
-function Hud:message(str)
+-- important : info principale. Avec essential_only (écran tactile, 20/12/2026), seules celles-là sont dites,
+-- pour ne pas gêner la vue
+function Hud:message(str, important)
+  if self.essential_only and not important then return end
   self.bubble:say(str)
   -- un même message répété remet simplement son minuteur à zéro
   for _, m in ipairs(self.messages) do
@@ -269,59 +284,124 @@ end
 
 local heart, shadowed = Hud.heart, Hud.shadowed
 
--- Écran « une vie perdue » (D28)
+-- Écran « une vie perdue » (D28). 20/12/2026 (demande du développeur) : dans le cadre du menu pause
+-- (tablette de pierre, chapeau, torche, boussole), une ligne par case orange en lettrage gravé :
+-- titre, les 9 cœurs sur deux cases (celui qui vient d'être perdu s'efface en montant), vies restantes,
+-- ce qui se passe ensuite. Le cadre arrive avec un petit rebond sur un fond assombri.
+local DEATH_PANEL = "assets/gfx/pause_panel.png"
+local DEATH_SLOTS = require("data.pause_panel_layout")
+local BANGERS = "assets/fonts/Bangers-Regular.ttf"
+local death_fonts = {}
+local function bangers(size)
+  size = math.max(8, math.floor(size))
+  if death_fonts[size] == nil then
+    death_fonts[size] = love.filesystem.getInfo(BANGERS, "file") and love.graphics.newFont(BANGERS, size) or false
+  end
+  return death_fonts[size] or text.get("normal")
+end
+
 function Hud:draw_death(dying, duration)
   local lg = love.graphics
   local safe = display.safe
-  local font = text.get("title")
-  local small = text.get("normal")
-  local a = math.min(1, (duration - dying.timer) / 0.4)
+  local t = duration - dying.timer
+  local a = math.min(1, t / 0.35)
   lg.push("all")
   lg.origin()
-  lg.setColor(0, 0, 0, 0.6 * a)
+  lg.setColor(0, 0, 0, 0.65 * a)
   lg.rectangle("fill", 0, 0, lg.getDimensions())
+  if self.death_panel == nil then
+    self.death_panel = love.filesystem.getInfo(DEATH_PANEL, "file") and love.graphics.newImage(DEATH_PANEL) or false
+    if self.death_panel then self.death_panel:setFilter("nearest", "nearest") end
+  end
+
   local title = dying.lives_left > 0 and "Une vie perdue…" or "Plus de vies !"
   if dying.reason == "timeout" then title = "Le temple s'est effondré !" end
-  local line
-  if dying.lives_left <= 0 then
-    line = "Retour à la carte : le temple est à refaire. Les 9 vies reviennent."
-  elseif dying.respawn then
-    line = string.format("Il reste %d vie%s : tu te relèves ici, l'idole en main.",
-      dying.lives_left, dying.lives_left > 1 and "s" or "")
-  else
-    line = string.format("Il reste %d vie%s : retour à l'entrée du temple.\nTu gardes tes pièces, tes clés et tes reliques.",
-      dying.lives_left, dying.lives_left > 1 and "s" or "")
-  end
-  lg.setFont(font)
-  lg.setColor(1, 0.85, 0.5, a)
-  lg.printf(title, safe.x, safe.y + safe.h * 0.36, safe.w, "center")
-  lg.setFont(small)
-  lg.setColor(1, 1, 1, a)
-  lg.printf(line, safe.x, safe.y + safe.h * 0.36 + font:getHeight() + display.mm(3), safe.w, "center")
-  -- Les 9 cœurs, en grand : celui qui vient d'être perdu s'efface
-  local s = display.mm(7)
-  local total = MAX_LIVES * s * 1.15
-  local hx0 = safe.x + (safe.w - total) / 2
-  local hy = safe.y + safe.h * 0.36 - s - display.mm(5)
   local left = dying.lives_left
+  local lives_line = left > 0 and string.format("Il reste %d vie%s", left, left > 1 and "s" or "") or "Les 9 vies reviennent"
+  local next_line, keep_line
+  if left <= 0 then
+    next_line, keep_line = "Retour à la carte", "Le temple est à refaire"
+  elseif dying.respawn then
+    next_line, keep_line = "Je me relève ici", "L'idole toujours en main"
+  else
+    next_line, keep_line = "Retour à l'entrée", "Pièces, clés et reliques gardées"
+  end
+
+  if not self.death_panel then -- repli : texte simple
+    local font = text.get("title")
+    lg.setFont(font)
+    lg.setColor(1, 0.85, 0.5, a)
+    lg.printf(title, safe.x, safe.y + safe.h * 0.36, safe.w, "center")
+    lg.setFont(text.get("normal"))
+    lg.setColor(1, 1, 1, a)
+    lg.printf(lives_line .. " — " .. next_line, safe.x, safe.y + safe.h * 0.36 + font:getHeight() + display.mm(3), safe.w, "center")
+    lg.pop()
+    return
+  end
+
+  local img = self.death_panel
+  local iw, ih = img:getDimensions()
+  local k = math.min(safe.h * 0.94 / ih, safe.w * 0.6 / iw)
+  if k >= 1 then k = math.floor(k * 2) / 2 end -- demi-entier sur grand écran : pixels réguliers
+  -- arrivée : léger rebond d'échelle
+  local pop = t < 0.3 and (0.85 + 0.15 * (t / 0.3)) + 0.06 * math.sin(math.min(1, t / 0.3) * math.pi) or 1
+  local kk = k * pop
+  local cx, cy = safe.x + safe.w / 2, safe.y + safe.h / 2
+  local px, py = cx - iw * kk / 2, cy - ih * kk / 2
+  lg.setColor(1, 1, 1, a)
+  lg.draw(img, px, py, 0, kk, kk)
+
+  local function slot(i)
+    local sl = DEATH_SLOTS[i]
+    return px + sl.x * kk, py + sl.y * kk, sl.w * kk, sl.h * kk
+  end
+  local brown, red = { 0.28, 0.13, 0.04 }, { 0.55, 0.12, 0.02 }
+  local function engraved(i, str, color, scale)
+    local x, y, w, h = slot(i)
+    local size = math.floor(h * (scale or 0.72))
+    local f = bangers(size)
+    while f:getWidth(str) > w * 0.92 and size > 8 do size = size - 1; f = bangers(size) end
+    lg.setFont(f)
+    local ty = math.floor(y + (h - f:getHeight()) / 2 + kk * 0.5)
+    lg.setColor(1, 0.92, 0.7, 0.6 * a) -- reflet clair : texte gravé dans la pierre
+    lg.printf(str, math.floor(x), ty + math.max(1, math.floor(kk)), math.floor(w), "center")
+    lg.setColor(color[1], color[2], color[3], a)
+    lg.printf(str, math.floor(x), ty, math.floor(w), "center")
+  end
+  engraved(1, title, red, 0.8)
+  engraved(4, lives_line, brown)
+  engraved(5, next_line, brown)
+  engraved(6, keep_line, brown, 0.62)
+
+  -- Les 9 cœurs sur les cases 2 (5 cœurs) et 3 (4 cœurs) ; celui qui vient d'être perdu s'efface
   local lost = left + 1
-  local age = (duration - dying.timer) - 0.3
+  local age = t - 0.45
   for i = 1, MAX_LIVES do
-    local hx = hx0 + (i - 1) * s * 1.15
+    local row = i <= 5 and 2 or 3
+    local n = row == 2 and 5 or (MAX_LIVES - 5)
+    local idx = row == 2 and i or (i - 5)
+    local x, y, w, h = slot(row)
+    local s = h * 0.78
+    local step = s * 1.25
+    local hx = x + w / 2 - (n * step - (step - s)) / 2 + (idx - 1) * step
+    local hy = y + (h - s) / 2
     if i < lost then
-      self.heart(hx, hy, s, true, false, { 0.92, 0.18, 0.20, a })
+      self.heart(hx, hy, s, true, false, { 0.85, 0.12, 0.12, a })
     elseif i == lost then
       local p = math.max(0, math.min(1, age / FADE))
-      local sc = 1 - 0.4 * p
+      local sc = 1 + 0.5 * p
       lg.push()
-      lg.translate(hx + s / 2, hy + s / 2 - p * s)
+      lg.translate(hx + s / 2, hy + s / 2 - p * s * 1.6)
       lg.scale(sc, sc)
       lg.translate(-s / 2, -s / 2)
-      local c = p < 0.25 and { 1, 0.6 + p, 0.6 + p, a * (1 - p) } or { 0.92, 0.18, 0.20, a * (1 - p) }
+      local c = p < 0.2 and { 1, 0.75, 0.6, a } or { 0.85, 0.12, 0.12, a * (1 - p) }
       self.heart(0, 0, s, true, false, c)
       lg.pop()
+      if p > 0 then -- place vide laissée par le cœur
+        self.heart(hx, hy, s, false, false, { 0.35, 0.18, 0.08, 0.6 * a * p })
+      end
     else
-      self.heart(hx, hy, s, false, false, { 0.25, 0.15, 0.15, 0.5 * a })
+      self.heart(hx, hy, s, false, false, { 0.35, 0.18, 0.08, 0.6 * a })
     end
   end
   lg.pop()
@@ -330,8 +410,8 @@ end
 -- info : { gold, keys, hearts, max_hearts, poisoned, lives, items, prompt, controls }
 function Hud:draw(info)
   local lg = love.graphics
-  local safe, mm = display.safe, display.mm
-  local font = text.get("normal")
+  local safe, mm = display.safe, hmm
+  local font = hfont("normal")
   lg.push("all")
   lg.origin()
   lg.setFont(font)
@@ -359,9 +439,9 @@ function Hud:draw(info)
   if framed then
     -- Cadre décoratif + pile de pièces, compteur en grands chiffres, clés à droite (même échelle que le portrait)
     local pfw = self.frame and self.frame:getWidth() or 58
-    local k = math.max(2, math.floor(mm(pcfg.size_mm) / pfw))
+    local k = frame_k(pfw)
     local gw, gh = self.gold_frame:getWidth() * k, self.gold_frame:getHeight() * k
-    local big = text.get("title")
+    local big = hfont("title")
     local tw = big:getWidth(parts)
     -- 06/12/2026 : contre le bloc du chat (portrait, vies, pattes), en haut à gauche
     local bx = math.floor((self.portrait_right or safe.x) + mm(3))
@@ -374,6 +454,7 @@ function Hud:draw(info)
     lg.setColor(0, 0, 0, 0.45)
     lg.rectangle("fill", tx - mm(1), ty - mm(0.5), tw + key_w + mm(2), big:getHeight() + mm(1), mm(1))
     self.gold_right = tx + tw + key_w + mm(1) -- le chrono se décale s'il touche ce bloc
+    self.gold_center = (bx + self.gold_right) / 2 -- bulle du héros sur l'écran tactile (20/12/2026)
     lg.setFont(big)
     local done = info.temple_gold and info.temple_gold[1] >= info.temple_gold[2] and info.temple_gold[2] > 0
     if done then lg.setColor(0.6, 1, 0.5, 1) else lg.setColor(1, 0.86, 0.35, 1) end
@@ -411,7 +492,9 @@ function Hud:draw(info)
       lg.setFont(font)
       self.gold_right = lx + lw + mm(1)
     end
-    if it and self.hourglass_icon then
+    -- sablier : pas de bouton tactile (20/12/2026), compteur masqué sur l'écran tactile
+    local touch = info.controls and info.controls.visible
+    if it and self.hourglass_icon and not touch then
       local charges = it.charges.hourglass or 0
       local active = (it.hourglass or 0) > 0
       counter(self.hourglass_icon, charges, active and string.format("%d s", math.ceil(it.hourglass)) or ("×" .. charges),
@@ -467,7 +550,7 @@ function Hud:draw(info)
   -- Compte à rebours de l'évasion : gros chiffres en haut au centre, dans un cadre décoratif
   -- (même cadre que le portrait et le compteur d'or, 06/12/2026), rouges et clignotants sous 10 s
   if info.countdown then
-    local big = text.get("title")
+    local big = hfont("title")
     lg.setFont(big)
     local tl = info.countdown
     local label = string.format("%d:%02d", math.floor(tl / 60), math.floor(tl % 60))
@@ -478,7 +561,7 @@ function Hud:draw(info)
     local bottom = nil
     if self.gold_frame then
       local pfw = self.frame and self.frame:getWidth() or 58
-      local k = math.max(2, math.floor(mm(pcfg.size_mm) / pfw))
+      local k = frame_k(pfw)
       local pad = mm(2.5)
       local fw2 = bw + pad * 2 + 12 * k
       local fh2 = math.max(big:getHeight() + pad, self.gold_frame:getHeight() * k * 0.75)
@@ -506,14 +589,16 @@ function Hud:draw(info)
   -- Accessoires au clavier (sur mobile, les charges sont sur les boutons)
   local controls = info.controls
   if info.items and not (controls and controls.visible) then
-    local small = text.get("small")
+    local small = hfont("small")
     lg.setFont(small)
     local names = { "Sablier", "Torche", "Antidote" }
+    local kl = require("data.input").key_labels
+    local keys = { kl.item_1, kl.item_2, kl.item_3 }
     local sx, sy = math.floor(safe.x + mm(2)), math.floor(safe.y + safe.h - small:getHeight() - mm(2))
     local it = info.items
     for i, name in ipairs({ "hourglass", "torch", "antidote" }) do
       local remaining = (name == "hourglass" and it.hourglass) or (name == "torch" and it.torch) or 0
-      local label = string.format("%d %s ×%d%s", i, names[i], it.charges[name],
+      local label = string.format("%s %s ×%d%s", keys[i], names[i], it.charges[name],
         remaining > 0 and string.format(" (%d s)", math.ceil(remaining)) or "")
       local lw = small:getWidth(label)
       lg.setColor(0, 0, 0, 0.45)
@@ -543,7 +628,7 @@ function Hud:draw(info)
   -- Libellé du bouton contextuel : au-dessus du bouton tactile, ou en bas au centre au clavier
   if info.prompt then
     local b = controls and controls.visible and controls.interact
-    local label = b and info.prompt or ("E : " .. info.prompt)
+    local label = b and info.prompt or (require("data.input").key_labels.interact .. " : " .. info.prompt)
     local lw = font:getWidth(label)
     local lx, ly
     if b then
@@ -564,14 +649,20 @@ end
 
 -- Bulle de BD du héros (dessinée par la scène après la mini-carte, pour passer par-dessus) :
 -- speaker = tête du héros à l'écran ; la bulle reste sous la rangée du haut (cœurs, or)
-function Hud:draw_bubble(speaker)
+-- top (20/12/2026, écran tactile) : bulle en haut, par-dessus le compteur de pièces, queue vers le bas
+function Hud:draw_bubble(speaker, top_mode)
   if not (speaker and self.bubble.image) then return end
-  local safe, mm = display.safe, display.mm
+  local safe, mm = display.safe, hmm
   local top = safe.y + mm(14)
   love.graphics.push("all")
   love.graphics.origin()
-  self.bubble:draw(speaker[1], speaker[2],
-    { x = safe.x + mm(2), y = top, w = safe.w - mm(4), h = safe.y + safe.h - top - mm(2) })
+  if top_mode then
+    self.bubble:draw(0, 0, { x = safe.x + mm(2), y = safe.y + mm(1), w = safe.w - mm(4), h = safe.h - mm(2) },
+      { top = true, cx = self.gold_center })
+  else
+    self.bubble:draw(speaker[1], speaker[2],
+      { x = safe.x + mm(2), y = top, w = safe.w - mm(4), h = safe.y + safe.h - top - mm(2) })
+  end
   love.graphics.pop()
 end
 

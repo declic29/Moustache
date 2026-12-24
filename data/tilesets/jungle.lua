@@ -122,6 +122,9 @@ return {
                fade = 0.4,        -- opacité quand le chat est dessous
                shadow = 0.22 },   -- opacité de l'ombre au sol
 
+  -- Décor des salles : data/props.lua (planche « Megaprops_furniture_7 »)
+  props = "data.props",
+
   -- Planche « hero » : images de 16 × 24 px, 4 images de marche par rangée
   hero = { frame_w = 16, frame_h = 24, frames = 4,
            rows = { S = 0, SE = 1, E = 2, NE = 3, N = 4 } },

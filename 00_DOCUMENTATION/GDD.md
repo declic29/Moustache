@@ -50,14 +50,14 @@ Le joueur progresse sur une carte du monde qui se dévoile au fil des sorties em
 4. Dans le temple, la boucle du cahier des charges est conservée (décision du 03/12/2026) : explorer, prendre l'artefact, s'évader avant la fin du compte à rebours. Atteindre une **sortie** ramène sur la carte et **révèle une nouvelle zone**.
 5. **Chaque sortie mène à un temple différent** (1 à 3 sorties = embranchements) : le joueur choisit son chemin *(hypothèse retenue, à confirmer — D26)*.
 
-**6 mondes de 5 temples (30 temples)**, dans cet ordre :
+**6 mondes de 5 temples (30 temples)**, dans cet ordre (Égypte avant les Caraïbes depuis le 19/12/2026, choix du développeur) :
 
 | # | Monde | Ambiance | Particularité |
 |---|---|---|---|
 | 1 | Jungle | Temple en ruines envahi par la végétation (style actuel) | — |
 | 2 | Souterrain | Donjon, pierre, torches | — |
-| 3 | Caraïbes | Mer, plage, thème pirate | — |
-| 4 | Égypte | Labyrinthe dans les pyramides | — |
+| 3 | Égypte | Labyrinthe dans les pyramides | — |
+| 4 | Caraïbes | Mer, plage, thème pirate | — |
 | 5 | Sous l'eau | Coraux, fonds marins | Le chat porte un **masque et des bouteilles d'oxygène** ; jauge d'oxygène qui baisse doucement, remplie par des poches d'air ou des bouteilles trouvées *(hypothèse retenue, à confirmer — D25)* |
 | 6 | Cité grecque | Ville antique abandonnée | — |
 
@@ -103,7 +103,7 @@ Détail des règles : `GAME_RULES.md`.
 - Contiennent **une salle du trésor** avec l'artefact principal, **une entrée**, et **une ou plusieurs sorties**, chacune menant à une destination de la carte du monde.
 - Certains temples jouent le rôle de **carrefours** (plusieurs sorties vers des destinations différentes).
 - Un temple terminé n'est pas forcément entièrement découvert : la revisite permet de trouver sorties alternatives, salles secrètes, coffres, reliques.
-- Thèmes visuels (biomes) : **6 mondes** (jungle, souterrain, Caraïbes, Égypte, sous l'eau, cité grecque), voir §2 bis. Le thème influence le tileset, la palette et la répartition des dangers.
+- Thèmes visuels (biomes) : **6 mondes** (jungle, souterrain, Égypte, Caraïbes, sous l'eau, cité grecque), voir §2 bis. Le thème influence le tileset, la palette et la répartition des dangers.
 
 ## 5. Mécanismes et objets
 

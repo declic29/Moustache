@@ -183,7 +183,7 @@ return {
     for _ = 1, 60 * 3 do d:update(1 / 60, p, hl); states[snake.state] = true end
     h.is_true(states.alert and states.charge, "éveil, annonce puis charge")
   end },
-  { name = "serpent : avec les bottes de randonnée, plus de poison", fn = function()
+  { name = "serpent : avec le short d'aventurier, plus de poison", fn = function()
     local function bites(proof)
       local map = room_map()
       local d = Dangers.new(temple_with({}, { { tx = 2, ty = 5, kind = "snake" } }), map)
@@ -198,11 +198,106 @@ return {
       return hl, blocked
     end
     local hl = bites(false)
-    h.is_true(hl:poisoned(), "sans bottes : empoisonné")
+    h.is_true(hl:poisoned(), "sans short : empoisonné")
     local hl2, blocked = bites(true)
-    h.is_true(not hl2:poisoned(), "avec les bottes : pas de poison")
+    h.is_true(not hl2:poisoned(), "avec le short : pas de poison")
     eq(hl2.hearts, cfg.health.hearts, "aucun cœur perdu")
     h.is_true(blocked, "le serpent a tenté de mordre")
+  end },
+  { name = "scorpion : la piqûre empoisonne ; avec le chapeau, 1 cœur mais pas de poison", fn = function()
+    local function sting(proof)
+      local d = Dangers.new(temple_with({}, { { tx = 3, ty = 5, kind = "scorpion" } }), room_map())
+      d.scorpion_poison_proof = proof
+      local hl = Health.new()
+      local blocked = false
+      local cr = d.creatures[1]
+      for _ = 1, 30 do
+        d:update(1 / 60, player_at(math.floor(cr.x / TS), math.floor(cr.y / TS)), hl)
+        for _, e in ipairs(d:take_events()) do if e.type == "scorpion_venom_blocked" then blocked = true end end
+        if hl.hearts < cfg.health.hearts then break end
+      end
+      return hl, blocked
+    end
+    local hl = sting(false)
+    eq(hl.hearts, cfg.health.hearts - 1, "sans chapeau : 1 cœur perdu")
+    h.is_true(hl:poisoned(), "sans chapeau : empoisonné")
+    local hl2, blocked = sting(true)
+    eq(hl2.hearts, cfg.health.hearts - 1, "avec le chapeau : 1 cœur perdu quand même")
+    h.is_true(not hl2:poisoned(), "avec le chapeau : pas de poison")
+    h.is_true(blocked, "le chat le dit")
+  end },
+  { name = "bras d'armure : les coups des squelettes ne blessent plus (le squelette reste étourdi)", fn = function()
+    local d = Dangers.new(temple_with({}, { { tx = 4, ty = 3, kind = "skeleton" } }), room_map())
+    d.skeleton_proof = true
+    local hl = Health.new()
+    local blocked = false
+    for _ = 1, 60 * 5 do
+      d:update(1 / 60, player_at(4, 3), hl); hl:update(1 / 60)
+      for _, e in ipairs(d:take_events()) do if e.type == "skeleton_blocked" then blocked = true end end
+    end
+    eq(hl.hearts, cfg.health.hearts, "aucun cœur perdu")
+    h.is_true(blocked, "le chat le dit")
+  end },
+  { name = "jambières d'armure : ni les pics ni les pièges à loup ne blessent le chat", fn = function()
+    for _, kind in ipairs({ "spikes", "bear_trap" }) do
+      local d = Dangers.new(temple_with({ { tx = 4, ty = 3, kind = kind } }), room_map())
+      d.spike_proof = true
+      local hl = Health.new()
+      local blocked = false
+      for _ = 1, 60 * 4 do
+        d:update(1 / 60, player_at(4, 3), hl); hl:update(1 / 60)
+        for _, e in ipairs(d:take_events()) do
+          if e.type == "spikes_blocked" then blocked = true end
+          h.is_true(e.type ~= "caught", kind .. " : pas retenu")
+        end
+      end
+      eq(hl.hearts, cfg.health.hearts, kind .. " : aucun cœur perdu")
+      h.is_true(blocked, kind .. " : le chat le dit")
+    end
+  end },
+  { name = "araignée : voit le chat, se ramasse, bondit sur lui (1 cœur), puis souffle", fn = function()
+    local d = Dangers.new(temple_with({}, { { tx = 2, ty = 3, kind = "spider" } }), room_map())
+    local cr = d.creatures[1]
+    h.is_true(cr ~= nil and cr.kind == "spider", "araignée créée")
+    local hl = Health.new()
+    local p = player_at(4, 3)
+    local states, leapt = {}, false
+    for _ = 1, 60 * 3 do
+      d:update(1 / 60, p, hl); hl:update(1 / 60)
+      states[cr.state] = true
+      for _, e in ipairs(d:take_events()) do if e.type == "spider_leap" then leapt = true end end
+      if hl.hearts < cfg.health.hearts then break end
+    end
+    h.is_true(states.crouch and leapt, "elle se ramasse puis bondit")
+    eq(hl.hearts, cfg.health.hearts - 1, "un cœur perdu")
+    eq(cr.state, "rest", "elle reprend son souffle")
+  end },
+  { name = "squelette : poursuit le chat qu'il voit, frappe (1 cœur), puis reste étourdi", fn = function()
+    local d = Dangers.new(temple_with({}, { { tx = 2, ty = 5, kind = "skeleton" } }), room_map())
+    local cr = d.creatures[1]
+    h.is_true(cr ~= nil and cr.kind == "skeleton", "squelette créé")
+    local hl = Health.new()
+    local p = player_at(5, 5)
+    local chased, x0 = false, cr.x
+    for _ = 1, 30 do
+      d:update(1 / 60, p, hl)
+      for _, e in ipairs(d:take_events()) do if e.type == "skeleton_chase" then chased = true end end
+    end
+    h.is_true(chased and cr.state == "chase", "il voit le chat et le poursuit")
+    h.is_true(cr.x > x0, "il s'approche")
+    for _ = 1, 60 * 3 do
+      d:update(1 / 60, p, hl); hl:update(1 / 60)
+      if hl.hearts < cfg.health.hearts then break end
+    end
+    eq(hl.hearts, cfg.health.hearts - 1, "un cœur perdu")
+    h.is_true(not hl:poisoned(), "pas de poison")
+    eq(cr.state, "dizzy", "étourdi après son coup")
+    hl.invulnerable = 0
+    local before = hl.hearts
+    for _ = 1, 60 do d:update(1 / 60, p, hl) end
+    eq(hl.hearts, before, "étourdi : il ne frappe pas")
+    for _ = 1, 60 * 2 do d:update(1 / 60, player_at(8, 1), hl) end
+    h.is_true(cr.state ~= "dizzy", "il se reprend")
   end },
   { name = "jets de flammes : éteints avant le 3e labyrinthe, brûlent ensuite, la veste protège", fn = function()
     local function stand(enabled, proof)
@@ -282,7 +377,7 @@ return {
     for y = 1, 5 do map:set(4, y, GridMap.WATER) end
     local function distance(tx)
       local pl = Player.new(tx * TS + 8, 3 * TS + 8)
-      for _ = 1, 30 do pl:update(1 / 60, 0, 1, map) end
+      for _ = 1, 15 do pl:update(1 / 60, 0, 1, map) end -- 0,25 s : sans toucher le mur de la salle
       return pl.y - (3 * TS + 8)
     end
     h.is_true(distance(4) < distance(2) * 0.7, "plus lent dans l'eau")

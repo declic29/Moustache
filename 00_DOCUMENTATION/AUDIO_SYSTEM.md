@@ -73,6 +73,7 @@ Pas (selon le sol), interactions (levier, porte, coffre, mur secret), collectes 
 - Chaque effet est chargé une fois (`static`) ; la lecture simultanée se fait par `Source:clone()` dans un petit **pool** par effet (ex. 4 voix max), recyclé.
 - **Polyphonie globale** limitée (ex. 24 voix) avec priorités : alarme et télégraphie des pièges > dégâts > créatures > pas > ambiance.
 - **Variation** : hauteur ±5 % et choix parmi 2–4 variantes pour les sons répétitifs (pas, or).
+- **Bruits en boucle** (17/12/2026) : `sfx.loop(nom, actif, hauteur)` appelé à chaque image ; la boucle joue tant que `actif` est vrai et se met en pause dès qu'il est faux. `sfx.stop_loops()` coupe tout (pause d'une scène, sortie de scène). Utilisé pour les pas du héros (`footsteps`) : uniquement quand il se déplace vraiment (pas contre un mur, pas à l'arrêt, pas pendant la mort), dans les temples et sur la carte du monde ; hauteur de 0,85 (lent) à 1,15 (vitesse maximale) dans les temples.
 - **Spatialisation simple** : volume selon la distance au joueur et panoramique gauche/droite selon la position horizontale à l'écran (`Source:setPosition` avec un auditeur au centre, effets en mono). La télégraphie des pièges doit rester audible même hors écran proche (accessibilité).
 - Les effets liés au gameplay (pièges, créatures) suivent `game_dt` pour leur rythme de déclenchement, mais leur lecture audio n'est pas ralentie (pas de changement de hauteur au ralenti, sauf décision contraire).
 

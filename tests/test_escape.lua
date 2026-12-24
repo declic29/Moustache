@@ -32,6 +32,15 @@ local function run(esc, seconds, p)
 end
 
 return {
+  { name = "némès : 30 s de plus avant l'effondrement final, éboulements aux mêmes instants (21/12/2026)", fn = function()
+    local t = temple_with_collapses(2)
+    local a = Escape.new(t, GridMap.from_temple(t, TS))
+    local b = Escape.new(t, GridMap.from_temple(t, TS), { bonus = 30 })
+    eq(b.countdown, a.countdown + 30, "compte à rebours")
+    for i, ev in ipairs(a.events) do eq(b.events[i].time, ev.time, "éboulement " .. i) end
+    local ev = run(b, a.countdown + 1)
+    for _, e in ipairs(ev) do h.is_true(e.type ~= "timeout", "pas encore effondré à l'ancienne échéance") end
+  end },
   { name = "évasion : chaque éboulement est annoncé au moins 1,5 s avant", fn = function()
     local t = temple_with_collapses(2)
     local map = GridMap.from_temple(t, TS)
@@ -198,7 +207,7 @@ return {
     local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)) })
     h.is_true(not st2:fragment_waiting(), "plus de fragment à la visite suivante")
   end },
-  { name = "vêtements : short dans le 1er labyrinthe, bottes dans le suivant, sort après le fragment, porté pour la suite", fn = function()
+  { name = "vêtements : bottes dans le 1er labyrinthe, short dans le suivant, sort après le fragment, porté pour la suite", fn = function()
     for _, n_chests in ipairs({ 1, 3 }) do
       local t
       for seed = 1, 800 do
@@ -210,7 +219,7 @@ return {
       local progress, prog = {}, { gold_total = 0, relics = {} }
       local st = TempleState.new(t, GridMap.from_temple(t, TS), { progress = progress, progression = prog, temple_key = "n1" })
       local gc = st.garment_chest
-      h.is_true(gc ~= nil and st.garment.id == "short", "le short est dans un coffre de n1")
+      h.is_true(gc ~= nil and st.garment.id == "boots", "les bottes sont dans un coffre de n1")
       h.is_true(t.chests[gc].content ~= "relic", "pas le coffre de la relique")
       h.is_true(gc ~= st.fragment_chest, "un autre coffre que la carte")
       st:open_chest(gc)
@@ -222,27 +231,57 @@ return {
         st:take_fragment()
         for _, e in ipairs(st:take_events()) do if e.type == "garment_out" then outs = outs + 1 end end
       end
-      eq(outs, 1, "le short sort du coffre")
+      eq(outs, 1, "les bottes sortent du coffre")
       eq(prog.gold_total, 0, "pas d'or dans ce coffre")
       local c = t.chests[gc]
       st:update(c.tx * TS + 8, (c.ty + 1) * TS + 8, 5, 4, 7)
-      h.is_true(st.target and st.target.kind == "garment", "short ciblé")
+      h.is_true(st.target and st.target.kind == "garment", "bottes ciblées")
       st:interact(c.tx * TS + 8, (c.ty + 1) * TS + 8, 7)
       local got
       for _, e in ipairs(st:take_events()) do if e.type == "garment" then got = e end end
-      h.is_true(got ~= nil, "short ramassé")
-      eq(prog.garments[1], "short", "porté pour la suite")
+      h.is_true(got ~= nil, "bottes ramassées")
+      eq(prog.garments[1], "boots", "porté pour la suite")
       local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progress = codec.decode(codec.encode(progress)), temple_key = "n1" })
-      h.is_true(not st2:garment_waiting(), "plus de short à la visite suivante")
-      -- labyrinthe suivant (quel qu'il soit) : les bottes ; puis plus rien quand tout est trouvé
+      h.is_true(not st2:garment_waiting(), "plus de bottes à la visite suivante")
+      -- labyrinthe suivant (quel qu'il soit) : le short ; puis plus rien quand tout est trouvé
       local nxt = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n3" })
-      eq(nxt.garment.id, "boots", "les bottes dans le labyrinthe suivant")
+      eq(nxt.garment.id, "short", "le short dans le labyrinthe suivant")
       for i, g in ipairs(require("data.garments")) do prog.garments[i] = g.id end
       local last = TempleState.new(t, GridMap.from_temple(t, TS), { progression = prog, temple_key = "n4" })
       h.is_true(last.garment_chest == nil, "rien quand tout est trouvé")
       local vis = TempleState.new(t, GridMap.from_temple(t, TS), {})
       h.is_true(vis.garment == nil, "rien dans le visualiseur")
     end
+  end },
+  { name = "vêtements par monde : ceux de la jungle restent dans la jungle ; le Souterrain a ses jambières", fn = function()
+    local G = require("src.progression.garments")
+    local all = { "boots", "short", "vest", "hat" }
+    eq(#G.worn(all, "jungle"), 4, "portés dans la jungle")
+    eq(#G.worn(all, "souterrain"), 0, "pas portés dans le Souterrain")
+    eq(G.next_for({}, "jungle").id, "boots", "jungle : les bottes d'abord")
+    eq(G.next_for(all, "souterrain").id, "greaves", "Souterrain : les jambières d'abord, même avec tout l'équipement de la jungle")
+    eq(#G.worn({ "boots", "greaves" }, "souterrain"), 1, "Souterrain : seulement les jambières portées")
+    eq(G.next_for({ "boots", "short", "vest", "hat", "greaves" }, "egypte").id, "robe", "Égypte : la robe d'abord (21/12/2026)")
+    eq(G.worn({ "vest", "breastplate", "robe" }, "egypte")[1], "robe", "Égypte : seulement la robe portée")
+    eq(G.next_for({ "robe" }, "egypte").id, "nemes", "Égypte : le némès ensuite")
+    eq(G.next_for({ "robe", "nemes" }, "egypte"), nil, "Égypte : plus rien pour l'instant")
+    eq(G.worn({ "boots", "greaves" }, "jungle")[1], "boots", "jungle : pas de jambières")
+    local t = generator.generate(5, 2)
+    local st = TempleState.new(t, GridMap.from_temple(t, TS), { progression = { gold_total = 0, relics = {}, garments = all },
+                                                                 temple_key = "s1", world = "souterrain" })
+    h.is_true(st.garment and st.garment.id == "greaves" and st.garment_chest ~= nil, "les jambières dans un coffre du 1er donjon")
+    local st2 = TempleState.new(t, GridMap.from_temple(t, TS), { progression = { gold_total = 0, relics = {}, garments = { "greaves" } },
+                                                                  temple_key = "s2", world = "souterrain" })
+    h.is_true(st2.garment and st2.garment.id == "arms", "2e donjon : les bras d'armure")
+    local st3 = TempleState.new(t, GridMap.from_temple(t, TS), { progression = { gold_total = 0, relics = {}, garments = { "greaves", "arms" } },
+                                                                  temple_key = "s3", world = "souterrain" })
+    h.is_true(st3.garment and st3.garment.id == "breastplate", "3e donjon : le plastron")
+    local st4 = TempleState.new(t, GridMap.from_temple(t, TS), { progression = { gold_total = 0, relics = {},
+      garments = { "greaves", "arms", "breastplate" } }, temple_key = "s4", world = "souterrain" })
+    h.is_true(st4.garment and st4.garment.id == "helmet", "4e donjon : le casque")
+    local st5 = TempleState.new(t, GridMap.from_temple(t, TS), { progression = { gold_total = 0, relics = {},
+      garments = { "greaves", "arms", "breastplate", "helmet" } }, temple_key = "s5", world = "souterrain" })
+    h.is_true(st5.garment and st5.garment.id == "sword", "5e donjon : l'épée lumineuse")
   end },
   { name = "un objet par coffre : relique, carte et vêtement jamais dans le même coffre (400 temples)", fn = function()
     local added = 0
@@ -272,7 +311,7 @@ return {
     end
     h.is_true(added > 0, "des coffres ont dû être ajoutés")
   end },
-  { name = "labyrinthe bonus : sans danger ni clé, pièces seulement, une sortie, 60 s, sauvegardé", fn = function()
+  { name = "labyrinthe bonus : sans danger ni clé, pièces seulement, une sortie, 2 min, sauvegardé", fn = function()
     local temple_codec = require("src.save.temple_codec")
     local backend = require("src.save.backend_memory").new():as_backend()
     for seed = 1, 150 do
@@ -282,8 +321,8 @@ return {
       eq(#t.traps + #t.creatures + #t.locks + #t.doors + #t.chests + #t.relics + #t.secrets + #t.plates, 0,
         "aucun danger, clé, porte, coffre ni secret")
       eq(#t.exits, 1, "une seule sortie")
-      eq(t.collapse_plan.countdown, 60, "une minute")
-      h.is_true(#t.gold >= 25, "beaucoup de pièces")
+      eq(t.collapse_plan.countdown, 120, "deux minutes")
+      h.is_true(#t.gold >= 50, "beaucoup de pièces")
       local st = TempleState.new(t, GridMap.from_temple(t, TS), { temple_key = "h1" })
       h.is_true(st.fragment_chest == nil and st.garment_chest == nil, "ni carte ni vêtement")
       eq(#t.chests, 0, "aucun coffre ajouté")

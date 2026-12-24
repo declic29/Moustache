@@ -68,11 +68,9 @@ function Dangers.new(temple, map, options)
         vx = 0, vy = 0,
       }
       cr.prev_x, cr.prev_y = cr.x, cr.y
-      if c.kind == "spider" then
-        cr.vx = (i % 2 == 0) and spec.speed or -spec.speed
-      elseif c.kind == "snake" then
+      if c.kind == "snake" then
         cr.state = "sleep"
-      elseif c.kind == "scorpion" then
+      elseif c.kind == "scorpion" or c.kind == "skeleton" or c.kind == "spider" or c.kind == "mummy" then
         self:scorpion_turn(cr, spec)
       end
       self.creatures[#self.creatures + 1] = cr
@@ -249,14 +247,23 @@ function Dangers:update_traps(dt, p, health)
       t.state = cycle_state(self.time, t.offset, spec)
       -- les pics sortent du sol (son, 06/12/2026) : seulement près du chat, pour ne pas entendre
       -- tous les pièges du temple
-      if t.kind == "spikes" and t.state == "on" and before ~= nil and before ~= "on" then
+      -- (flammes : même principe, « fwoosh » quand elles jaillissent, 20/12/2026)
+      if t.state == "on" and before ~= nil and before ~= "on" then
         local dx, dy = (cx - p.x) / ts, (cy - p.y) / ts
         local r = self.cfg.sound_tiles or 6
-        if dx * dx + dy * dy <= r * r then self:emit("spikes_up", { tx = t.tx, ty = t.ty }) end
+        if dx * dx + dy * dy <= r * r then
+          self:emit(t.kind == "spikes" and "spikes_up" or "flames_up", { tx = t.tx, ty = t.ty })
+        end
       end
       -- dangereux seulement si les pieds du chat touchent la case (marge de 3 px)
       if t.state == "on" and overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - 3, ts / 2 - 3) then
-        if t.kind == "flames" and self.flame_proof then
+        if t.kind == "spikes" and self.spike_proof then
+          -- jambières d'armure (Souterrain, 17/12/2026) : les pics ne blessent plus le chat
+          if (t.blocked_until or 0) <= self.time then
+            t.blocked_until = self.time + 1.5
+            self:emit("spikes_blocked")
+          end
+        elseif t.kind == "flames" and self.flame_proof then
           -- veste d'aventurier : les flammes ne brûlent plus le chat (16/12/2026)
           if (t.blocked_until or 0) <= self.time then
             t.blocked_until = self.time + 1.5
@@ -271,8 +278,10 @@ function Dangers:update_traps(dt, p, health)
         t.state = "open"
         if overlap(p.x, p.y, p.hw, p.hh, cx, cy, ts / 2 - spec.margin, ts / 2 - spec.margin) then
           t.state, t.timer = "snap", spec.snap
-          local hurt = health:hit(1)
+          -- jambières d'armure (17/12/2026) : le piège se referme sur l'acier, sans blesser ni retenir
+          local hurt = not self.spike_proof and health:hit(1)
           self:emit("bear_snap", { tx = t.tx, ty = t.ty })
+          if self.spike_proof then self:emit("spikes_blocked") end
           if hurt then
             self:emit("trap_hit", { kind = "bear_trap" })
             self:emit("caught", { x = cx, y = cy, duration = spec.hold })
@@ -346,15 +355,76 @@ function Dangers:update_creatures(dt, p, health)
     if cr.state ~= cr.anim_state then cr.anim_state, cr.state_t = cr.state, 0 end
     cr.state_t = (cr.state_t or 0) + dt
     local spec = cfgc[cr.kind]
-    if cr.kind == "spider" then
-      local bx = self:move_creature(cr, cr.vx * dt, 0)
-      if bx then cr.vx = -cr.vx end
-    elseif cr.kind == "scorpion" then
+    -- (ancienne araignée qui patrouillait d'un mur à l'autre, retirée le 06/12/2026 : remplacée par
+    -- l'araignée bondissante du Souterrain le 18/12/2026, plus bas)
+    if cr.kind == "scorpion" then
       cr.timer = cr.timer - dt
       local bx, by = self:move_creature(cr, cr.vx * dt, cr.vy * dt)
       if bx then cr.vx = -cr.vx end
       if by then cr.vy = -cr.vy end
       if cr.timer <= 0 then self:scorpion_turn(cr, spec) end
+    elseif cr.kind == "spider" then
+      -- 18/12/2026 : erre ; voit le chat → se ramasse, bondit vers lui, puis souffle
+      if cr.state == "crouch" then
+        cr.timer = cr.timer - dt
+        if cr.timer <= 0 then
+          local dx, dy = cr.tx_target - cr.x, cr.ty_target - cr.y
+          local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+          cr.state, cr.timer = "leap", spec.leap_time
+          cr.vx, cr.vy = dx / d * spec.leap_speed, dy / d * spec.leap_speed
+          self:emit("spider_leap")
+        end
+      elseif cr.state == "leap" then
+        cr.timer = cr.timer - dt
+        local bx, by = self:move_creature(cr, cr.vx * dt, cr.vy * dt)
+        if cr.timer <= 0 or bx or by then cr.state, cr.timer, cr.vx, cr.vy = "rest", spec.rest, 0, 0 end
+      elseif cr.state == "rest" then
+        cr.timer = cr.timer - dt
+        if cr.timer <= 0 then cr.state = "move"; self:scorpion_turn(cr, spec) end
+      else
+        local dx, dy = p.x - cr.x, p.y - cr.y
+        local r = spec.sight_tiles * ts
+        if dx * dx + dy * dy <= r * r and
+          self:sight(math.floor(cr.x / ts), math.floor(cr.y / ts), math.floor(p.x / ts), math.floor(p.y / ts)) then
+          cr.state, cr.timer, cr.vx, cr.vy = "crouch", spec.crouch, 0, 0
+          cr.tx_target, cr.ty_target = p.x, p.y   -- elle vise où était le chat
+          cr.look = dx >= 0 and 1 or -1
+        else
+          cr.timer = cr.timer - dt
+          local bx, by = self:move_creature(cr, cr.vx * dt, cr.vy * dt)
+          if bx then cr.vx = -cr.vx end
+          if by then cr.vy = -cr.vy end
+          if cr.timer <= 0 then self:scorpion_turn(cr, spec) end
+        end
+      end
+    elseif cr.kind == "skeleton" or cr.kind == "mummy" then
+      -- 17/12/2026 : erre, poursuit le chat qu'il voit, étourdi après son coup (la momie d'Égypte aussi,
+      -- 21/12/2026)
+      if cr.state == "dizzy" then
+        cr.timer = cr.timer - dt
+        if cr.timer <= 0 then cr.state = "move"; self:scorpion_turn(cr, spec) end
+      else
+        local dx, dy = p.x - cr.x, p.y - cr.y
+        local r = spec.sight_tiles * ts
+        local sees = dx * dx + dy * dy <= r * r and
+          self:sight(math.floor(cr.x / ts), math.floor(cr.y / ts), math.floor(p.x / ts), math.floor(p.y / ts))
+        if sees then
+          if cr.state ~= "chase" then
+            cr.state = "chase"
+            self:emit(cr.kind .. "_chase")
+          end
+          local d = math.sqrt(dx * dx + dy * dy)
+          if d > 1 then cr.vx, cr.vy = dx / d * spec.chase_speed, dy / d * spec.chase_speed end
+          self:move_creature(cr, cr.vx * dt, cr.vy * dt)
+        else
+          if cr.state == "chase" then cr.state = "move"; self:scorpion_turn(cr, spec) end
+          cr.timer = cr.timer - dt
+          local bx, by = self:move_creature(cr, cr.vx * dt, cr.vy * dt)
+          if bx then cr.vx = -cr.vx end
+          if by then cr.vy = -cr.vy end
+          if cr.timer <= 0 then self:scorpion_turn(cr, spec) end
+        end
+      end
     elseif cr.kind == "snake" then
       if cr.state == "sleep" then
         local dx, dy = p.x - cr.x, p.y - cr.y
@@ -384,17 +454,32 @@ function Dangers:update_creatures(dt, p, health)
       end
     end
     -- Contact : le serpent ne mord que réveillé
-    if not (cr.kind == "snake" and (cr.state == "sleep" or cr.state == "rest")) and
+    if not (cr.kind == "snake" and (cr.state == "sleep" or cr.state == "rest")) and cr.state ~= "dizzy" and
        overlap(p.x, p.y, p.hw, p.hh, cr.x, cr.y, cr.hw, cr.hh) then
+      local venom = spec.poison
+      local hat = cr.kind == "scorpion" and venom and self.scorpion_poison_proof
+      if hat then venom = false end -- chapeau (17/12/2026) : la piqûre blesse, mais n'empoisonne plus
       if cr.kind == "snake" and self.snake_proof then
-        -- bottes de randonnée : la morsure ne traverse pas (ni dégât ni poison), 16/12/2026
+        -- short d'aventurier (bottes jusqu'au 17/12/2026) : la morsure ne traverse pas (ni dégât ni poison)
         if (cr.blocked_until or 0) <= self.time then
           cr.blocked_until = self.time + 1.5
           self:emit("snake_blocked")
         end
-      elseif health:hit(spec.damage or 0, spec.poison) then
+      elseif cr.kind == "skeleton" and self.skeleton_proof then
+        -- bras d'armure (Souterrain, 17/12/2026) : le coup de poing rebondit sur l'acier, sans dégât ;
+        -- le squelette reste étourdi quand même
+        cr.attack_at = self.time
+        cr.state, cr.timer, cr.vx, cr.vy = "dizzy", spec.dizzy + 0.5, 0, 0
+        self:emit("skeleton_blocked")
+      elseif health:hit(spec.damage or 0, venom) then
         cr.attack_at = self.time -- animation d'attaque (scorpion, 16/12/2026)
         self:emit("creature_hit", { kind = cr.kind })
+        if hat then self:emit("scorpion_venom_blocked") end
+        if cr.kind == "skeleton" or cr.kind == "mummy" then -- après son coup de poing, il reste étourdi
+          cr.state, cr.timer, cr.vx, cr.vy = "dizzy", spec.dizzy + 0.5, 0, 0
+        elseif cr.kind == "spider" then -- après sa morsure, elle reprend son souffle
+          cr.state, cr.timer, cr.vx, cr.vy = "rest", spec.rest, 0, 0
+        end
       end
     end
   end

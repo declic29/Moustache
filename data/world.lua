@@ -1,5 +1,5 @@
 -- data/world.lua — Carte du monde (Mission 09, GDD §2 bis, décisions D12 et D26).
--- 6 mondes de 5 temples + 1 temple caché chacun. Seul le monde 1 (jungle) est jouable pour l'instant ;
+-- 3 mondes de 5 temples + 1 temple caché chacun (l'Égypte est le dernier, 23/12/2026). Seul le monde 1 (jungle) est jouable pour l'instant ;
 -- les autres sont annoncés « à venir » (décision du développeur, 06/12/2026).
 --
 -- Positions : x, y en fraction de l'image de la carte (0 = gauche/haut, 1 = droite/bas), placées sur
@@ -54,12 +54,100 @@ return {
                       { 0.68, 0.68 }, { 0.70, 0.75 } },
         -- forteresse → plage → hutte
         ["n5|h1"] = { { 0.68, 0.76 }, { 0.60, 0.72 }, { 0.50, 0.72 }, { 0.44, 0.70 } },
+        -- raccourci : la descente du chemin Machu Miaou → Ruines, prise depuis le Griffe Sacrée (17/12/2026)
+        ["n3|n5"] = { { 0.72, 0.58 }, { 0.68, 0.68 }, { 0.70, 0.75 } },
+        ["n5|jungle_out"] = { { 0.71, 0.82 }, { 0.64, 0.84 }, { 0.57, 0.84 } },
+      },
+      -- Raccourcis (17/12/2026) : un chemin découvert (via) qui passe tout près d'un autre temple permet
+      -- aussi d'y marcher depuis ce temple (le tracé est le même, rien de plus n'est dessiné).
+      shortcuts = { { "n3", "n5", via = { "n4", "n5" } } },
+      -- Passages vers un autre monde (17/12/2026) : un point de la carte où le chat marche, puis
+      -- « Action » le fait changer de carte (to : monde, to_gate : passage d'arrivée). Ouvert quand le
+      -- monde visé est débloqué depuis from (sortie du dernier temple). Ici : la barque sur la rivière.
+      gates = {
+        { id = "jungle_out", name = "Barque vers le Souterrain", x = 0.495, y = 0.850, from = "n5",
+          to = "souterrain", to_gate = "souterrain_in" },
       },
     },
-    { id = "souterrain", name = "Le Souterrain", locked = true },
-    { id = "caraibes", name = "Les Caraïbes", locked = true },
-    { id = "egypte", name = "L'Égypte", locked = true },
-    { id = "ocean", name = "Les Profondeurs", locked = true },
-    { id = "cite", name = "La Cité grecque", locked = true },
+    -- Monde 2 (Mission 14, 17/12/2026) : illustration fournie par le développeur (égouts, canal, toiles
+    -- d'araignée). Noms des temples donnés par le développeur (17/12/2026). Les temples utilisent
+    -- encore le décor de la jungle en attendant les graphismes du Souterrain.
+    {
+      id = "souterrain", name = "Le Souterrain",
+      image = "assets/gfx/world_souterrain.jpg",
+      background = "assets/gfx/world_souterrain_bg.jpg",
+      -- L'illustration n'a pas de bâtiments : l'entrée de temple du développeur (17/12/2026) est posée sur
+      -- chaque temple découvert (pas sur le labyrinthe bonus ni les barques). temple_size : largeur, en
+      -- fraction de la largeur de la carte ; temple_anchor : point de l'image posé sur le temple (le seuil).
+      temple_image = "assets/gfx/temple_entrance_souterrain.png", temple_size = 0.10, temple_anchor = { 0.5, 0.62 },
+      nodes = {
+        { id = "s1", name = "Le Sanctuaire du Poisson Doré", difficulty = 2, x = 0.180, y = 0.320, links = { "s2", "s3" } },
+        { id = "s2", name = "La Fosse aux Puces Royales", difficulty = 3, x = 0.290, y = 0.580, links = { "s4", "s3" } },
+        { id = "s3", name = "Le Tombeau du Chatastrophe", difficulty = 3, x = 0.480, y = 0.300, links = { "s4", "s2" } },
+        { id = "s4", name = "La Grotte des Chats-Rognards", difficulty = 4, x = 0.530, y = 0.850, links = { "s5", "s2" } },
+        { id = "s5", name = "Le Repaire du Grand Grattouilleur", difficulty = 5, x = 0.750, y = 0.320, links = { "next_world" } },
+      },
+      hidden = { id = "h2", name = "L'Éboulis oublié", difficulty = 4, x = 0.470, y = 0.630,
+                 fragments = 5, links = { "s5" }, bonus = true },
+      next_world_at = { x = 0.950, y = 0.670 },
+      gates = {
+        { id = "souterrain_in", name = "Barque vers la jungle", x = 0.115, y = 0.480, from = "s1",
+          to = "jungle", to_gate = "jungle_out" },
+        -- 20/12/2026 : sortie vers l'Égypte, au bord droit (où le panneau du monde suivant était posé)
+        { id = "souterrain_out", name = "Direction l'Égypte", x = 0.950, y = 0.670, from = "s5",
+          to = "egypte", to_gate = "egypte_in" },
+      },
+      routes = {
+        ["souterrain_in|s1"] = { { 0.08, 0.42 }, { 0.06, 0.36 }, { 0.10, 0.32 } },
+        -- s2 déplacé le 18/12/2026 sur le quai droit du canal (l'ancien coin bas-gauche n'avait pas de
+        -- chemin praticable). Chaque chemin part de son temple dans une direction distincte (le joystick
+        -- engage le chemin le mieux aligné, à moins de 60°).
+        ["s1|s2"] = { { 0.25, 0.40 }, { 0.28, 0.45 }, { 0.29, 0.49 } },
+        ["s1|s3"] = { { 0.26, 0.32 }, { 0.33, 0.33 }, { 0.41, 0.31 } },
+        ["s2|s3"] = { { 0.29, 0.49 }, { 0.28, 0.45 }, { 0.30, 0.37 }, { 0.33, 0.33 }, { 0.41, 0.31 } },
+        ["s2|s4"] = { { 0.29, 0.66 }, { 0.29, 0.78 }, { 0.33, 0.86 }, { 0.45, 0.87 } },
+        ["s3|s4"] = { { 0.41, 0.31 }, { 0.33, 0.33 }, { 0.30, 0.37 }, { 0.28, 0.45 }, { 0.29, 0.49 }, { 0.29, 0.58 },
+                      { 0.29, 0.66 }, { 0.29, 0.78 }, { 0.33, 0.86 }, { 0.45, 0.87 } }, -- passe devant s2
+        ["s4|s5"] = { { 0.45, 0.87 }, { 0.33, 0.86 }, { 0.29, 0.78 }, { 0.29, 0.66 }, { 0.33, 0.67 }, { 0.55, 0.66 }, { 0.63, 0.60 },
+                      { 0.66, 0.48 }, { 0.71, 0.38 } },
+        ["s5|h2"] = { { 0.66, 0.48 }, { 0.60, 0.56 }, { 0.53, 0.61 } },
+      },
+    },
+    -- Monde 3 (Mission 15, 20/12/2026) : illustration fournie par le développeur (obélisque, tombeaux,
+    -- palais et escaliers dans un cirque de sable). Les temples sont posés sur les bâtiments dessinés ;
+    -- noms provisoires (à remplacer par ceux du développeur). Les labyrinthes utilisent encore le décor
+    -- et les dangers de la jungle en attendant les graphismes de pyramides et de palais. Depuis le
+    -- 20/12/2026, on choisit son temple à la lumière (pas de tracés) : les routes ne servent plus.
+    {
+      id = "egypte", name = "L'Égypte",
+      image = "assets/gfx/world_egypte.jpg",
+      background = "assets/gfx/world_egypte_bg.jpg",
+      nodes = {
+        -- tombeau bleu en haut à gauche, au pied de son escalier
+        { id = "e1", name = "La Tombe de Miaoutankhamon", difficulty = 3, x = 0.200, y = 0.300, links = { "e2", "e3" } },
+        -- petit temple en haut à droite
+        { id = "e2", name = "Le Temple de Bastet", difficulty = 4, x = 0.660, y = 0.390, links = { "e4", "e3" } },
+        -- palais en bas à droite
+        { id = "e3", name = "Le Palais du Pharaon Ronronès", difficulty = 4, x = 0.760, y = 0.860, links = { "e4", "e2" } },
+        -- grand escalier de droite
+        { id = "e4", name = "La Pyramide des Mille Griffes", difficulty = 5, x = 0.905, y = 0.640, links = { "e5", "e3" } },
+        -- le grand obélisque, au centre
+        { id = "e5", name = "Le Grand Obélisque du Sphinx", difficulty = 5, x = 0.450, y = 0.600, links = { "next_world" } },
+      },
+      -- labyrinthe bonus : le petit escalier au sarcophage, en bas
+      hidden = { id = "h3", name = "Le Caveau des sables", difficulty = 4, x = 0.300, y = 0.860,
+                 fragments = 5, links = { "e5" }, bonus = true },
+      -- niveau final (23/12/2026) : l'intérieur de la pyramide, sur le sable à droite de l'obélisque ;
+      -- apparaît quand les 5 temples d'Égypte sont réussis (src/gen/pyramid.lua)
+      final = { id = "p1", name = "Le Cœur de la Pyramide", difficulty = 5, x = 0.640, y = 0.700,
+                pyramid = true, music = "pyramid" },
+      -- 23/12/2026 : l'Égypte est le dernier monde (demande du développeur) : plus de Caraïbes annoncées
+      gates = {
+        -- arrivée du Souterrain : l'escalier sombre en bas à gauche
+        { id = "egypte_in", name = "Escalier vers le Souterrain", x = 0.200, y = 0.740, from = "e1",
+          to = "souterrain", to_gate = "souterrain_out" },
+      },
+      routes = {},
+    },
   },
 }

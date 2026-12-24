@@ -92,4 +92,10 @@ return {
       h.is_true(not collision.box_blocked(m, p.x, p.y, p.hw, p.hh), "dans un mur au pas " .. i)
     end
   end },
+  { name = "casque d'armure : vitesse maximale réduite (speed_mult)", fn = function()
+    local m, p = open_map(), Player.new(100, 100)
+    p.speed_mult = 0.88
+    for _ = 1, 60 do p:update(1 / 60, 1, 0, m) end
+    h.near(p:speed(), cfg.max_speed * 0.88, 1e-6, "88 % de la vitesse max")
+  end },
 }
