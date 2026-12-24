@@ -134,11 +134,7 @@ Les boutons de la manette se changent dans le menu **Commandes** de l'écran tit
 
 ## 🎨 Crédits
 
-- **Création et direction artistique** : déclic29 · **Oxy Game**.
-- **Programmation** : avec l'aide de Claude (Anthropic).
-- **Sons et musiques** : la provenance et la licence de chaque fichier sont détaillées dans
-  [`assets/LICENSES.md`](assets/LICENSES.md). Certaines sont encore à vérifier avant une diffusion
-  publique (musiques faites avec Suno, sons venant de Pixabay et de Freesound).
+- **Création et direction artistique** : Phil · **Oxy Game**.
 
 <p align="center">
   <img src="assets/gfx/splash_oxy_game.png" alt="Oxy Game" width="140"><br>
